@@ -85,4 +85,18 @@ describe("createCommuneLocator", () => {
     // À plus de 50 m de tout contour : hors des communes connues.
     expect(communeAt(49.45, 1.101)).toBeNull();
   });
+
+  it("ne rattache rien hors des contours quand l'écart toléré est nul", () => {
+    const communeAt = createCommuneLocator(
+      {
+        type: "FeatureCollection",
+        features: [
+          feature("A", "Ouest", { type: "Polygon", coordinates: [square(0.9, 49.4, 0.1)] }),
+        ],
+      },
+      { maxGapMeters: 0 },
+    );
+
+    expect(communeAt(49.45, 1.00005)).toBeNull();
+  });
 });

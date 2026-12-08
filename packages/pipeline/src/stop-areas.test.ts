@@ -2,7 +2,7 @@ import type { Stop } from "@rouen-bus/core";
 import { describe, expect, it } from "vitest";
 import { buildStopAreas, type StopAreaSources } from "./stop-areas.ts";
 
-function station(stopId: string, name: string, lat: number, lon: number): Stop {
+function gtfsStopArea(stopId: string, name: string, lat: number, lon: number): Stop {
   return { stopId, name, lat, lon, locationType: 1, parentStation: null };
 }
 
@@ -19,9 +19,9 @@ describe("buildStopAreas", () => {
     const areas = buildStopAreas(
       sources({
         stops: [
-          station("TCAR:ST:BOULI", "Boulingrin", 49.4467, 1.1037),
+          gtfsStopArea("TCAR:ST:BOULI", "Boulingrin", 49.4467, 1.1037),
           platform("TCAR:BOULI2", "TCAR:ST:BOULI"),
-          station("TCAR:ST:GARE", "Gare - Rue Verte", 49.4489, 1.0937),
+          gtfsStopArea("TCAR:ST:GARE", "Gare - Rue Verte", 49.4489, 1.0937),
           platform("TCAR:BOULI1", "TCAR:ST:BOULI"),
           platform("TCAR:GARE1", "TCAR:ST:GARE"),
         ],
@@ -36,10 +36,21 @@ describe("buildStopAreas", () => {
 
   it("donne à chaque zone un identifiant d'URL dérivé de son stop_id", () => {
     const areas = buildStopAreas(
-      sources({ stops: [station("TCAR:ST:TARTS", "Théâtre des Arts", 49.4395, 1.0898)] }),
+      sources({ stops: [gtfsStopArea("TCAR:ST:TARTS", "Théâtre des Arts", 49.4395, 1.0898)] }),
     );
 
     expect(areas.map((a) => a.id)).toEqual(["tcar-st-tarts"]);
+  });
+
+  it("refuse deux zones distinctes qui donneraient le même identifiant", () => {
+    const sourcesWithCollision = sources({
+      stops: [
+        gtfsStopArea("TCAR:ST:A-B", "Lieu A", 49.4, 1.0),
+        gtfsStopArea("TCAR:ST:A:B", "Lieu B", 49.5, 1.1),
+      ],
+    });
+
+    expect(() => buildStopAreas(sourcesWithCollision)).toThrow("tcar-st-a-b");
   });
 
   it("fait d'un quai sans zone d'arrêt sa propre zone", () => {
@@ -64,9 +75,9 @@ describe("buildStopAreas", () => {
     // Lignes réelles de stops.txt (GTFS du 2 décembre 2026) : les deux « Théâtre des Arts »
     // sont à 126 m l'une de l'autre, « Cathédrale » à 147 m de celle de TAE.
     const stops: Stop[] = [
-      station("TAE:ST:THEATREDESARTS", "Théâtre des Arts", 49.438585, 1.090825),
-      station("TCAR:ST:CATHE", "Cathédrale", 49.439643, 1.092047),
-      station("TCAR:ST:TARTS", "Théâtre des Arts", 49.439506, 1.089813),
+      gtfsStopArea("TAE:ST:THEATREDESARTS", "Théâtre des Arts", 49.438585, 1.090825),
+      gtfsStopArea("TCAR:ST:CATHE", "Cathédrale", 49.439643, 1.092047),
+      gtfsStopArea("TCAR:ST:TARTS", "Théâtre des Arts", 49.439506, 1.089813),
       platform("TAE:9105", "TAE:ST:THEATREDESARTS", 49.438587, 1.090853),
       platform("TAE:9106", "TAE:ST:THEATREDESARTS", 49.438582, 1.090796),
       platform("TCAR:CATHE1", "TCAR:ST:CATHE", 49.439544, 1.092442),
@@ -108,8 +119,8 @@ describe("buildStopAreas", () => {
     const areas = buildStopAreas(
       sources({
         stops: [
-          station("TCAR:ST:GUYNE", "Rond-point Guynemer", 49.4006, 1.0551),
-          station("TAE:ST:RPGUYNEMER", "Rond-Point  Guynémer", 49.4007, 1.0552),
+          gtfsStopArea("TCAR:ST:GUYNE", "Rond-point Guynemer", 49.4006, 1.0551),
+          gtfsStopArea("TAE:ST:RPGUYNEMER", "Rond-Point  Guynémer", 49.4007, 1.0552),
         ],
       }),
     );
@@ -121,8 +132,8 @@ describe("buildStopAreas", () => {
     const areas = buildStopAreas(
       sources({
         stops: [
-          station("TCAR:ST:CHARC", "Collège Charcot", 49.4196, 1.0607),
-          station("TCAR:ST:TRCHA", "Collège Charcot", 49.4856, 0.7782),
+          gtfsStopArea("TCAR:ST:CHARC", "Collège Charcot", 49.4196, 1.0607),
+          gtfsStopArea("TCAR:ST:TRCHA", "Collège Charcot", 49.4856, 0.7782),
         ],
       }),
     );
@@ -135,8 +146,8 @@ describe("buildStopAreas", () => {
     const areas = buildStopAreas(
       sources({
         stops: [
-          station("TAE:ST:CIMETIEREJEANJAURES", "Cimetiere J. Jaures", 49.3497, 1.0961),
-          station("TCAR:ST:CIMJJ", "Cimetière Jean Jaurès", 49.34973, 1.09604),
+          gtfsStopArea("TAE:ST:CIMETIEREJEANJAURES", "Cimetiere J. Jaures", 49.3497, 1.0961),
+          gtfsStopArea("TCAR:ST:CIMJJ", "Cimetière Jean Jaurès", 49.34973, 1.09604),
         ],
       }),
     );
@@ -148,8 +159,8 @@ describe("buildStopAreas", () => {
     const areas = buildStopAreas(
       sources({
         stops: [
-          station("TNI:ST:11957", "DUCLAIR Eglise", 49.4826, 0.8758),
-          station("TAE:ST:EGLISE", "Église", 49.4826, 0.8758),
+          gtfsStopArea("TNI:ST:11957", "DUCLAIR Eglise", 49.4826, 0.8758),
+          gtfsStopArea("TAE:ST:EGLISE", "Église", 49.4826, 0.8758),
         ],
       }),
     );
@@ -157,13 +168,29 @@ describe("buildStopAreas", () => {
     expect(areas.map((a) => [a.id, a.name])).toEqual([["tae-st-eglise", "Église"]]);
   });
 
+  it("fusionne de proche en proche, y compris chez un même exploitant, et départage par stop_id", () => {
+    // « Champ de Foire » à Elbeuf : B est à environ 200 m de A, C à environ 200 m de B
+    // mais à environ 400 m de A.
+    const areas = buildStopAreas(
+      sources({
+        stops: [
+          gtfsStopArea("TAE:ST:CHAMPDEFOIRESCO", "Champ de Foire", 49.29, 1.0118),
+          gtfsStopArea("TAE:ST:CHAMPDEFOIREF9", "Champ de Foire", 49.29, 1.009),
+          gtfsStopArea("TAE:ST:CHAMPDEFOIRE", "Champ de Foire", 49.29, 1.0063),
+        ],
+      }),
+    );
+
+    expect(areas.map((a) => [a.id, a.lon])).toEqual([["tae-st-champdefoire", 1.0063]]);
+  });
+
   it("liste les lignes desservies par les quais de chaque zone, tous exploitants confondus", () => {
     const areas = buildStopAreas(
       sources({
         stops: [
-          station("TCAR:ST:TARTS", "Théâtre des Arts", 49.439506, 1.089813),
-          station("TAE:ST:THEATREDESARTS", "Théâtre des Arts", 49.438585, 1.090825),
-          station("TCAR:ST:BOULI", "Boulingrin", 49.4467, 1.1037),
+          gtfsStopArea("TCAR:ST:TARTS", "Théâtre des Arts", 49.439506, 1.089813),
+          gtfsStopArea("TAE:ST:THEATREDESARTS", "Théâtre des Arts", 49.438585, 1.090825),
+          gtfsStopArea("TCAR:ST:BOULI", "Boulingrin", 49.4467, 1.1037),
           platform("TCAR:TART8", "TCAR:ST:TARTS"),
           platform("TCAR:TARTS0", "TCAR:ST:TARTS"),
           platform("TAE:9105", "TAE:ST:THEATREDESARTS"),
@@ -198,8 +225,8 @@ describe("buildStopAreas", () => {
     const areas = buildStopAreas(
       sources({
         stops: [
-          station("TCAR:ST:TARTS", "Théâtre des Arts", 49.4395, 1.0898),
-          station("TCAR:ST:LOIN", "Hors réseau", 48.85, 2.35),
+          gtfsStopArea("TCAR:ST:TARTS", "Théâtre des Arts", 49.4395, 1.0898),
+          gtfsStopArea("TCAR:ST:LOIN", "Hors réseau", 48.85, 2.35),
         ],
         communeAt: (lat, lon) => (lat === 49.4395 && lon === 1.0898 ? rouen : null),
       }),

@@ -7,8 +7,8 @@ export interface StopAreaSources {
   communeAt: (lat: number, lon: number) => Commune | null;
 }
 
-/** Zone d'arrêt GTFS, ou quai sans parent qui en tient lieu, avec ses quais. */
-interface Station {
+/** Zone d'arrêt d'un seul exploitant, ou quai sans parent qui en tient lieu, avec ses quais. */
+interface SourceStopArea {
   stop: Stop;
   platformIds: string[];
 }
@@ -52,31 +52,31 @@ function operatorRank(stopId: string): number {
   return rank === -1 ? OPERATOR_PRIORITY.length : rank;
 }
 
-function byPreference(a: Station, b: Station): number {
+function byPreference(a: SourceStopArea, b: SourceStopArea): number {
   const rank = operatorRank(a.stop.stopId) - operatorRank(b.stop.stopId);
   if (rank !== 0) return rank;
   return a.stop.stopId < b.stop.stopId ? -1 : 1;
 }
 
 /** Regroupe les zones qui désignent le même lieu, de proche en proche. */
-function groupSamePlaces(stations: readonly Station[]): Station[][] {
-  const root = stations.map((_, index) => index);
+function groupSamePlaces(areas: readonly SourceStopArea[]): SourceStopArea[][] {
+  const root = areas.map((_, index) => index);
   const find = (index: number): number => {
     let current = index;
     while (root[current] !== current) current = root[current] ?? current;
     root[index] = current;
     return current;
   };
-  stations.forEach((a, i) => {
-    for (let j = i + 1; j < stations.length; j++) {
-      const b = stations[j];
+  areas.forEach((a, i) => {
+    for (let j = i + 1; j < areas.length; j++) {
+      const b = areas[j];
       if (b && isSamePlace(a.stop, b.stop)) root[find(j)] = find(i);
     }
   });
-  const groups = new Map<number, Station[]>();
-  stations.forEach((station, index) => {
+  const groups = new Map<number, SourceStopArea[]>();
+  areas.forEach((area, index) => {
     const group = groups.get(find(index)) ?? [];
-    group.push(station);
+    group.push(area);
     groups.set(find(index), group);
   });
   return [...groups.values()];
@@ -88,15 +88,15 @@ function groupSamePlaces(stations: readonly Station[]): Station[][] {
  * donne son nom, sa position et son identifiant à la zone fusionnée.
  */
 export function buildStopAreas(sources: StopAreaSources): StopArea[] {
-  const stations = new Map<string, Station>();
+  const sourceAreas = new Map<string, SourceStopArea>();
   for (const stop of sources.stops) {
-    if (stop.locationType === 1) stations.set(stop.stopId, { stop, platformIds: [] });
+    if (stop.locationType === 1) sourceAreas.set(stop.stopId, { stop, platformIds: [] });
   }
   for (const stop of sources.stops) {
     if (stop.locationType !== 0) continue;
-    const parent = stop.parentStation === null ? undefined : stations.get(stop.parentStation);
+    const parent = stop.parentStation === null ? undefined : sourceAreas.get(stop.parentStation);
     if (parent) parent.platformIds.push(stop.stopId);
-    else stations.set(stop.stopId, { stop, platformIds: [stop.stopId] });
+    else sourceAreas.set(stop.stopId, { stop, platformIds: [stop.stopId] });
   }
 
   const routeOfTrip = new Map(sources.trips.map((trip) => [trip.tripId, trip.routeId]));
@@ -109,9 +109,9 @@ export function buildStopAreas(sources: StopAreaSources): StopArea[] {
     routesAt.set(stopId, routes);
   }
 
-  const areas = groupSamePlaces([...stations.values()]).map((group): StopArea => {
-    const [{ stop }] = group.sort(byPreference) as [Station, ...Station[]];
-    const platformIds = group.flatMap((station) => station.platformIds).sort();
+  const areas = groupSamePlaces([...sourceAreas.values()]).map((group): StopArea => {
+    const [{ stop }] = group.sort(byPreference) as [SourceStopArea, ...SourceStopArea[]];
+    const platformIds = group.flatMap((area) => area.platformIds).sort();
     const routeIds = new Set(platformIds.flatMap((id) => [...(routesAt.get(id) ?? [])]));
     return {
       id: urlId(stop.stopId),
@@ -123,5 +123,11 @@ export function buildStopAreas(sources: StopAreaSources): StopArea[] {
       routeIds: [...routeIds].sort(),
     };
   });
-  return areas.sort((a, b) => (a.id < b.id ? -1 : 1));
+  areas.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  for (let i = 1; i < areas.length; i++) {
+    const id = areas[i]?.id;
+    if (id === areas[i - 1]?.id)
+      throw new Error(`Identifiant de zone d'arrêt en double : « ${id} »`);
+  }
+  return areas;
 }

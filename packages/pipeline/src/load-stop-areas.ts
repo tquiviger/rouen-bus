@@ -5,7 +5,7 @@ import { COMMUNES_FILE, GTFS_DIR } from "./paths.ts";
 import { readTable } from "./read-table.ts";
 import { buildStopAreas } from "./stop-areas.ts";
 
-/** Lit le GTFS décompressé et les contours communaux versionnés, puis construit les zones d'arrêt. */
+/** Point d'entrée des générateurs. Sans appel réseau : le GTFS doit déjà être en cache. */
 export async function loadStopAreas(
   gtfsDir: string = GTFS_DIR,
   communesFile: string = COMMUNES_FILE,

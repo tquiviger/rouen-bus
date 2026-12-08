@@ -18,7 +18,7 @@ export interface CommuneBoundaries {
 }
 
 /** Lancer de rayon : un point sur un bord peut tomber d'un côté ou de l'autre. */
-function ringContains(ring: readonly Position[], lon: number, lat: number): boolean {
+function ringContains(ring: readonly Position[], [lon, lat]: Position): boolean {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [xi, yi] = ring[i] as Position;
@@ -28,10 +28,10 @@ function ringContains(ring: readonly Position[], lon: number, lat: number): bool
   return inside;
 }
 
-function polygonContains(rings: PolygonRings, lon: number, lat: number): boolean {
+function polygonContains(rings: PolygonRings, point: Position): boolean {
   const [outer, ...holes] = rings;
-  if (!outer || !ringContains(outer, lon, lat)) return false;
-  return !holes.some((hole) => ringContains(hole, lon, lat));
+  if (!outer || !ringContains(outer, point)) return false;
+  return !holes.some((hole) => ringContains(hole, point));
 }
 
 /**
@@ -40,8 +40,8 @@ function polygonContains(rings: PolygonRings, lon: number, lat: number): boolean
  */
 const GAP_MAX_METERS = 50;
 
-/** Distance en mètres d'un point à un anneau, en projection équirectangulaire locale. */
-function distanceToRing(ring: readonly Position[], lon: number, lat: number): number {
+/** Projection équirectangulaire locale, centrée sur le point. */
+function distanceToRing(ring: readonly Position[], [lon, lat]: Position): number {
   const metersPerDegree = 111_195;
   const xScale = metersPerDegree * Math.cos((lat * Math.PI) / 180);
   let min = Number.POSITIVE_INFINITY;
@@ -62,24 +62,30 @@ function polygonsOf(geometry: CommuneBoundaries["features"][number]["geometry"])
   return geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
 }
 
-/** Renvoie une fonction qui donne la commune contenant un point, ou null. */
+/**
+ * Hors de tout contour, un point à moins de `maxGapMeters` d'un contour revient à la commune
+ * la plus proche ; au-delà, la commune est inconnue (null).
+ */
 export function createCommuneLocator(
   boundaries: CommuneBoundaries,
+  { maxGapMeters = GAP_MAX_METERS }: { maxGapMeters?: number } = {},
 ): (lat: number, lon: number) => Commune | null {
   const communes = boundaries.features.map(({ properties, geometry }) => ({
     commune: { code: properties.code, name: properties.name },
     polygons: polygonsOf(geometry),
   }));
   return (lat, lon) => {
+    const point: Position = [lon, lat];
     const containing = communes.find(({ polygons }) =>
-      polygons.some((rings) => polygonContains(rings, lon, lat)),
+      polygons.some((rings) => polygonContains(rings, point)),
     );
     if (containing) return containing.commune;
     let nearest: Commune | null = null;
-    let nearestDistance = GAP_MAX_METERS;
+    if (maxGapMeters <= 0) return null;
+    let nearestDistance = maxGapMeters;
     for (const { commune, polygons } of communes) {
       for (const ring of polygons.flat()) {
-        const distance = distanceToRing(ring, lon, lat);
+        const distance = distanceToRing(ring, point);
         if (distance <= nearestDistance) [nearest, nearestDistance] = [commune, distance];
       }
     }

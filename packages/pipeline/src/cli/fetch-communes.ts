@@ -19,8 +19,13 @@ interface ApiFeature {
   geometry: Feature["geometry"];
 }
 
-async function getJson<T>(path: string): Promise<T> {
+async function getJson<T>(path: string, attempt = 1): Promise<T> {
   const response = await fetch(`${GEO_API}${path}`);
+  // L'API limite le débit (429) et renvoie parfois des 5xx passagers.
+  if ((response.status === 429 || response.status >= 500) && attempt < 4) {
+    await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
+    return getJson(path, attempt + 1);
+  }
   if (!response.ok) throw new Error(`${path} : HTTP ${response.status}`);
   return (await response.json()) as T;
 }
@@ -96,30 +101,34 @@ const metropole = await getJson<{ features: ApiFeature[] }>(
 const features = metropole.features.map(compact);
 
 const outside = new Set<string>();
-const communeAt = createCommuneLocator({ type: "FeatureCollection", features });
+// Sans tolérance : un arrêt juste hors de la Métropole doit faire venir sa vraie commune.
+const locate = () =>
+  createCommuneLocator({ type: "FeatureCollection", features }, { maxGapMeters: 0 });
+let communeAt = locate();
 for await (const stop of readTable(GTFS_DIR, "stops")) {
   if (stop.locationType > 1 || communeAt(stop.lat, stop.lon)) continue;
   const [commune] = await getJson<{ code: string }[]>(
     `/communes?lat=${stop.lat}&lon=${stop.lon}&fields=code&format=json`,
   );
-  if (commune && !features.some((f) => f.properties.code === commune.code)) {
-    outside.add(commune.code);
-  }
-}
-for (const code of outside) {
-  const feature = await getJson<ApiFeature>(
-    `/communes/${code}?format=geojson&geometry=contour&fields=nom,code`,
+  if (!commune || features.some((f) => f.properties.code === commune.code)) continue;
+  outside.add(commune.code);
+  // Ajoutée tout de suite : les arrêts suivants de cette commune n'appellent plus l'API.
+  features.push(
+    compact(
+      await getJson<ApiFeature>(
+        `/communes/${commune.code}?format=geojson&geometry=contour&fields=nom,code`,
+      ),
+    ),
   );
-  features.push(compact(feature));
+  communeAt = locate();
 }
 
 features.sort((a, b) => (a.properties.code < b.properties.code ? -1 : 1));
-const boundaries: CommuneBoundaries = { type: "FeatureCollection", features };
 // Une commune par ligne : des diffs lisibles sans gonfler le fichier.
 const body = features.map((feature) => JSON.stringify(feature)).join(",\n");
 await writeFile(COMMUNES_FILE, `{"type":"FeatureCollection","features":[\n${body}\n]}\n`);
 
 console.log(
-  `${boundaries.features.length} communes écrites dans ${COMMUNES_FILE}` +
+  `${features.length} communes écrites dans ${COMMUNES_FILE}` +
     ` (dont ${outside.size} hors de la Métropole)`,
 );
