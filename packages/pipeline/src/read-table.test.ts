@@ -51,6 +51,15 @@ describe("readTable", () => {
     );
   });
 
+  it("renvoie une table vide pour un fichier facultatif absent", async () => {
+    expect(await collect(readTable(dir, "calendar"))).toEqual([]);
+    expect(await collect(readTable(dir, "calendar_dates"))).toEqual([]);
+  });
+
+  it("échoue pour un fichier obligatoire absent", async () => {
+    await expect(collect(readTable(dir, "trips"))).rejects.toThrow("trips.txt");
+  });
+
   it("ignore les lignes vides", async () => {
     await writeFile(
       join(dir, "calendar_dates.txt"),
