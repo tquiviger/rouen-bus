@@ -35,3 +35,4 @@ pnpm test        # Vitest sur tous les packages
 
 - Les packages internes exposent leurs sources TypeScript directement (`exports` vers `src/index.ts`), sans étape de build.
 - Les imports relatifs portent l'extension `.ts` ou `.tsx`.
+- Un horaire GTFS ne s'additionne jamais à minuit : passer par `serviceTimeToInstant` et `ServiceCalendar` (`packages/core`), qui gèrent la journée de service et les changements d'heure.
