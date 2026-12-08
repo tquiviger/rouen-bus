@@ -67,3 +67,20 @@ Zone d'arrêt suivie par l'usager, affichée avec toutes ses lignes.
 
 **Favori par sens** :
 Ligne et sens suivis par l'usager à une zone d'arrêt donnée.
+
+## Hors ligne
+
+**Date des données** :
+Jour où l'app a récupéré les horaires publiés. Elle date ce que l'usager consulte, en ligne comme hors ligne.
+_À éviter_ : date de mise à jour, version
+
+**Période de validité** :
+Intervalle de dates couvert par les horaires publiés. Après sa fin, ces horaires ne donnent plus aucun passage.
+
+**Copie hors ligne** :
+Horaires enregistrés sur l'appareil pour être consultés sans réseau : ceux des favoris, avec ce qu'il faut pour la recherche. Elle porte une seule date des données.
+_À éviter_ : cache, données hors ligne
+
+**Hors ligne** :
+État de l'app quand elle affiche la copie hors ligne faute de réseau. Le temps réel est alors indisponible.
+_À éviter_ : déconnecté, mode avion
