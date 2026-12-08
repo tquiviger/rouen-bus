@@ -1,0 +1,37 @@
+# rouen-bus
+
+Web app des horaires du réseau Astuce (Métropole Rouen Normandie) : recherche de lignes et d'arrêts, grilles horaires, prochains passages en temps réel. Projet personnel : les guidelines Leopia sur la stack et l'hébergement ne s'appliquent pas, les conventions de workflow si.
+
+## Langue
+
+- Tout en français : issues, PR, messages de commit, documentation, ADR, commentaires, textes de l'interface.
+- Les identifiants du code (variables, fonctions, fichiers) restent en anglais.
+- Commits au format Conventional Commits : préfixe en anglais (`feat`, `fix`, `chore`...), description en français.
+
+## Suivi du travail
+
+- Board : https://github.com/users/tquiviger/projects/2
+- Les epics sont des labels `epic: ...`, jamais des issues parentes. Chaque issue porte exactement un label d'epic.
+- Milestones : `MVP` et `Plus tard`. Champs du board à renseigner : Status, Priority (P0 à P2), Size (XS à XL).
+- Une branche par issue (`gh issue develop <n>`), `Closes #<n>` dans la PR.
+
+## Stack
+
+TypeScript partout, monorepo pnpm, React + Vite, Node 26, Vercel (fonctions en région cdg1). Le détail et les justifications sont dans `docs/adr/`. Le vocabulaire du domaine est dans `GLOSSARY.md`.
+
+## Commandes
+
+Après chaque changement, lancer :
+
+```sh
+pnpm lint        # Biome : lint et formatage
+pnpm typecheck   # tsc sur tous les packages
+pnpm test        # Vitest sur tous les packages
+```
+
+`pnpm format` corrige le formatage. Biome ignore les fichiers Markdown.
+
+## Conventions de code
+
+- Les packages internes exposent leurs sources TypeScript directement (`exports` vers `src/index.ts`), sans étape de build.
+- Les imports relatifs portent l'extension `.ts` ou `.tsx`.
