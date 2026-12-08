@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -58,6 +58,14 @@ describe("readTable", () => {
 
   it("échoue pour un fichier obligatoire absent", async () => {
     await expect(collect(readTable(dir, "trips"))).rejects.toThrow("trips.txt");
+  });
+
+  it("échoue quand une table n'est pas lisible, même facultative", async () => {
+    await mkdir(join(dir, "trips.txt"));
+    await mkdir(join(dir, "calendar.txt"));
+
+    await expect(collect(readTable(dir, "trips"))).rejects.toThrow("EISDIR");
+    await expect(collect(readTable(dir, "calendar"))).rejects.toThrow("EISDIR");
   });
 
   it("ignore les lignes vides", async () => {
