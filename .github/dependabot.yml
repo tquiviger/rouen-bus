@@ -1,0 +1,37 @@
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: daily
+      time: "05:00"
+      timezone: Europe/Paris
+    # Au moins aussi long que le délai de pnpm, sinon le lockfile refuse la nouvelle version.
+    cooldown:
+      default-days: 3
+    versioning-strategy: increase
+    groups:
+      mineures-et-correctifs:
+        update-types:
+          - minor
+          - patch
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 3
+    groups:
+      actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: ci
