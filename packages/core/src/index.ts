@@ -1,5 +1,6 @@
 export type {
   Agency,
+  Calendar,
   CalendarDate,
   CsvRecord,
   FeedInfo,
@@ -12,3 +13,11 @@ export type {
 } from "./gtfs-rows.ts";
 export { toGtfsRow } from "./gtfs-rows.ts";
 export { parseGtfsTime } from "./gtfs-time.ts";
+export type { ServiceCalendar, ServiceDay } from "./service-calendar.ts";
+export { buildServiceCalendar } from "./service-calendar.ts";
+export {
+  NETWORK_TIME_ZONE,
+  networkDate,
+  serviceDayStart,
+  serviceTimeToInstant,
+} from "./service-time.ts";
