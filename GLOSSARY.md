@@ -78,6 +78,19 @@ Zone d'arrêt suivie par l'usager, affichée avec toutes ses lignes.
 **Favori par sens** :
 Ligne et sens suivis par l'usager à une zone d'arrêt donnée.
 
+## Proximité
+
+**Position de l'usager** :
+Point où le navigateur situe l'usager, à sa demande. Elle ne quitte jamais l'appareil.
+_À éviter_ : localisation, adresse
+
+**Distance** :
+Distance à vol d'oiseau entre la position de l'usager et la position de référence d'une zone d'arrêt. Ce n'est pas le trajet à pied.
+_À éviter_ : distance à pied, temps de marche
+
+**Arrêt à proximité** :
+L'une des cinq zones d'arrêt les plus proches de la position de l'usager, à 1 km au plus.
+_À éviter_ : arrêt proche, autour de moi
 ## Carte
 
 **Tracé** :
