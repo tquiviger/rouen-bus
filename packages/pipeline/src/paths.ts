@@ -6,3 +6,6 @@ export const GTFS_FEED_URL =
 
 /** Dossier local du GTFS décompressé, ignoré par Git. */
 export const GTFS_DIR = fileURLToPath(new URL("../.cache/gtfs", import.meta.url));
+
+/** Contours communaux simplifiés, versionnés, régénérés par `pnpm data:communes`. */
+export const COMMUNES_FILE = fileURLToPath(new URL("../data/communes.geojson", import.meta.url));

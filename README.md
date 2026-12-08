@@ -22,6 +22,7 @@ Aucune variable d'environnement n'est nécessaire pour l'instant.
 | `pnpm dev` | Lance le front en local |
 | `pnpm build` | Construit le front dans `apps/web/dist` |
 | `pnpm data:fetch` | Télécharge et décompresse le GTFS du jour dans `packages/pipeline/.cache/gtfs` |
+| `pnpm data:communes` | Régénère les contours communaux versionnés (`packages/pipeline/data/communes.geojson`), après `pnpm data:fetch` |
 | `pnpm lint` | Vérifie le lint et le formatage (Biome) |
 | `pnpm format` | Corrige le formatage et les imports |
 | `pnpm typecheck` | Vérifie les types de tous les packages |
@@ -42,3 +43,5 @@ Le vocabulaire du domaine est défini dans [GLOSSARY.md](GLOSSARY.md).
 ## Données
 
 Les horaires et le temps réel proviennent du jeu de données [Réseau urbain Astuce](https://transport.data.gouv.fr/datasets/donnees-statiques-et-temps-reel-du-reseau-astuce-metropole-rouen-normandie), publié par la Métropole Rouen Normandie sous Licence Ouverte v2.
+
+Les contours des communes viennent de [geo.api.gouv.fr](https://geo.api.gouv.fr) (IGN, Licence Ouverte). Ils sont simplifiés et versionnés : le build n'appelle pas le réseau pour situer les arrêts. À régénérer avec `pnpm data:communes` si une zone d'arrêt tombe hors des contours (sa commune vaut alors `null`).

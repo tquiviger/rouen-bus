@@ -20,3 +20,4 @@ export {
   networkDate,
   serviceTimeToInstant,
 } from "./service-time.ts";
+export type { Commune, StopArea } from "./stop-area.ts";
