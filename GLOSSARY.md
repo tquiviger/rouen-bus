@@ -41,7 +41,7 @@ Parcours d'un véhicule d'un terminus à l'autre, à une heure donnée.
 _À éviter_ : course, voyage
 
 **Journée de service** :
-Période d'exploitation rattachée à une date, qui peut se prolonger après minuit.
+Période d'exploitation rattachée à une date, qui peut se prolonger après minuit. Ses horaires comptent le temps écoulé depuis midi moins 12 h, heure de Paris : minuit en temps normal, 23:00 la veille au passage à l'heure d'été, 01:00 au passage à l'heure d'hiver.
 
 ## Horaires
 

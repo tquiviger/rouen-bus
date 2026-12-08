@@ -1,4 +1,5 @@
 import { parseGtfsTime } from "./gtfs-time.ts";
+import { isServiceDate } from "./service-date.ts";
 
 /** Ligne brute d'un fichier GTFS, indexée par nom de colonne. */
 export type CsvRecord = Readonly<Record<string, string | undefined>>;
@@ -63,6 +64,16 @@ export interface StopTime {
   dropOffType: number;
 }
 
+export interface Calendar {
+  serviceId: string;
+  /** Indexé comme Date.getUTCDay() : 0 pour dimanche, 6 pour samedi. */
+  weekdays: readonly [boolean, boolean, boolean, boolean, boolean, boolean, boolean];
+  /** Format AAAAMMJJ, inclus. */
+  startDate: string;
+  /** Format AAAAMMJJ, inclus. */
+  endDate: string;
+}
+
 export interface CalendarDate {
   serviceId: string;
   /** Format AAAAMMJJ. */
@@ -78,12 +89,12 @@ export interface GtfsRows {
   trips: Trip;
   stops: Stop;
   stop_times: StopTime;
+  calendar: Calendar;
   calendar_dates: CalendarDate;
 }
 
 export type GtfsTable = keyof GtfsRows;
 
-const GTFS_DATE = /^\d{8}$/;
 const HEX_COLOR = /^[0-9A-Fa-f]{6}$/;
 
 function optional(record: CsvRecord, field: string): string | null {
@@ -122,7 +133,7 @@ function integerOr(record: CsvRecord, field: string, fallback: number): number {
 
 function date(record: CsvRecord, field: string): string {
   const value = required(record, field);
-  if (!GTFS_DATE.test(value)) {
+  if (!isServiceDate(value)) {
     throw new Error(`« ${field} » n'est pas une date AAAAMMJJ : « ${value} »`);
   }
   return value;
@@ -147,6 +158,23 @@ function directionId(record: CsvRecord): 0 | 1 | null {
   if (value === "0") return 0;
   if (value === "1") return 1;
   throw new Error(`« direction_id » doit valoir 0 ou 1 : « ${value} »`);
+}
+
+function zeroOrOne(record: CsvRecord, field: string): boolean {
+  const value = required(record, field);
+  if (value === "1") return true;
+  if (value === "0") return false;
+  throw new Error(`« ${field} » doit valoir 0 ou 1 : « ${value} »`);
+}
+
+function serviceRange(record: CsvRecord): { startDate: string; endDate: string } {
+  const startDate = date(record, "start_date");
+  const endDate = date(record, "end_date");
+  // Comparaison lexicographique valable sur le format AAAAMMJJ.
+  if (endDate < startDate) {
+    throw new Error(`« end_date » précède « start_date » : « ${endDate} » < « ${startDate} »`);
+  }
+  return { startDate, endDate };
 }
 
 function exceptionType(record: CsvRecord): 1 | 2 {
@@ -205,6 +233,19 @@ export const toGtfsRow: { [T in GtfsTable]: (record: CsvRecord) => GtfsRows[T] }
     departureTime: time(r, "departure_time"),
     pickupType: integerOr(r, "pickup_type", 0),
     dropOffType: integerOr(r, "drop_off_type", 0),
+  }),
+  calendar: (r) => ({
+    serviceId: required(r, "service_id"),
+    weekdays: [
+      zeroOrOne(r, "sunday"),
+      zeroOrOne(r, "monday"),
+      zeroOrOne(r, "tuesday"),
+      zeroOrOne(r, "wednesday"),
+      zeroOrOne(r, "thursday"),
+      zeroOrOne(r, "friday"),
+      zeroOrOne(r, "saturday"),
+    ],
+    ...serviceRange(r),
   }),
   calendar_dates: (r) => ({
     serviceId: required(r, "service_id"),
