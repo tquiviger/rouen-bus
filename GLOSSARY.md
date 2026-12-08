@@ -13,7 +13,7 @@ Entreprise qui opère une partie des lignes du réseau (TCAR, TAE, TNI).
 _À éviter_ : opérateur, agence
 
 **Zone d'arrêt** :
-Lieu nommé où s'arrêtent une ou plusieurs lignes. C'est ce que l'usager appelle « l'arrêt ».
+Lieu nommé où s'arrêtent une ou plusieurs lignes. C'est ce que l'usager appelle « l'arrêt ». Le GTFS en déclare une par exploitant pour un même lieu : une zone d'arrêt regroupe ces doublons et tous leurs quais.
 _À éviter_ : station, stop
 
 **Quai** :
@@ -21,7 +21,10 @@ Point d'arrêt physique d'une zone d'arrêt, généralement réservé à un sens
 _À éviter_ : poteau, arrêt (pour désigner le quai)
 
 **Commune** :
-Commune de la métropole où se trouve une zone d'arrêt ou un terminus. Elle distingue les zones d'arrêt homonymes.
+Commune où se trouve une zone d'arrêt ou un terminus, déduite de sa position. Elle distingue les zones d'arrêt homonymes. Quelques arrêts sont hors de la Métropole.
+
+**Lignes desservies** :
+Lignes dont au moins un trajet passe par un quai de la zone d'arrêt, sur toute la période du GTFS.
 
 ## Parcours
 
