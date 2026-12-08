@@ -78,6 +78,18 @@ Zone d'arrêt suivie par l'usager, affichée avec toutes ses lignes.
 **Favori par sens** :
 Ligne et sens suivis par l'usager à une zone d'arrêt donnée.
 
+## Alertes trafic
+
+**Alerte trafic** :
+Message publié par le réseau sur une perturbation en cours ou à venir : travaux, déviation, arrêt non desservi, interruption. Elle vise des lignes, des zones d'arrêt ou tout le réseau, et s'applique sur une ou plusieurs périodes.
+_À éviter_ : info trafic, perturbation (pour désigner le message), service alert
+
+**Alerte réseau** :
+Alerte trafic qui ne vise aucune ligne ni zone d'arrêt précise, seulement un exploitant ou tout le réseau.
+
+**Déviation** :
+Itinéraire de remplacement emprunté par une ligne pendant une perturbation. Certaines zones d'arrêt de son parcours habituel ne sont alors plus desservies.
+_À éviter_ : détour
 ## Hors ligne
 
 **Date des données** :
