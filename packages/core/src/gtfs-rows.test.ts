@@ -61,6 +61,27 @@ describe("toGtfsRow", () => {
     expect(() => toGtfsRow.trips({ ...base, direction_id: "2" })).toThrow("direction_id");
   });
 
+  it("lit les jours de circulation d'un service régulier", () => {
+    const row = toGtfsRow.calendar({
+      service_id: "S",
+      monday: "1",
+      tuesday: "1",
+      wednesday: "1",
+      thursday: "1",
+      friday: "1",
+      saturday: "0",
+      sunday: "0",
+      start_date: "20261202",
+      end_date: "20270829",
+    });
+    expect(row).toEqual({
+      serviceId: "S",
+      weekdays: [false, true, true, true, true, true, false],
+      startDate: "20261202",
+      endDate: "20270829",
+    });
+  });
+
   it("signale un champ obligatoire manquant", () => {
     expect(() => toGtfsRow.calendar_dates({ service_id: "S", exception_type: "1" })).toThrow(
       "champ obligatoire « date » manquant",

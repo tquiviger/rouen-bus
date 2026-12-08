@@ -63,6 +63,16 @@ export interface StopTime {
   dropOffType: number;
 }
 
+export interface Calendar {
+  serviceId: string;
+  /** Indexé comme Date.getUTCDay() : 0 pour dimanche, 6 pour samedi. */
+  weekdays: readonly [boolean, boolean, boolean, boolean, boolean, boolean, boolean];
+  /** Format AAAAMMJJ, inclus. */
+  startDate: string;
+  /** Format AAAAMMJJ, inclus. */
+  endDate: string;
+}
+
 export interface CalendarDate {
   serviceId: string;
   /** Format AAAAMMJJ. */
@@ -78,6 +88,7 @@ export interface GtfsRows {
   trips: Trip;
   stops: Stop;
   stop_times: StopTime;
+  calendar: Calendar;
   calendar_dates: CalendarDate;
 }
 
@@ -149,6 +160,13 @@ function directionId(record: CsvRecord): 0 | 1 | null {
   throw new Error(`« direction_id » doit valoir 0 ou 1 : « ${value} »`);
 }
 
+function flag(record: CsvRecord, field: string): boolean {
+  const value = required(record, field);
+  if (value === "1") return true;
+  if (value === "0") return false;
+  throw new Error(`« ${field} » doit valoir 0 ou 1 : « ${value} »`);
+}
+
 function exceptionType(record: CsvRecord): 1 | 2 {
   const value = required(record, "exception_type");
   if (value === "1") return 1;
@@ -205,6 +223,20 @@ export const toGtfsRow: { [T in GtfsTable]: (record: CsvRecord) => GtfsRows[T] }
     departureTime: time(r, "departure_time"),
     pickupType: integerOr(r, "pickup_type", 0),
     dropOffType: integerOr(r, "drop_off_type", 0),
+  }),
+  calendar: (r) => ({
+    serviceId: required(r, "service_id"),
+    weekdays: [
+      flag(r, "sunday"),
+      flag(r, "monday"),
+      flag(r, "tuesday"),
+      flag(r, "wednesday"),
+      flag(r, "thursday"),
+      flag(r, "friday"),
+      flag(r, "saturday"),
+    ],
+    startDate: date(r, "start_date"),
+    endDate: date(r, "end_date"),
   }),
   calendar_dates: (r) => ({
     serviceId: required(r, "service_id"),
