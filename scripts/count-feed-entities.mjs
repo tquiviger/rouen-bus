@@ -3,7 +3,9 @@
 // Usage : node scripts/count-feed-entities.mjs <fichier.pb>
 import { readFileSync } from "node:fs";
 
+const HEADER_FIELD = 1;
 const ENTITY_FIELD = 2;
+const LENGTH_DELIMITED = 2;
 
 function readVarint(bytes, start) {
   let value = 0;
@@ -24,9 +26,14 @@ export function countEntities(bytes) {
   let pos = 0;
   while (pos < bytes.length) {
     const key = readVarint(bytes, pos);
-    pos = key.pos;
     const field = Math.floor(key.value / 8);
     const wireType = key.value % 8;
+    // Tout producteur GTFS-RT écrit le header en premier. Sans cette garde, une page
+    // HTML d'erreur peut se lire comme des entités et consommer le commentaire unique.
+    if (pos === 0 && (field !== HEADER_FIELD || wireType !== LENGTH_DELIMITED)) {
+      throw new Error("pas un FeedMessage GTFS-RT : le premier champ n'est pas le header");
+    }
+    pos = key.pos;
     if (wireType === 0) {
       pos = readVarint(bytes, pos).pos;
     } else if (wireType === 1) {

@@ -25,7 +25,7 @@ Aucune variable d'environnement n'est nécessaire pour l'instant.
 | `pnpm lint` | Vérifie le lint et le formatage (Biome) |
 | `pnpm format` | Corrige le formatage et les imports |
 | `pnpm typecheck` | Vérifie les types de tous les packages |
-| `pnpm test` | Lance les tests de tous les packages (Vitest) |
+| `pnpm test` | Lance les tests de tous les packages (Vitest) et ceux de `scripts` (`node --test`) |
 
 ## Structure
 
@@ -50,6 +50,6 @@ Le flux GTFS-RT ServiceAlerts répond 204, sans contenu, depuis le 8 décembre 2
 
 - 204, corps vide ou aucune entité : le résumé du run consigne « aucune alerte ».
 - Corps non vide : le fichier brut est joint au run (artefact `service-alerts`). S'il contient au moins une entité, la sonde commente #31, une seule fois.
-- Flux injoignable ou erreur HTTP après 3 nouvelles tentatives : le run échoue et GitHub prévient par e-mail.
+- Flux injoignable ou erreur HTTP après 3 nouvelles tentatives, ou corps qui n'est pas du GTFS-RT : le run échoue et GitHub prévient par e-mail.
 
 En local, `bash scripts/probe-alerts.sh` affiche le résultat sans commenter l'issue.
