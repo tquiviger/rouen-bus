@@ -38,7 +38,7 @@ L'app installée ou ouverte dans le navigateur démarre sans réseau. Elle affic
 
 ### Service worker
 
-- Un service worker écrit à la main en TypeScript, compilé par Vite au build, servi à `/sw.js` sans hash. Voir l'ADR 00XX. Aucune dépendance ajoutée.
+- Un service worker écrit à la main en TypeScript, compilé par Vite au build, servi à `/sw.js` sans hash. Voir l'ADR 0007. Aucune dépendance ajoutée.
 - Un plugin Vite inscrit dans le service worker la liste des fichiers du build à précacher, avec une révision par fichier. Le nom du cache de shell change avec cette liste, donc à chaque déploiement (le JS embarque la date des données de #28).
 - Précache : `index.html`, JS et CSS de `/assets`, polices, manifeste, icônes. Exclus : `/data`, `design.html`, l'image Open Graph.
 - Enregistré seulement en build (`vite build`, `vite preview`, Vercel), après l'événement `load`, pour ne pas peser sur Lighthouse. Le code d'enregistrement tient en moins de 1 Ko dans le bundle initial ; le reste est chargé à la demande.
@@ -138,7 +138,7 @@ Copie typique (5 favoris) : environ 300 Ko. Cas extrême (10 zones d'arrêt parm
 1. Périmètre hors ligne : favoris seulement, plus l'index de recherche, les dates de service et `meta.json`.
 2. Données en ligne : réseau d'abord avec délai de 4 s et repli sur la copie. Stale-while-revalidate écarté.
 3. Temps réel : jamais mis en cache par le service worker, sondage suspendu hors ligne.
-4. Outil : service worker écrit à la main, sans Workbox ni vite-plugin-pwa (ADR 00XX).
+4. Outil : service worker écrit à la main, sans Workbox ni vite-plugin-pwa (ADR 0007).
 5. Mise à jour : silencieuse, activation quand l'app passe en arrière-plan ou au lancement suivant.
 6. Installation : pas de bouton dans l'app.
 7. Remplissage de la copie : par la page, qui connaît les favoris, en tâche de fond.
