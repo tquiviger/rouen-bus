@@ -29,3 +29,4 @@ L'appel au build rendait chaque déploiement dépendant de la disponibilité de 
 - Positif : un fichier d'environ 150 Ko, dont les diffs restent lisibles (une commune par ligne).
 - Négatif : un arrêt créé dans une commune absente du fichier reçoit une commune `null` jusqu'à la régénération.
 - Négatif : la simplification laisse des interstices de quelques mètres entre communes voisines. Un point qui y tombe revient à la commune la plus proche, à moins de 50 m.
+- Négatif : un arrêt à quelques mètres d'une limite communale peut recevoir la commune voisine. Sur un échantillon de 114 zones comparées à geo.api.gouv.fr, un seul cas : « Clinique Saint-Antoine », rattachée à Bihorel au lieu de Bois-Guillaume. Une tolérance de 3 m ne corrige pas ce cas et fait passer le fichier à 250 Ko.
