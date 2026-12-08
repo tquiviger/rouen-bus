@@ -6,13 +6,17 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "gtfs:fetch": "node src/cli/fetch-gtfs.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
-    "@rouen-bus/core": "workspace:*"
+    "@rouen-bus/core": "workspace:*",
+    "csv-parse": "^7.0.3",
+    "fflate": "^0.8.4"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }

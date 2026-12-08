@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "pnpm --filter @rouen-bus/web dev",
     "build": "pnpm --filter @rouen-bus/web build",
+    "data:fetch": "pnpm --filter @rouen-bus/pipeline gtfs:fetch",
     "lint": "biome check .",
     "format": "biome check --write .",
     "typecheck": "pnpm -r typecheck",

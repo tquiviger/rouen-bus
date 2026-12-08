@@ -21,6 +21,7 @@ Aucune variable d'environnement n'est nécessaire pour l'instant.
 | --- | --- |
 | `pnpm dev` | Lance le front en local |
 | `pnpm build` | Construit le front dans `apps/web/dist` |
+| `pnpm data:fetch` | Télécharge et décompresse le GTFS du jour dans `packages/pipeline/.cache/gtfs` |
 | `pnpm lint` | Vérifie le lint et le formatage (Biome) |
 | `pnpm format` | Corrige le formatage et les imports |
 | `pnpm typecheck` | Vérifie les types de tous les packages |
