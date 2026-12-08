@@ -82,6 +82,20 @@ describe("toGtfsRow", () => {
     });
   });
 
+  it("rejette une période de service qui finit avant de commencer", () => {
+    const week = { monday: "1", tuesday: "1", wednesday: "1", thursday: "1", friday: "1" };
+    expect(() =>
+      toGtfsRow.calendar({
+        service_id: "S",
+        ...week,
+        saturday: "0",
+        sunday: "0",
+        start_date: "20270101",
+        end_date: "20261231",
+      }),
+    ).toThrow("end_date");
+  });
+
   it("signale un champ obligatoire manquant", () => {
     expect(() => toGtfsRow.calendar_dates({ service_id: "S", exception_type: "1" })).toThrow(
       "champ obligatoire « date » manquant",

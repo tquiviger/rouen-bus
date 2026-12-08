@@ -96,9 +96,13 @@ describe("buildServiceCalendar", () => {
         { date: "20261208", elapsed: 30 * 60, services: new Set(["MARDI"]) },
       ]);
       const monday = days[0];
-      const lastTimes = { endsAtMidnight: 24 * 3600, endsAt0110: 25 * 3600 + 10 * 60 };
+      const lastTimes = {
+        endsAtMidnight: 24 * 3600,
+        endsAt0030: 24 * 3600 + 30 * 60,
+        endsAt0110: 25 * 3600 + 10 * 60,
+      };
       const running = Object.entries(lastTimes).filter(([, end]) => end >= (monday?.elapsed ?? 0));
-      expect(running.map(([trip]) => trip)).toEqual(["endsAt0110"]);
+      expect(running.map(([trip]) => trip)).toEqual(["endsAt0030", "endsAt0110"]);
     });
 
     it("ignore une journée sans service actif", () => {

@@ -167,6 +167,16 @@ function zeroOrOne(record: CsvRecord, field: string): boolean {
   throw new Error(`« ${field} » doit valoir 0 ou 1 : « ${value} »`);
 }
 
+function serviceRange(record: CsvRecord): { startDate: string; endDate: string } {
+  const startDate = date(record, "start_date");
+  const endDate = date(record, "end_date");
+  // Comparaison lexicographique valable sur le format AAAAMMJJ.
+  if (endDate < startDate) {
+    throw new Error(`« end_date » précède « start_date » : « ${endDate} » < « ${startDate} »`);
+  }
+  return { startDate, endDate };
+}
+
 function exceptionType(record: CsvRecord): 1 | 2 {
   const value = required(record, "exception_type");
   if (value === "1") return 1;
@@ -235,8 +245,7 @@ export const toGtfsRow: { [T in GtfsTable]: (record: CsvRecord) => GtfsRows[T] }
       zeroOrOne(r, "friday"),
       zeroOrOne(r, "saturday"),
     ],
-    startDate: date(r, "start_date"),
-    endDate: date(r, "end_date"),
+    ...serviceRange(r),
   }),
   calendar_dates: (r) => ({
     serviceId: required(r, "service_id"),
