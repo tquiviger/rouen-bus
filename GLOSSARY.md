@@ -94,6 +94,19 @@ _À éviter_ : cache, données hors ligne
 **Hors ligne** :
 État de l'app quand elle affiche la copie hors ligne faute de réseau. Le temps réel est alors indisponible.
 _À éviter_ : déconnecté, mode avion
+## Proximité
+
+**Position de l'usager** :
+Point où le navigateur situe l'usager, à sa demande. Elle ne quitte jamais l'appareil.
+_À éviter_ : localisation, adresse
+
+**Distance** :
+Distance à vol d'oiseau entre la position de l'usager et la position de référence d'une zone d'arrêt. Ce n'est pas le trajet à pied.
+_À éviter_ : distance à pied, temps de marche
+
+**Arrêt à proximité** :
+L'une des cinq zones d'arrêt les plus proches de la position de l'usager, à 1 km au plus.
+_À éviter_ : arrêt proche, autour de moi
 ## Carte
 
 **Tracé** :
