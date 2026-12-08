@@ -60,6 +60,16 @@ _À éviter_ : live, direct
 **Retard** :
 Écart entre un passage temps réel et le passage théorique correspondant. Une avance est un retard négatif.
 
+## Véhicules
+
+**Véhicule** :
+Bus, tram ou rame de métro qui réalise un trajet.
+_À éviter_ : bus (pour désigner tous les véhicules)
+
+**Position de véhicule** :
+Dernier emplacement connu d'un véhicule en circulation, avec son cap et l'heure du relevé.
+_À éviter_ : position GPS, localisation
+
 ## Favoris
 
 **Favori d'arrêt** :
@@ -84,3 +94,12 @@ _À éviter_ : cache, données hors ligne
 **Hors ligne** :
 État de l'app quand elle affiche la copie hors ligne faute de réseau. Le temps réel est alors indisponible.
 _À éviter_ : déconnecté, mode avion
+## Carte
+
+**Tracé** :
+Chemin géographique suivi par les trajets d'une ligne dans un sens. Quand l'exploitant ne publie pas le chemin réel, le tracé relie les zones d'arrêt en ligne droite, dans l'ordre du parcours.
+_À éviter_ : shape, itinéraire
+
+**Fond de carte** :
+Image des rues et des lieux sur laquelle la carte dessine tracés et zones d'arrêt.
+_À éviter_ : tuiles (pour désigner le fond de carte)
