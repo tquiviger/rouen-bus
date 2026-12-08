@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { toGtfsRow } from "./gtfs-rows.ts";
+
+describe("toGtfsRow", () => {
+  it("convertit un horaire et ses valeurs par défaut", () => {
+    const row = toGtfsRow.stop_times({
+      trip_id: "TCAR:10005",
+      arrival_time: "",
+      departure_time: "25:10:00",
+      stop_id: "TCAR:RIBOU3",
+      stop_sequence: "1",
+      pickup_type: "",
+    });
+    expect(row).toEqual({
+      tripId: "TCAR:10005",
+      stopId: "TCAR:RIBOU3",
+      stopSequence: 1,
+      arrivalTime: null,
+      departureTime: 25 * 3600 + 10 * 60,
+      pickupType: 0,
+      dropOffType: 0,
+    });
+  });
+
+  it("normalise les couleurs de ligne et applique les couleurs par défaut", () => {
+    const row = toGtfsRow.routes({
+      route_id: "TCAR:01",
+      agency_id: "TCAR",
+      route_short_name: "F1",
+      route_long_name: "Plaine de la Ronce <> Stade Diochon",
+      route_type: "3",
+      route_color: "e6007e",
+    });
+    expect(row.color).toBe("#E6007E");
+    expect(row.textColor).toBe("#000000");
+  });
+
+  it("distingue zone d'arrêt et quai", () => {
+    const zone = toGtfsRow.stops({
+      stop_id: "TCAR:ST:TARTS",
+      stop_name: "Théâtre des Arts",
+      stop_lat: "49.439506",
+      stop_lon: "1.089813",
+      location_type: "1",
+    });
+    const quai = toGtfsRow.stops({
+      stop_id: "TCAR:TARTS1",
+      stop_name: "Théâtre des Arts",
+      stop_lat: "49.440097",
+      stop_lon: "1.089466",
+      parent_station: "TCAR:ST:TARTS",
+    });
+    expect(zone).toMatchObject({ locationType: 1, parentStation: null, lat: 49.439506 });
+    expect(quai).toMatchObject({ locationType: 0, parentStation: "TCAR:ST:TARTS" });
+  });
+
+  it("lit le sens d'un trajet", () => {
+    const base = { trip_id: "T", route_id: "R", service_id: "S" };
+    expect(toGtfsRow.trips({ ...base, direction_id: "1" }).directionId).toBe(1);
+    expect(toGtfsRow.trips(base).directionId).toBeNull();
+    expect(() => toGtfsRow.trips({ ...base, direction_id: "2" })).toThrow("direction_id");
+  });
+
+  it("signale un champ obligatoire manquant", () => {
+    expect(() => toGtfsRow.calendar_dates({ service_id: "S", exception_type: "1" })).toThrow(
+      "champ obligatoire « date » manquant",
+    );
+  });
+
+  it.each([
+    ["date", { service_id: "S", date: "2026-12-08", exception_type: "1" }],
+    ["exception_type", { service_id: "S", date: "20261208", exception_type: "3" }],
+  ])("rejette une valeur mal formée de « %s »", (field, record) => {
+    expect(() => toGtfsRow.calendar_dates(record)).toThrow(field);
+  });
+});
