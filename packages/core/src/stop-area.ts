@@ -8,8 +8,9 @@ export interface Commune {
 /** Zone d'arrêt du réseau, fusionnée entre exploitants. */
 export interface StopArea {
   /**
-   * Identifiant stable entre deux publications du GTFS, utilisable tel quel dans une URL.
-   * Dérivé du stop_id de la zone retenue comme référence (voir buildStopAreas).
+   * Utilisable tel quel dans une URL. Dérivé du stop_id de la zone de référence : stable tant
+   * que cette zone et son groupe ne changent pas, sans garantie d'une publication du GTFS à
+   * l'autre (voir docs/adr/0005-communes-par-contours-versionnes.md).
    */
   id: string;
   name: string;
