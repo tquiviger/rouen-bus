@@ -10,13 +10,18 @@ function platform(stopId: string, parentStation: string | null, lat = 49.44, lon
   return { stopId, name: stopId, lat, lon, locationType: 0, parentStation };
 }
 
+/** Zone d'arrêt GTFS avec un quai, pour les tests où les quais ne comptent pas. */
+function zone(stopId: string, name: string, lat: number, lon: number): Stop[] {
+  return [gtfsStopArea(stopId, name, lat, lon), platform(`${stopId}/1`, stopId, lat, lon)];
+}
+
 function sources(overrides: Partial<StopAreaSources>): StopAreaSources {
   return { stops: [], trips: [], stopTimes: [], communeAt: () => null, ...overrides };
 }
 
 describe("buildStopAreas", () => {
-  it("rattache chaque quai à sa zone d'arrêt", () => {
-    const areas = buildStopAreas(
+  it("rattache chaque quai à sa zone d'arrêt", async () => {
+    const areas = await buildStopAreas(
       sources({
         stops: [
           gtfsStopArea("TCAR:ST:BOULI", "Boulingrin", 49.4467, 1.1037),
@@ -34,27 +39,53 @@ describe("buildStopAreas", () => {
     ]);
   });
 
-  it("donne à chaque zone un identifiant d'URL dérivé de son stop_id", () => {
-    const areas = buildStopAreas(
-      sources({ stops: [gtfsStopArea("TCAR:ST:TARTS", "Théâtre des Arts", 49.4395, 1.0898)] }),
+  it("ignore une zone d'arrêt GTFS sans quai", async () => {
+    // Sans quai, la zone de TCAR prendrait le nom et l'identifiant de la zone fusionnée.
+    const areas = await buildStopAreas(
+      sources({
+        stops: [
+          gtfsStopArea("TCAR:ST:VIDE", "Fonck", 49.4, 1.05),
+          ...zone("TAE:ST:FONCK", "Fonck", 49.4, 1.05001),
+        ],
+      }),
+    );
+
+    expect(areas.map((a) => a.id)).toEqual(["tae-st-fonck"]);
+  });
+
+  it("donne à chaque zone un identifiant d'URL dérivé de son stop_id", async () => {
+    const areas = await buildStopAreas(
+      sources({ stops: zone("TCAR:ST:TARTS", "Théâtre des Arts", 49.4395, 1.0898) }),
     );
 
     expect(areas.map((a) => a.id)).toEqual(["tcar-st-tarts"]);
   });
 
-  it("refuse deux zones distinctes qui donneraient le même identifiant", () => {
-    const sourcesWithCollision = sources({
-      stops: [
-        gtfsStopArea("TCAR:ST:A-B", "Lieu A", 49.4, 1.0),
-        gtfsStopArea("TCAR:ST:A:B", "Lieu B", 49.5, 1.1),
-      ],
-    });
+  it("retire les tirets en début et en fin d'identifiant", async () => {
+    const areas = await buildStopAreas(sources({ stops: zone(":ST:ABC:", "Lieu", 49.4, 1.0) }));
 
-    expect(() => buildStopAreas(sourcesWithCollision)).toThrow("tcar-st-a-b");
+    expect(areas.map((a) => a.id)).toEqual(["st-abc"]);
   });
 
-  it("fait d'un quai sans zone d'arrêt sa propre zone", () => {
-    const areas = buildStopAreas(
+  it("départage deux zones qui donneraient le même identifiant, sans échouer", async () => {
+    const areas = await buildStopAreas(
+      sources({
+        stops: [
+          ...zone("TCAR:ST:A:B", "Lieu B", 49.5, 1.1),
+          ...zone("TCAR:ST:A-B", "Lieu A", 49.4, 1.0),
+        ],
+      }),
+    );
+
+    const ids = areas.map((a) => a.id);
+    // Le premier stop_id dans l'ordre lexicographique garde l'identifiant simple.
+    expect(areas.find((a) => a.name === "Lieu A")?.id).toBe("tcar-st-a-b");
+    expect(areas.find((a) => a.name === "Lieu B")?.id).toMatch(/^tcar-st-a-b-[0-9a-f]{6}$/);
+    expect(new Set(ids).size).toBe(2);
+  });
+
+  it("fait d'un quai sans zone d'arrêt sa propre zone", async () => {
+    const areas = await buildStopAreas(
       sources({
         stops: [{ ...platform("TAE:1001", null, 49.2745, 1.0404), name: "Parc du Manoir" }],
       }),
@@ -71,7 +102,20 @@ describe("buildStopAreas", () => {
     ]);
   });
 
-  it("fusionne les zones homonymes d'exploitants différents, sans absorber la zone voisine", () => {
+  it("classe après les exploitants connus un stop_id sans préfixe d'exploitant", async () => {
+    const areas = await buildStopAreas(
+      sources({
+        stops: [
+          ...zone("TCARX", "Fonck", 49.4, 1.05),
+          ...zone("TNI:ST:FONCK", "Fonck", 49.4, 1.05),
+        ],
+      }),
+    );
+
+    expect(areas.map((a) => a.id)).toEqual(["tni-st-fonck"]);
+  });
+
+  it("fusionne les zones homonymes d'exploitants différents, sans absorber la zone voisine", async () => {
     // Lignes réelles de stops.txt (GTFS du 2 décembre 2026) : les deux « Théâtre des Arts »
     // sont à 126 m l'une de l'autre, « Cathédrale » à 147 m de celle de TAE.
     const stops: Stop[] = [
@@ -91,7 +135,7 @@ describe("buildStopAreas", () => {
       platform("TCAR:TARTT2", "TCAR:ST:TARTS", 49.440408, 1.089155),
     ];
 
-    const areas = buildStopAreas(sources({ stops }));
+    const areas = await buildStopAreas(sources({ stops }));
 
     expect(areas.map((a) => [a.id, a.name, a.lat, a.lon, a.platformIds])).toEqual([
       ["tcar-st-cathe", "Cathédrale", 49.439643, 1.092047, ["TCAR:CATHE1", "TCAR:CATHE2"]],
@@ -115,12 +159,12 @@ describe("buildStopAreas", () => {
     ]);
   });
 
-  it("compare les noms sans casse, accents ni ponctuation", () => {
-    const areas = buildStopAreas(
+  it("compare les noms sans casse, accents ni ponctuation", async () => {
+    const areas = await buildStopAreas(
       sources({
         stops: [
-          gtfsStopArea("TCAR:ST:GUYNE", "Rond-point Guynemer", 49.4006, 1.0551),
-          gtfsStopArea("TAE:ST:RPGUYNEMER", "Rond-Point  Guynémer", 49.4007, 1.0552),
+          ...zone("TCAR:ST:GUYNE", "Rond-point Guynemer", 49.4006, 1.0551),
+          ...zone("TAE:ST:RPGUYNEMER", "Rond-Point  Guynémer", 49.4007, 1.0552),
         ],
       }),
     );
@@ -128,12 +172,12 @@ describe("buildStopAreas", () => {
     expect(areas.map((a) => [a.id, a.name])).toEqual([["tcar-st-guyne", "Rond-point Guynemer"]]);
   });
 
-  it("garde séparées les zones homonymes éloignées", () => {
-    const areas = buildStopAreas(
+  it("garde séparées les zones homonymes éloignées", async () => {
+    const areas = await buildStopAreas(
       sources({
         stops: [
-          gtfsStopArea("TCAR:ST:CHARC", "Collège Charcot", 49.4196, 1.0607),
-          gtfsStopArea("TCAR:ST:TRCHA", "Collège Charcot", 49.4856, 0.7782),
+          ...zone("TCAR:ST:CHARC", "Collège Charcot", 49.4196, 1.0607),
+          ...zone("TCAR:ST:TRCHA", "Collège Charcot", 49.4856, 0.7782),
         ],
       }),
     );
@@ -141,13 +185,13 @@ describe("buildStopAreas", () => {
     expect(areas.map((a) => a.id)).toEqual(["tcar-st-charc", "tcar-st-trcha"]);
   });
 
-  it("fusionne deux zones quasi confondues même si leurs noms diffèrent", () => {
+  it("fusionne deux zones quasi confondues même si leurs noms diffèrent", async () => {
     // Coordonnées réelles : 4 m d'écart.
-    const areas = buildStopAreas(
+    const areas = await buildStopAreas(
       sources({
         stops: [
-          gtfsStopArea("TAE:ST:CIMETIEREJEANJAURES", "Cimetiere J. Jaures", 49.3497, 1.0961),
-          gtfsStopArea("TCAR:ST:CIMJJ", "Cimetière Jean Jaurès", 49.34973, 1.09604),
+          ...zone("TAE:ST:CIMETIEREJEANJAURES", "Cimetiere J. Jaures", 49.3497, 1.0961),
+          ...zone("TCAR:ST:CIMJJ", "Cimetière Jean Jaurès", 49.34973, 1.09604),
         ],
       }),
     );
@@ -155,12 +199,12 @@ describe("buildStopAreas", () => {
     expect(areas.map((a) => [a.id, a.name])).toEqual([["tcar-st-cimjj", "Cimetière Jean Jaurès"]]);
   });
 
-  it("préfère TCAR, puis TAE, puis TNI pour représenter une zone fusionnée", () => {
-    const areas = buildStopAreas(
+  it("préfère TCAR, puis TAE, puis TNI pour représenter une zone fusionnée", async () => {
+    const areas = await buildStopAreas(
       sources({
         stops: [
-          gtfsStopArea("TNI:ST:11957", "DUCLAIR Eglise", 49.4826, 0.8758),
-          gtfsStopArea("TAE:ST:EGLISE", "Église", 49.4826, 0.8758),
+          ...zone("TNI:ST:11957", "DUCLAIR Eglise", 49.4826, 0.8758),
+          ...zone("TAE:ST:EGLISE", "Église", 49.4826, 0.8758),
         ],
       }),
     );
@@ -168,24 +212,46 @@ describe("buildStopAreas", () => {
     expect(areas.map((a) => [a.id, a.name])).toEqual([["tae-st-eglise", "Église"]]);
   });
 
-  it("fusionne de proche en proche, y compris chez un même exploitant, et départage par stop_id", () => {
-    // « Champ de Foire » à Elbeuf : B est à environ 200 m de A, C à environ 200 m de B
-    // mais à environ 400 m de A.
-    const areas = buildStopAreas(
+  it("compare chaque zone à la zone de référence du groupe, pas de proche en proche", async () => {
+    // Trois « Champ de Foire » alignés à environ 200 m d'écart : C est à 400 m de A.
+    const areas = await buildStopAreas(
       sources({
         stops: [
-          gtfsStopArea("TAE:ST:CHAMPDEFOIRESCO", "Champ de Foire", 49.29, 1.0118),
-          gtfsStopArea("TAE:ST:CHAMPDEFOIREF9", "Champ de Foire", 49.29, 1.009),
-          gtfsStopArea("TAE:ST:CHAMPDEFOIRE", "Champ de Foire", 49.29, 1.0063),
+          ...zone("TAE:ST:CHAMPDEFOIRESCO", "Champ de Foire", 49.29, 1.0118),
+          ...zone("TAE:ST:CHAMPDEFOIREF9", "Champ de Foire", 49.29, 1.009),
+          ...zone("TAE:ST:CHAMPDEFOIRE", "Champ de Foire", 49.29, 1.0063),
         ],
       }),
     );
 
-    expect(areas.map((a) => [a.id, a.lon])).toEqual([["tae-st-champdefoire", 1.0063]]);
+    // A, plus petit stop_id, est la référence : B la rejoint, C reste à part.
+    expect(areas.map((a) => [a.id, a.platformIds])).toEqual([
+      ["tae-st-champdefoire", ["TAE:ST:CHAMPDEFOIRE/1", "TAE:ST:CHAMPDEFOIREF9/1"]],
+      ["tae-st-champdefoiresco", ["TAE:ST:CHAMPDEFOIRESCO/1"]],
+    ]);
   });
 
-  it("liste les lignes desservies par les quais de chaque zone, tous exploitants confondus", () => {
-    const areas = buildStopAreas(
+  it("ne chaîne pas des zones proches le long d'une avenue", async () => {
+    // Quatre zones de noms différents, espacées de 15 m environ.
+    const areas = await buildStopAreas(
+      sources({
+        stops: [
+          ...zone("TCAR:ST:A", "Avenue A", 49.4, 1.0),
+          ...zone("TCAR:ST:B", "Avenue B", 49.4, 1.0002),
+          ...zone("TCAR:ST:C", "Avenue C", 49.4, 1.0004),
+          ...zone("TCAR:ST:D", "Avenue D", 49.4, 1.0006),
+        ],
+      }),
+    );
+
+    expect(areas.map((a) => a.platformIds)).toEqual([
+      ["TCAR:ST:A/1", "TCAR:ST:B/1"],
+      ["TCAR:ST:C/1", "TCAR:ST:D/1"],
+    ]);
+  });
+
+  it("liste les lignes desservies par les quais de chaque zone, tous exploitants confondus", async () => {
+    const areas = await buildStopAreas(
       sources({
         stops: [
           gtfsStopArea("TCAR:ST:TARTS", "Théâtre des Arts", 49.439506, 1.089813),
@@ -220,13 +286,31 @@ describe("buildStopAreas", () => {
     ]);
   });
 
-  it("donne à chaque zone la commune où se trouve sa position", () => {
-    const rouen = { code: "76540", name: "Rouen" };
-    const areas = buildStopAreas(
+  it("lit les horaires depuis un flux asynchrone", async () => {
+    async function* stopTimes() {
+      yield { tripId: "T1", stopId: "TCAR:BOULI1" };
+    }
+    const areas = await buildStopAreas(
       sources({
         stops: [
-          gtfsStopArea("TCAR:ST:TARTS", "Théâtre des Arts", 49.4395, 1.0898),
-          gtfsStopArea("TCAR:ST:LOIN", "Hors réseau", 48.85, 2.35),
+          gtfsStopArea("TCAR:ST:BOULI", "Boulingrin", 49.4467, 1.1037),
+          platform("TCAR:BOULI1", "TCAR:ST:BOULI"),
+        ],
+        trips: [{ tripId: "T1", routeId: "TCAR:20" }],
+        stopTimes: stopTimes(),
+      }),
+    );
+
+    expect(areas.map((a) => a.routeIds)).toEqual([["TCAR:20"]]);
+  });
+
+  it("donne à chaque zone la commune où se trouve sa position", async () => {
+    const rouen = { code: "76540", name: "Rouen" };
+    const areas = await buildStopAreas(
+      sources({
+        stops: [
+          ...zone("TCAR:ST:TARTS", "Théâtre des Arts", 49.4395, 1.0898),
+          ...zone("TCAR:ST:LOIN", "Hors réseau", 48.85, 2.35),
         ],
         communeAt: (lat, lon) => (lat === 49.4395 && lon === 1.0898 ? rouen : null),
       }),

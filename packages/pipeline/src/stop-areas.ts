@@ -1,9 +1,12 @@
+import { createHash } from "node:crypto";
 import type { Commune, Stop, StopArea, StopTime, Trip } from "@rouen-bus/core";
 
 export interface StopAreaSources {
   stops: readonly Stop[];
   trips: readonly Pick<Trip, "tripId" | "routeId">[];
-  stopTimes: Iterable<Pick<StopTime, "tripId" | "stopId">>;
+  stopTimes:
+    | Iterable<Pick<StopTime, "tripId" | "stopId">>
+    | AsyncIterable<Pick<StopTime, "tripId" | "stopId">>;
   communeAt: (lat: number, lon: number) => Commune | null;
 }
 
@@ -13,15 +16,25 @@ interface SourceStopArea {
   platformIds: string[];
 }
 
-/** Distance sous laquelle deux zones de même nom normalisé sont le même lieu. */
+/** Zones désignant le même lieu, la zone de référence en tête. */
+type Group = [SourceStopArea, ...SourceStopArea[]];
+
+/** Distance à la zone de référence sous laquelle une zone de même nom normalisé la rejoint. */
 const SAME_NAME_MAX_METERS = 250;
-/** Distance sous laquelle deux zones sont le même lieu, quels que soient leurs noms. */
+/** Distance à la zone de référence sous laquelle une zone la rejoint, quel que soit son nom. */
 const ANY_NAME_MAX_METERS = 20;
 /** Ordre de préférence des exploitants pour le nom, la position et l'identifiant d'une zone fusionnée. */
 const OPERATOR_PRIORITY = ["TCAR", "TAE", "TNI"];
 
 function urlId(stopId: string): string {
-  return stopId.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  return stopId
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function shortHash(value: string): string {
+  return createHash("sha256").update(value).digest("hex").slice(0, 6);
 }
 
 function normalizedName(name: string): string {
@@ -41,14 +54,17 @@ function distanceMeters(a: Stop, b: Stop): number {
   return 6_371_000 * Math.hypot(x, y);
 }
 
-function isSamePlace(a: Stop, b: Stop): boolean {
-  const distance = distanceMeters(a, b);
+function isSamePlace(reference: Stop, candidate: Stop, distance: number): boolean {
   if (distance <= ANY_NAME_MAX_METERS) return true;
-  return distance <= SAME_NAME_MAX_METERS && normalizedName(a.name) === normalizedName(b.name);
+  return (
+    distance <= SAME_NAME_MAX_METERS &&
+    normalizedName(reference.name) === normalizedName(candidate.name)
+  );
 }
 
 function operatorRank(stopId: string): number {
-  const rank = OPERATOR_PRIORITY.indexOf(stopId.slice(0, stopId.indexOf(":")));
+  const separator = stopId.indexOf(":");
+  const rank = separator === -1 ? -1 : OPERATOR_PRIORITY.indexOf(stopId.slice(0, separator));
   return rank === -1 ? OPERATOR_PRIORITY.length : rank;
 }
 
@@ -58,28 +74,62 @@ function byPreference(a: SourceStopArea, b: SourceStopArea): number {
   return a.stop.stopId < b.stop.stopId ? -1 : 1;
 }
 
-/** Regroupe les zones qui désignent le même lieu, de proche en proche. */
-function groupSamePlaces(areas: readonly SourceStopArea[]): SourceStopArea[][] {
-  const root = areas.map((_, index) => index);
-  const find = (index: number): number => {
-    let current = index;
-    while (root[current] !== current) current = root[current] ?? current;
-    root[index] = current;
-    return current;
-  };
-  areas.forEach((a, i) => {
-    for (let j = i + 1; j < areas.length; j++) {
-      const b = areas[j];
-      if (b && isSamePlace(a.stop, b.stop)) root[find(j)] = find(i);
+/**
+ * Regroupe les zones qui désignent le même lieu. Chaque zone est comparée à la référence
+ * des groupes déjà formés (la zone préférée), jamais à leurs autres membres : un groupe ne
+ * peut pas s'étendre de proche en proche. Une zone proche de plusieurs références rejoint
+ * la plus proche.
+ */
+function groupSamePlaces(areas: readonly SourceStopArea[]): Group[] {
+  const groups: Group[] = [];
+  for (const area of [...areas].sort(byPreference)) {
+    let nearest: SourceStopArea[] | undefined;
+    let nearestDistance = Number.POSITIVE_INFINITY;
+    for (const group of groups) {
+      const distance = distanceMeters(group[0].stop, area.stop);
+      if (distance < nearestDistance && isSamePlace(group[0].stop, area.stop, distance)) {
+        [nearest, nearestDistance] = [group, distance];
+      }
     }
-  });
-  const groups = new Map<number, SourceStopArea[]>();
-  areas.forEach((area, index) => {
-    const group = groups.get(find(index)) ?? [];
-    group.push(area);
-    groups.set(find(index), group);
-  });
-  return [...groups.values()];
+    if (nearest) nearest.push(area);
+    else groups.push([area]);
+  }
+  return groups;
+}
+
+async function routesByStop(
+  sources: Pick<StopAreaSources, "trips" | "stopTimes">,
+): Promise<Map<string, Set<string>>> {
+  const routeOfTrip = new Map(sources.trips.map((trip) => [trip.tripId, trip.routeId]));
+  const routesAt = new Map<string, Set<string>>();
+  for await (const { tripId, stopId } of sources.stopTimes) {
+    const routeId = routeOfTrip.get(tripId);
+    if (routeId === undefined) continue;
+    const routes = routesAt.get(stopId) ?? new Set();
+    routes.add(routeId);
+    routesAt.set(stopId, routes);
+  }
+  return routesAt;
+}
+
+/**
+ * Identifiant d'URL du stop_id de référence. Si deux stop_id donnent le même, le premier
+ * dans l'ordre lexicographique le garde et les autres reçoivent un suffixe tiré de leur stop_id.
+ */
+function assignIds(referenceStopIds: readonly string[]): Map<string, string> {
+  const byBase = new Map<string, string[]>();
+  for (const stopId of [...referenceStopIds].sort()) {
+    const base = urlId(stopId);
+    byBase.set(base, [...(byBase.get(base) ?? []), stopId]);
+  }
+  const ids = new Map<string, string>();
+  for (const [base, stopIds] of byBase) {
+    stopIds.forEach((stopId, index) => {
+      const suffix = index === 0 && base !== "" ? "" : shortHash(stopId);
+      ids.set(stopId, [base, suffix].filter(Boolean).join("-"));
+    });
+  }
+  return ids;
 }
 
 /**
@@ -87,7 +137,7 @@ function groupSamePlaces(areas: readonly SourceStopArea[]): SourceStopArea[][] {
  * Les zones dupliquées entre exploitants sont fusionnées : la zone de l'exploitant préféré
  * donne son nom, sa position et son identifiant à la zone fusionnée.
  */
-export function buildStopAreas(sources: StopAreaSources): StopArea[] {
+export async function buildStopAreas(sources: StopAreaSources): Promise<StopArea[]> {
   const sourceAreas = new Map<string, SourceStopArea>();
   for (const stop of sources.stops) {
     if (stop.locationType === 1) sourceAreas.set(stop.stopId, { stop, platformIds: [] });
@@ -98,23 +148,19 @@ export function buildStopAreas(sources: StopAreaSources): StopArea[] {
     if (parent) parent.platformIds.push(stop.stopId);
     else sourceAreas.set(stop.stopId, { stop, platformIds: [stop.stopId] });
   }
+  // Une zone sans quai n'a aucun passage : elle ne doit pas représenter un groupe.
+  const withPlatforms = [...sourceAreas.values()].filter((area) => area.platformIds.length > 0);
 
-  const routeOfTrip = new Map(sources.trips.map((trip) => [trip.tripId, trip.routeId]));
-  const routesAt = new Map<string, Set<string>>();
-  for (const { tripId, stopId } of sources.stopTimes) {
-    const routeId = routeOfTrip.get(tripId);
-    if (routeId === undefined) continue;
-    const routes = routesAt.get(stopId) ?? new Set();
-    routes.add(routeId);
-    routesAt.set(stopId, routes);
-  }
+  const routesAt = await routesByStop(sources);
+  const groups = groupSamePlaces(withPlatforms);
+  const ids = assignIds(groups.map(([reference]) => reference.stop.stopId));
 
-  const areas = groupSamePlaces([...sourceAreas.values()]).map((group): StopArea => {
-    const [{ stop }] = group.sort(byPreference) as [SourceStopArea, ...SourceStopArea[]];
+  const areas = groups.map((group): StopArea => {
+    const [{ stop }] = group;
     const platformIds = group.flatMap((area) => area.platformIds).sort();
     const routeIds = new Set(platformIds.flatMap((id) => [...(routesAt.get(id) ?? [])]));
     return {
-      id: urlId(stop.stopId),
+      id: ids.get(stop.stopId) ?? urlId(stop.stopId),
       name: stop.name,
       lat: stop.lat,
       lon: stop.lon,
@@ -123,11 +169,5 @@ export function buildStopAreas(sources: StopAreaSources): StopArea[] {
       routeIds: [...routeIds].sort(),
     };
   });
-  areas.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  for (let i = 1; i < areas.length; i++) {
-    const id = areas[i]?.id;
-    if (id === areas[i - 1]?.id)
-      throw new Error(`Identifiant de zone d'arrêt en double : « ${id} »`);
-  }
-  return areas;
+  return areas.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
