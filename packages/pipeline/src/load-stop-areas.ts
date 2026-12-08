@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import type { Stop, StopArea, StopTime, Trip } from "@rouen-bus/core";
+import type { Stop, StopArea, Trip } from "@rouen-bus/core";
 import { type CommuneBoundaries, createCommuneLocator } from "./communes.ts";
 import { COMMUNES_FILE, GTFS_DIR } from "./paths.ts";
 import { readTable } from "./read-table.ts";
@@ -17,10 +17,11 @@ export async function loadStopAreas(
   for await (const { tripId, routeId } of readTable(gtfsDir, "trips")) {
     trips.push({ tripId, routeId });
   }
-  // Seuls les couples trajet-quai servent : on évite de garder 600 000 horaires complets.
-  const stopTimes: Pick<StopTime, "tripId" | "stopId">[] = [];
-  for await (const { tripId, stopId } of readTable(gtfsDir, "stop_times")) {
-    stopTimes.push({ tripId, stopId });
-  }
-  return buildStopAreas({ stops, trips, stopTimes, communeAt: createCommuneLocator(boundaries) });
+  return buildStopAreas({
+    stops,
+    trips,
+    // Lu au fil de l'eau : les 600 000 horaires ne sont jamais tous en mémoire.
+    stopTimes: readTable(gtfsDir, "stop_times"),
+    communeAt: createCommuneLocator(boundaries),
+  });
 }
