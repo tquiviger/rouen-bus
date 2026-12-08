@@ -1,4 +1,5 @@
 import { parseGtfsTime } from "./gtfs-time.ts";
+import { isServiceDate } from "./service-date.ts";
 
 /** Ligne brute d'un fichier GTFS, indexée par nom de colonne. */
 export type CsvRecord = Readonly<Record<string, string | undefined>>;
@@ -94,7 +95,6 @@ export interface GtfsRows {
 
 export type GtfsTable = keyof GtfsRows;
 
-const GTFS_DATE = /^\d{8}$/;
 const HEX_COLOR = /^[0-9A-Fa-f]{6}$/;
 
 function optional(record: CsvRecord, field: string): string | null {
@@ -133,7 +133,7 @@ function integerOr(record: CsvRecord, field: string, fallback: number): number {
 
 function date(record: CsvRecord, field: string): string {
   const value = required(record, field);
-  if (!GTFS_DATE.test(value)) {
+  if (!isServiceDate(value)) {
     throw new Error(`« ${field} » n'est pas une date AAAAMMJJ : « ${value} »`);
   }
   return value;
@@ -160,7 +160,7 @@ function directionId(record: CsvRecord): 0 | 1 | null {
   throw new Error(`« direction_id » doit valoir 0 ou 1 : « ${value} »`);
 }
 
-function flag(record: CsvRecord, field: string): boolean {
+function zeroOrOne(record: CsvRecord, field: string): boolean {
   const value = required(record, field);
   if (value === "1") return true;
   if (value === "0") return false;
@@ -227,13 +227,13 @@ export const toGtfsRow: { [T in GtfsTable]: (record: CsvRecord) => GtfsRows[T] }
   calendar: (r) => ({
     serviceId: required(r, "service_id"),
     weekdays: [
-      flag(r, "sunday"),
-      flag(r, "monday"),
-      flag(r, "tuesday"),
-      flag(r, "wednesday"),
-      flag(r, "thursday"),
-      flag(r, "friday"),
-      flag(r, "saturday"),
+      zeroOrOne(r, "sunday"),
+      zeroOrOne(r, "monday"),
+      zeroOrOne(r, "tuesday"),
+      zeroOrOne(r, "wednesday"),
+      zeroOrOne(r, "thursday"),
+      zeroOrOne(r, "friday"),
+      zeroOrOne(r, "saturday"),
     ],
     startDate: date(r, "start_date"),
     endDate: date(r, "end_date"),

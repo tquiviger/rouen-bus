@@ -18,6 +18,5 @@ export { buildServiceCalendar } from "./service-calendar.ts";
 export {
   NETWORK_TIME_ZONE,
   networkDate,
-  serviceDayStart,
   serviceTimeToInstant,
 } from "./service-time.ts";

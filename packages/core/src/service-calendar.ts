@@ -1,5 +1,5 @@
 import type { Calendar, CalendarDate } from "./gtfs-rows.ts";
-import { addDays, assertServiceDate, weekday } from "./service-date.ts";
+import { addDays, isServiceDate, weekday } from "./service-date.ts";
 import { networkDate, serviceDayStart } from "./service-time.ts";
 
 /** Journée de service en cours à un instant donné. */
@@ -24,7 +24,7 @@ export interface ServiceCalendar {
   serviceDaysAt(instant: Date): readonly ServiceDay[];
 }
 
-/** Le GTFS Astuce ne dépasse pas 28:xx : une journée ne déborde que sur le lendemain. */
+/** Une journée ne déborde que sur le lendemain : les horaires au-delà de 48:00 sont ignorés. */
 const MAX_SERVICE_DAY_SECONDS = 48 * 3600;
 
 export function buildServiceCalendar(
@@ -63,7 +63,9 @@ export function buildServiceCalendar(
   }
 
   const servicesOn = (date: string): ReadonlySet<string> => {
-    assertServiceDate(date);
+    if (!isServiceDate(date)) {
+      throw new Error(`Date de service invalide : « ${date} »`);
+    }
     return byDate.get(date) ?? new Set();
   };
 

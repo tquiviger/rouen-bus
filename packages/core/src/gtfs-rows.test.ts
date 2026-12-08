@@ -90,6 +90,7 @@ describe("toGtfsRow", () => {
 
   it.each([
     ["date", { service_id: "S", date: "2026-12-08", exception_type: "1" }],
+    ["date", { service_id: "S", date: "20261399", exception_type: "1" }],
     ["exception_type", { service_id: "S", date: "20261208", exception_type: "3" }],
   ])("rejette une valeur mal formée de « %s »", (field, record) => {
     expect(() => toGtfsRow.calendar_dates(record)).toThrow(field);
