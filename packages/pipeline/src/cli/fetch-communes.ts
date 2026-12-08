@@ -132,3 +132,17 @@ console.log(
   `${features.length} communes écrites dans ${COMMUNES_FILE}` +
     ` (dont ${outside.size} hors de la Métropole)`,
 );
+
+// Même règle qu'au build, interstices compris : ces arrêts auront une commune null.
+const buildCommuneAt = createCommuneLocator({ type: "FeatureCollection", features });
+const homeless: string[] = [];
+for await (const stop of readTable(GTFS_DIR, "stops")) {
+  if (stop.locationType <= 1 && !buildCommuneAt(stop.lat, stop.lon)) {
+    homeless.push(`${stop.stopId} « ${stop.name} » (${stop.lat}, ${stop.lon})`);
+  }
+}
+console.log(
+  homeless.length === 0
+    ? "Tous les arrêts tombent dans une commune."
+    : `${homeless.length} arrêts hors de tout contour :\n${homeless.join("\n")}`,
+);
