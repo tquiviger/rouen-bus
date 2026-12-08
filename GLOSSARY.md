@@ -60,6 +60,16 @@ _À éviter_ : live, direct
 **Retard** :
 Écart entre un passage temps réel et le passage théorique correspondant. Une avance est un retard négatif.
 
+## Véhicules
+
+**Véhicule** :
+Bus, tram ou rame de métro qui réalise un trajet.
+_À éviter_ : bus (pour désigner tous les véhicules)
+
+**Position de véhicule** :
+Dernier emplacement connu d'un véhicule en circulation, avec son cap et l'heure du relevé.
+_À éviter_ : position GPS, localisation
+
 ## Favoris
 
 **Favori d'arrêt** :
@@ -80,3 +90,41 @@ Alerte trafic qui ne vise aucune ligne ni zone d'arrêt précise, seulement un e
 **Déviation** :
 Itinéraire de remplacement emprunté par une ligne pendant une perturbation. Certaines zones d'arrêt de son parcours habituel ne sont alors plus desservies.
 _À éviter_ : détour
+## Hors ligne
+
+**Date des données** :
+Jour où l'app a récupéré les horaires publiés. Elle date ce que l'usager consulte, en ligne comme hors ligne.
+_À éviter_ : date de mise à jour, version
+
+**Période de validité** :
+Intervalle de dates couvert par les horaires publiés. Après sa fin, ces horaires ne donnent plus aucun passage.
+
+**Copie hors ligne** :
+Horaires enregistrés sur l'appareil pour être consultés sans réseau : ceux des favoris, avec ce qu'il faut pour la recherche. Elle porte une seule date des données.
+_À éviter_ : cache, données hors ligne
+
+**Hors ligne** :
+État de l'app quand elle affiche la copie hors ligne faute de réseau. Le temps réel est alors indisponible.
+_À éviter_ : déconnecté, mode avion
+## Proximité
+
+**Position de l'usager** :
+Point où le navigateur situe l'usager, à sa demande. Elle ne quitte jamais l'appareil.
+_À éviter_ : localisation, adresse
+
+**Distance** :
+Distance à vol d'oiseau entre la position de l'usager et la position de référence d'une zone d'arrêt. Ce n'est pas le trajet à pied.
+_À éviter_ : distance à pied, temps de marche
+
+**Arrêt à proximité** :
+L'une des cinq zones d'arrêt les plus proches de la position de l'usager, à 1 km au plus.
+_À éviter_ : arrêt proche, autour de moi
+## Carte
+
+**Tracé** :
+Chemin géographique suivi par les trajets d'une ligne dans un sens. Quand l'exploitant ne publie pas le chemin réel, le tracé relie les zones d'arrêt en ligne droite, dans l'ordre du parcours.
+_À éviter_ : shape, itinéraire
+
+**Fond de carte** :
+Image des rues et des lieux sur laquelle la carte dessine tracés et zones d'arrêt.
+_À éviter_ : tuiles (pour désigner le fond de carte)
