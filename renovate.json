@@ -1,0 +1,24 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "timezone": "Europe/Paris",
+  "minimumReleaseAge": "3 days",
+  "rangeStrategy": "bump",
+  "semanticCommits": "enabled",
+  "dependencyDashboardTitle": "Tableau de bord des dépendances",
+  "commitMessageAction": "mettre à jour",
+  "commitMessageTopic": "{{depName}}",
+  "commitMessageExtra": "vers {{#if isMajor}}{{prettyNewMajor}}{{else}}{{#if isSingleVersion}}{{prettyNewVersion}}{{else}}{{{newValue}}}{{/if}}{{/if}}",
+  "lockFileMaintenance": {
+    "enabled": true,
+    "commitMessageAction": "rafraîchir le lockfile"
+  },
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchPackageNames": ["*"],
+      "groupName": "dépendances mineures et correctifs",
+      "groupSlug": "mineures-et-correctifs"
+    }
+  ]
+}
