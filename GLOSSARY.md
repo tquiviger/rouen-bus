@@ -60,6 +60,16 @@ _À éviter_ : live, direct
 **Retard** :
 Écart entre un passage temps réel et le passage théorique correspondant. Une avance est un retard négatif.
 
+## Véhicules
+
+**Véhicule** :
+Bus, tram ou rame de métro qui réalise un trajet.
+_À éviter_ : bus (pour désigner tous les véhicules)
+
+**Position de véhicule** :
+Dernier emplacement connu d'un véhicule en circulation, avec son cap et l'heure du relevé.
+_À éviter_ : position GPS, localisation
+
 ## Favoris
 
 **Favori d'arrêt** :
