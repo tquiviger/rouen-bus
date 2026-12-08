@@ -67,3 +67,13 @@ Zone d'arrêt suivie par l'usager, affichée avec toutes ses lignes.
 
 **Favori par sens** :
 Ligne et sens suivis par l'usager à une zone d'arrêt donnée.
+
+## Carte
+
+**Tracé** :
+Chemin géographique suivi par les trajets d'une ligne dans un sens. Quand l'exploitant ne publie pas le chemin réel, le tracé relie les zones d'arrêt en ligne droite, dans l'ordre du parcours.
+_À éviter_ : shape, itinéraire
+
+**Fond de carte** :
+Image des rues et des lieux sur laquelle la carte dessine tracés et zones d'arrêt.
+_À éviter_ : tuiles (pour désigner le fond de carte)
