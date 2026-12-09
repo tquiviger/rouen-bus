@@ -1,6 +1,7 @@
 // Point d'entrée du service worker, compilé à part en /sw.js par build-time/serviceWorkerPlugin.ts.
 // Vérifié par tsconfig.sw.json (types WebWorker) ; la logique testée est dans les modules voisins.
 import { matchOfflineCopy } from "../offline/copyCaches.ts";
+import { isSkipWaiting } from "./messages.ts";
 import { networkFirst } from "./networkFirst.ts";
 import { chooseStrategy } from "./routing.ts";
 import {
@@ -17,8 +18,8 @@ declare const __SW_SHELL__: ShellConfig;
 const shell = __SW_SHELL__;
 const precached = new Set(shell.urls);
 
-// Pas de skipWaiting : une nouvelle version attend que l'app soit fermée (activation en
-// arrière-plan : #91).
+// Pas de skipWaiting à l'installation : la nouvelle version attend que la page la demande, une
+// fois passée en arrière-plan (src/sw/silentUpdate.ts).
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(shell.cacheName).then((cache) => precacheShell(cache, shell, self.location.origin)),
@@ -33,6 +34,10 @@ self.addEventListener("activate", (event) => {
       await self.clients.claim();
     })(),
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (isSkipWaiting(event.data)) event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener("fetch", (event) => {

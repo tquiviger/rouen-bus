@@ -3,7 +3,9 @@ import { type RegisterEnv, registerServiceWorker } from "./register.ts";
 
 function env(overrides: Partial<RegisterEnv> = {}) {
   let loadListener: (() => void) | undefined;
-  const register = vi.fn(async () => ({}) as ServiceWorkerRegistration);
+  const registration = {} as ServiceWorkerRegistration;
+  const register = vi.fn(async () => registration);
+  const onRegistered = vi.fn();
   const value: RegisterEnv = {
     enabled: true,
     container: { register },
@@ -11,9 +13,10 @@ function env(overrides: Partial<RegisterEnv> = {}) {
     onLoad: (listener) => {
       loadListener = listener;
     },
+    onRegistered,
     ...overrides,
   };
-  return { value, register, fireLoad: () => loadListener?.() };
+  return { value, register, registration, onRegistered, fireLoad: () => loadListener?.() };
 }
 
 describe("registerServiceWorker", () => {
@@ -29,6 +32,12 @@ describe("registerServiceWorker", () => {
     const { value, register } = env({ loaded: () => true });
     registerServiceWorker(value);
     expect(register).toHaveBeenCalledOnce();
+  });
+
+  it("transmet l'enregistrement obtenu", async () => {
+    const { value, registration, onRegistered } = env({ loaded: () => true });
+    registerServiceWorker(value);
+    await vi.waitFor(() => expect(onRegistered).toHaveBeenCalledWith(registration));
   });
 
   it("n'enregistre rien en développement", () => {
@@ -60,6 +69,25 @@ describe("registerServiceWorker", () => {
       const { value } = env({ container: { register }, loaded: () => true });
       registerServiceWorker(value);
       expect(calls).toBe(1);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", record);
+    }
+  });
+
+  it("ignore une exception levée par onRegistered", async () => {
+    const unhandled: unknown[] = [];
+    const record = (reason: unknown) => unhandled.push(reason);
+    process.on("unhandledRejection", record);
+    try {
+      const { value } = env({
+        loaded: () => true,
+        onRegistered: () => {
+          throw new Error("échec du branchement");
+        },
+      });
+      registerServiceWorker(value);
       await new Promise((resolve) => setTimeout(resolve, 10));
       expect(unhandled).toEqual([]);
     } finally {

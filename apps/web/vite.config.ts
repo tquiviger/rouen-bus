@@ -106,6 +106,8 @@ export default defineConfig({
     __DATA_META__: JSON.stringify(
       readDataMeta(fileURLToPath(new URL("public/data/meta.json", import.meta.url))),
     ),
+    // Garde du rechargement sur module introuvable (src/sw/missingModule.ts).
+    __BUILD_ID__: JSON.stringify(new Date().toISOString()),
   },
   // Lu par scripts/check-initial-js.ts et pour le précache du service worker. Publié avec le
   // site, sans conséquence : noms de fichiers.
