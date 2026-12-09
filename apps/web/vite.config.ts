@@ -19,6 +19,7 @@ type RealtimeModule = {
   }): RealtimeHandler;
   createVehicleReader(): unknown;
   parseLineRoutes(json: string): ReadonlyMap<string, unknown>;
+  parseStopPlatforms(json: string): ReadonlyMap<string, readonly string[]>;
   createLineVehiclesHandler(options: {
     reader: unknown;
     loadLineRoutes: () => Promise<ReadonlyMap<string, unknown>>;
@@ -33,9 +34,7 @@ async function createDevRealtimeHandler(server: ViteDevServer): Promise<Realtime
   )) as RealtimeModule;
   const readData = (file: string) => readFile(join(server.config.publicDir, "data", file), "utf8");
   const loadPlatforms = async () =>
-    new Map<string, readonly string[]>(
-      Object.entries(JSON.parse(await readData("stop-platforms.json"))),
-    );
+    realtime.parseStopPlatforms(await readData("stop-platforms.json"));
   const stopRealtime = realtime.createStopRealtimeHandler({
     reader: realtime.createRealtimeReader(),
     loadPlatforms,

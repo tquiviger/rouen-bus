@@ -46,11 +46,11 @@ export interface LineVehicle {
    * correspondance des quais est illisible. Champ ajouté après coup : un client mis en cache
    * avant lui l'ignore.
    */
-  current_stop: LineVehicleStop | null;
+  current_stop: CurrentStopArea | null;
 }
 
 /** Zone d'arrêt où le véhicule est arrêté, ou vers laquelle il roule. */
-export interface LineVehicleStop {
+export interface CurrentStopArea {
   /** StopArea.id, le même que dans l'index de recherche. */
   stop_area_id: string;
   status: VehicleStopStatus;

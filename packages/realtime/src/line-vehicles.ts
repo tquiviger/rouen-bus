@@ -198,11 +198,34 @@ export function createLineVehiclesHandler({
     let byPlatform = NO_PLATFORMS;
     if (platformsResult.status === "fulfilled") byPlatform = platformsResult.value;
     else console.error("Correspondance des quais illisible", platformsResult.reason);
-    return handleLineVehiclesRequest(request, {
+    const response = await handleLineVehiclesRequest(request, {
       reader,
       lineRoutesOf: (lineId) => routesResult.value.get(lineId),
       stopAreaOfPlatform: (stopId) => byPlatform.get(stopId),
       now,
     });
+    // Cache court : le CDN ne doit pas prolonger les zones d'arrêt courantes manquantes.
+    if (platformsResult.status === "rejected" && response.ok) {
+      response.headers.set("Cache-Control", DEGRADED_CACHE_CONTROL);
+    }
+    return response;
   };
+}
+
+/**
+ * Lit le contenu de `stop-platforms.json`. Lève une erreur sur un fichier mal formé : passé à
+ * `createLineVehiclesHandler`, il prive alors les véhicules de zone d'arrêt courante.
+ */
+export function parseStopPlatforms(json: string): Map<string, readonly string[]> {
+  const parsed: unknown = JSON.parse(json);
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error("stop-platforms.json : objet attendu");
+  }
+  const entries = Object.entries(parsed);
+  for (const [stopAreaId, platformIds] of entries) {
+    if (!Array.isArray(platformIds) || !platformIds.every((id) => typeof id === "string")) {
+      throw new Error(`stop-platforms.json : zone d'arrêt ${stopAreaId} invalide`);
+    }
+  }
+  return new Map(entries as [string, string[]][]);
 }

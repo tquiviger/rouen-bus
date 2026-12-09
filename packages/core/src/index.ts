@@ -30,11 +30,11 @@ export type {
 } from "./line-details.ts";
 export { lineDetailsFile, tripPassages } from "./line-details.ts";
 export type {
+  CurrentStopArea,
   LineRoutes,
   LineRoutesMap,
   LineVehicle,
   LineVehicleFeed,
-  LineVehicleStop,
   LineVehicles,
   VehicleStopStatus,
 } from "./line-vehicles.ts";

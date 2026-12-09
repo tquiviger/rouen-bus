@@ -6,6 +6,7 @@ import {
   createLineVehiclesHandler,
   handleLineVehiclesRequest,
   parseLineRoutes,
+  parseStopPlatforms,
 } from "./line-vehicles.ts";
 import { createVehicleReader, type VehicleReader } from "./vehicle-reader.ts";
 
@@ -352,9 +353,8 @@ describe("createLineVehiclesHandler", () => {
       const recovered = (await (await handle(request())).json()) as LineVehicles;
 
       expect(degraded.status).toBe(200);
-      expect(degraded.headers.get("cache-control")).toBe(
-        "public, s-maxage=20, stale-while-revalidate=40",
-      );
+      // Cache court : le retour de la zone d'arrêt courante doit se voir vite.
+      expect(degraded.headers.get("cache-control")).toBe("public, s-maxage=10");
       const body = (await degraded.json()) as LineVehicles;
       expect(body.status).toBe("live");
       expect(body.vehicles).toHaveLength(6);
@@ -364,6 +364,23 @@ describe("createLineVehiclesHandler", () => {
     } finally {
       console.error = error;
     }
+  });
+});
+
+describe("parseStopPlatforms", () => {
+  it("lit la correspondance produite par le pipeline", () => {
+    expect(parseStopPlatforms('{"tcar-st-ribou":["TCAR:RIBOU0","TCAR:RIBOU3"]}')).toEqual(
+      new Map([["tcar-st-ribou", ["TCAR:RIBOU0", "TCAR:RIBOU3"]]]),
+    );
+  });
+
+  it.each([
+    ["un tableau", "[]"],
+    // Ses caractères seraient pris pour des quais.
+    ["une liste de quais remplacée par une chaîne", '{"tcar-st-hfrev":"TCAR:HFREV"}'],
+    ["un quai qui n'est pas une chaîne", '{"tcar-st-hfrev":[12]}'],
+  ])("rejette %s", (_case, json) => {
+    expect(() => parseStopPlatforms(json)).toThrow();
   });
 });
 
