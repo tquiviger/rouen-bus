@@ -11,7 +11,7 @@ import {
 const vehicles: VehicleCollection = { type: "FeatureCollection", features: [] };
 
 describe("vehiclesOverlay", () => {
-  const overlay = vehiclesOverlay(vehicles, "#123E8B", "dark");
+  const overlay = vehiclesOverlay(vehicles, "#123E8B", "dark", {});
   const [layer] = overlay.layers;
 
   it("dessine les véhicules d'une source à part, avec une icône par présence du cap", () => {
@@ -33,8 +33,12 @@ describe("vehiclesOverlay", () => {
     });
   });
 
+  it("ouvre la bulle d'un véhicule touché sur son icône", () => {
+    expect(overlay.popup?.layers).toEqual([layer?.id]);
+  });
+
   it("change d'icône avec la couleur de la ligne", () => {
-    const other = vehiclesOverlay(vehicles, "#E2001A", "dark");
+    const other = vehiclesOverlay(vehicles, "#E2001A", "dark", {});
     expect(other.images?.map((image) => image.id)).toEqual([
       "vehicle-heading-#E2001A",
       "vehicle-#E2001A",

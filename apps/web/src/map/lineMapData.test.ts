@@ -110,10 +110,30 @@ describe("lineMapData", () => {
   });
 
   it("n'a ni tracé, ni zone d'arrêt, ni emprise pour un sens inconnu", () => {
-    expect(lineMapData(metroDetails, 5)).toEqual({
+    expect(lineMapData(metroDetails, 5)).toMatchObject({
       trace: { type: "FeatureCollection", features: [] },
       stops: { type: "FeatureCollection", features: [] },
       bounds: null,
     });
+  });
+
+  it("donne le libellé de chaque sens par direction_id, quel que soit le sens affiché", () => {
+    const termini = { 0: "Technopôle ou Georges Braque", 1: "Boulingrin" };
+    expect(lineMapData(metroDetails, 0).termini).toEqual(termini);
+    expect(lineMapData(metroDetails, 1).termini).toEqual(termini);
+  });
+
+  it("n'a pas de libellé pour un sens sans direction_id", () => {
+    const details = {
+      ...metroDetails,
+      directions: metroDetails.directions.map((direction) => ({ ...direction, direction: null })),
+    };
+    expect(lineMapData(details, 0).termini).toEqual({});
+  });
+
+  it("n'a pas de libellé pour un direction_id porté par deux sens", () => {
+    const [first, second] = metroDetails.directions as [LineDirection, LineDirection];
+    const details = { ...metroDetails, directions: [first, { ...second, direction: 0 as const }] };
+    expect(lineMapData(details, 0).termini).toEqual({});
   });
 });

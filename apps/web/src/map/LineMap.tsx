@@ -81,8 +81,8 @@ export default function LineMap({
     [data.trace, data.stops, color, scheme],
   );
   const allOverlays = useMemo(
-    () => [...lineOverlays, vehiclesOverlay(vehicles.vehicles, color, scheme)],
-    [lineOverlays, vehicles.vehicles, color, scheme],
+    () => [...lineOverlays, vehiclesOverlay(vehicles.vehicles, color, scheme, data.termini)],
+    [lineOverlays, vehicles.vehicles, color, scheme, data.termini],
   );
 
   const summaryListener = useRef(onVehicleSummary);
@@ -119,7 +119,8 @@ export default function LineMap({
     }
     created.touchZoomRotate.disableRotation();
     created.keyboard.disableRotation();
-    created.addControl(new NavigationControl({ showCompass: false }), "top-right");
+    // En bas : en haut à droite, les boutons couvraient les bulles sur mobile (#83).
+    created.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
 
     styleLoaded.current = false;
     // Émis au premier style et à chaque changement de thème, qui efface les calques ajoutés.
@@ -218,7 +219,9 @@ function useOverlayPopup(
         const [lng, lat] = feature.geometry.coordinates;
         if (lng === undefined || lat === undefined) return [];
         const point = current.project([lng, lat]);
-        return [{ id, overlayId: feature.source, lngLat: { lng, lat }, point }];
+        const priority =
+          latest.current.find((overlay) => overlay.id === feature.source)?.popup?.priority ?? 0;
+        return [{ id, overlayId: feature.source, lngLat: { lng, lat }, point, priority }];
       });
       return nearestFeature(candidates, point, TOUCH_RADIUS);
     };
@@ -260,18 +263,32 @@ function useOverlayPopup(
     };
   }, [map, node]);
 
-  const content = selection
-    ? (overlays
-        .find((overlay) => overlay.id === selection.overlayId)
-        ?.popup?.content(selection.featureId) ?? null)
-    : null;
+  const selectedPopup = selection
+    ? overlays.find((overlay) => overlay.id === selection.overlayId)?.popup
+    : undefined;
+  const content = selection ? (selectedPopup?.content(selection.featureId) ?? null) : null;
+  const position = selection ? (selectedPopup?.locate?.(selection.featureId) ?? null) : null;
+
+  // Un véhicule saute d'un relevé au suivant : sa bulle ouverte le suit.
+  const [lon, lat] = position ?? [];
+  useEffect(() => {
+    if (lon !== undefined && lat !== undefined && popup.current?.isOpen()) {
+      popup.current.setLngLat([lon, lat]);
+    }
+  }, [lon, lat]);
 
   // Une bulle ouverte ou déplacée sur un autre élément prend le focus, comme une bulle MapLibre.
+  // Sans lien dans le contenu (véhicule), son bouton de fermeture : le focus resterait sinon sur
+  // un lien retiré du DOM, donc sur <body>, hors de portée d'Échap.
   useEffect(() => {
-    if (selection) node.querySelector<HTMLElement>("a[href], button")?.focus();
+    if (!selection) return;
+    const target =
+      node.querySelector<HTMLElement>("a[href], button") ??
+      popup.current?.getElement()?.querySelector<HTMLElement>(".maplibregl-popup-close-button");
+    target?.focus();
   }, [node, selection]);
 
-  // Après un changement de sens, l'élément peut ne plus y être : sa bulle se ferme.
+  // Après un changement de sens ou un relevé, l'élément peut ne plus y être : sa bulle se ferme.
   useEffect(() => {
     if (selection && content === null && map.current && popup.current) {
       closeKeepingFocus(map.current, popup.current);

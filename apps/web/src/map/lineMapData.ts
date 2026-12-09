@@ -39,7 +39,11 @@ export type LineMapData = {
   stops: StopCollection;
   /** Tracé et zones d'arrêt. null quand le sens n'a ni l'un ni les autres : la carte garde son cadrage. */
   bounds: Bounds | null;
+  /** Libellé de chaque sens par direction_id, pour la bulle d'un véhicule de l'un ou l'autre. */
+  termini: Termini;
 };
+
+export type Termini = Readonly<Partial<Record<0 | 1, string>>>;
 
 /** Données à dessiner pour le sens `directionIndex` de la ligne. */
 export function lineMapData(details: LineDetails, directionIndex: number): LineMapData {
@@ -60,7 +64,18 @@ export function lineMapData(details: LineDetails, directionIndex: number): LineM
       ...polylines.flat(),
       ...stops.map((feature) => feature.geometry.coordinates),
     ]),
+    termini: terminiOf(details.directions),
   };
+}
+
+/** Un direction_id porté par plusieurs sens n'a pas de libellé : la bulle ne devine pas. */
+function terminiOf(directions: readonly LineDirection[]): Termini {
+  const termini: Partial<Record<0 | 1, string>> = {};
+  for (const id of [0, 1] as const) {
+    const matching = directions.filter((direction) => direction.direction === id);
+    if (matching.length === 1 && matching[0]) termini[id] = matching[0].label;
+  }
+  return termini;
 }
 
 /** Un point par zone d'arrêt, même desservie deux fois par une boucle. */

@@ -1,7 +1,10 @@
+import type { Termini } from "./lineMapData.ts";
 import { CASING_COLOR, type ColorScheme, type MapOverlay } from "./mapStyle.ts";
 import type { VehicleCollection } from "./vehicleDisplay.ts";
+import { vehiclePopup } from "./vehiclePopup.tsx";
 
 export const VEHICLES_OVERLAY_ID = "vehicles";
+const ICON_LAYER = "vehicles-icon";
 
 /** Opacité d'un véhicule d'un flux ancien. */
 export const DIMMED_OPACITY = 0.4;
@@ -23,12 +26,13 @@ const WHITE = "#FFFFFF";
 /**
  * Véhicules du sens : disques à la couleur de la ligne, cerclés du liseré du tracé, avec une
  * pointe orientée selon le cap. Au-dessus des zones d'arrêt. Les positions sautent d'un relevé
- * au suivant, sans animation.
+ * au suivant, sans animation. Un appui ouvre leur bulle, avant celle d'une zone d'arrêt voisine.
  */
 export function vehiclesOverlay(
   vehicles: VehicleCollection,
   color: string,
   scheme: ColorScheme,
+  termini: Termini,
 ): MapOverlay {
   const casing = CASING_COLOR[scheme];
   const ratio = iconPixelRatio(globalThis.devicePixelRatio);
@@ -48,7 +52,7 @@ export function vehiclesOverlay(
     ],
     layers: [
       {
-        id: "vehicles-icon",
+        id: ICON_LAYER,
         type: "symbol",
         source: VEHICLES_OVERLAY_ID,
         layout: {
@@ -62,6 +66,7 @@ export function vehiclesOverlay(
         paint: { "icon-opacity": ["case", ["get", "dimmed"], DIMMED_OPACITY, 1] },
       },
     ],
+    popup: vehiclePopup(vehicles, termini, [ICON_LAYER]),
   };
 }
 

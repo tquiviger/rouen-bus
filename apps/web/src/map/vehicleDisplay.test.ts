@@ -34,6 +34,10 @@ describe("vehicleDisplay", () => {
         heading: true,
         bearing: 90,
         dimmed: false,
+        direction: 0,
+        timestamp: metro.generated_at - 4,
+        // Génération de la réponse sur l'horloge du client, moins celle du serveur.
+        clockOffsetMs: RECEIVED_AT - metro.generated_at * 1000,
       },
       geometry: { type: "Point", coordinates: [1.05824, 49.41616] },
     });
