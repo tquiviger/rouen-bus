@@ -108,6 +108,14 @@ _À éviter_ : bus (pour désigner tous les véhicules)
 Dernier emplacement connu d'un véhicule en circulation, avec son cap et l'heure du relevé.
 _À éviter_ : position GPS, localisation
 
+**Zone d'arrêt courante** :
+Zone d'arrêt où un véhicule est arrêté, ou sinon la prochaine qu'il va desservir. L'exploitant la publie avec la position de véhicule.
+_À éviter_ : arrêt actuel, prochain arrêt
+
+**Véhicule suivi** :
+Véhicule qui réalise le trajet de l'un des prochains passages affichés pour un sens à une zone d'arrêt.
+_À éviter_ : véhicule attendu, bus suivi
+
 ## Favoris
 
 **Favori d'arrêt** :
