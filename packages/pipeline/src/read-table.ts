@@ -10,8 +10,15 @@ interface ParsedLine {
   info: { lines: number };
 }
 
-/** Tables que la spécification permet d'omettre, l'une pouvant remplacer l'autre. */
-const OPTIONAL_TABLES: ReadonlySet<GtfsTable> = new Set(["calendar", "calendar_dates"]);
+/**
+ * Tables que la spécification permet d'omettre : calendar et calendar_dates, l'une pouvant
+ * remplacer l'autre, et feed_info. Les contrôles du flux rejettent un flux sans aucun service.
+ */
+const OPTIONAL_TABLES: ReadonlySet<GtfsTable> = new Set([
+  "calendar",
+  "calendar_dates",
+  "feed_info",
+]);
 
 function isMissingFile(error: unknown): boolean {
   return error instanceof Error && "code" in error && error.code === "ENOENT";

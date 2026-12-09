@@ -12,10 +12,10 @@ export interface Agency {
 
 export interface FeedInfo {
   publisherName: string;
-  /** Format AAAAMMJJ. */
-  startDate: string;
-  /** Format AAAAMMJJ. */
-  endDate: string;
+  /** Format AAAAMMJJ, inclus. Facultatif dans la spécification. */
+  startDate: string | null;
+  /** Format AAAAMMJJ, inclus. Facultatif dans la spécification. */
+  endDate: string | null;
   version: string | null;
 }
 
@@ -132,7 +132,15 @@ function integerOr(record: CsvRecord, field: string, fallback: number): number {
 }
 
 function date(record: CsvRecord, field: string): string {
-  const value = required(record, field);
+  return checkedDate(field, required(record, field));
+}
+
+function optionalDate(record: CsvRecord, field: string): string | null {
+  const value = optional(record, field);
+  return value === null ? null : checkedDate(field, value);
+}
+
+function checkedDate(field: string, value: string): string {
   if (!isServiceDate(value)) {
     throw new Error(`« ${field} » n'est pas une date AAAAMMJJ : « ${value} »`);
   }
@@ -177,6 +185,18 @@ function serviceRange(record: CsvRecord): { startDate: string; endDate: string }
   return { startDate, endDate };
 }
 
+function feedRange(record: CsvRecord): { startDate: string | null; endDate: string | null } {
+  const startDate = optionalDate(record, "feed_start_date");
+  const endDate = optionalDate(record, "feed_end_date");
+  // Comparaison lexicographique valable sur le format AAAAMMJJ.
+  if (startDate !== null && endDate !== null && endDate < startDate) {
+    throw new Error(
+      `« feed_end_date » précède « feed_start_date » : « ${endDate} » < « ${startDate} »`,
+    );
+  }
+  return { startDate, endDate };
+}
+
 function exceptionType(record: CsvRecord): 1 | 2 {
   const value = required(record, "exception_type");
   if (value === "1") return 1;
@@ -196,8 +216,7 @@ export const toGtfsRow: { [T in GtfsTable]: (record: CsvRecord) => GtfsRows[T] }
   }),
   feed_info: (r) => ({
     publisherName: required(r, "feed_publisher_name"),
-    startDate: date(r, "feed_start_date"),
-    endDate: date(r, "feed_end_date"),
+    ...feedRange(r),
     version: optional(r, "feed_version"),
   }),
   routes: (r) => ({

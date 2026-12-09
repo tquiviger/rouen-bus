@@ -1,6 +1,14 @@
-import { type Route, SEARCH_INDEX_FILE, type StopArea } from "@rouen-bus/core";
+import { networkDate, type Route, SEARCH_INDEX_FILE, type StopArea } from "@rouen-bus/core";
 import { type DataFile, type WrittenFile, writeDataFiles } from "./data-files.ts";
 import { departureFiles } from "./departure-files.ts";
+import {
+  checkFeed,
+  FEED_MINIMUMS,
+  type FeedMinimums,
+  type FeedSummary,
+  feedReport,
+  summarizeFeed,
+} from "./feed-checks.ts";
 import { lineFiles } from "./line-files.ts";
 import { loadStopAreas } from "./load-stop-areas.ts";
 import { COMMUNES_FILE, DATA_DIR, GTFS_DIR } from "./paths.ts";
@@ -37,6 +45,16 @@ export interface BuildDataOptions {
   gtfsDir?: string;
   communesFile?: string;
   outDir?: string;
+  /** Instant du build : sa date à Paris doit tomber dans la période de validité du flux. */
+  now?: Date;
+  minimums?: FeedMinimums;
+}
+
+export interface BuildDataResult {
+  summary: FeedSummary;
+  /** Fin de flux proche : le build passe, l'avertissement doit être affiché. */
+  warnings: string[];
+  written: WrittenFile[];
 }
 
 async function loadNetwork(gtfsDir: string, communesFile: string): Promise<Network> {
@@ -45,14 +63,31 @@ async function loadNetwork(gtfsDir: string, communesFile: string): Promise<Netwo
   return { gtfsDir, routes, stopAreas: await loadStopAreas(gtfsDir, communesFile) };
 }
 
-/** Génère tous les fichiers de données à partir du GTFS en cache, sans appel réseau. */
+/**
+ * Génère tous les fichiers de données à partir du GTFS en cache, sans appel réseau.
+ * Contrôle le flux avant toute génération : rejeté, il laisse outDir intact.
+ */
 export async function buildData({
   gtfsDir = GTFS_DIR,
   communesFile = COMMUNES_FILE,
   outDir = DATA_DIR,
-}: BuildDataOptions = {}): Promise<WrittenFile[]> {
+  now = new Date(),
+  minimums = FEED_MINIMUMS,
+}: BuildDataOptions = {}): Promise<BuildDataResult> {
   const network = await loadNetwork(gtfsDir, communesFile);
+  const summary = await summarizeFeed(network);
+  const { failures, warnings } = checkFeed(summary, networkDate(now), minimums);
+  if (failures.length > 0) {
+    throw new Error(
+      [
+        "Flux GTFS rejeté, données en place conservées :",
+        ...failures.map((failure) => `- ${failure}`),
+        "",
+        ...feedReport(summary),
+      ].join("\n"),
+    );
+  }
   const files: DataFile[] = [];
   for (const generate of GENERATORS) files.push(...(await generate(network)));
-  return writeDataFiles(outDir, files);
+  return { summary, warnings, written: await writeDataFiles(outDir, files) };
 }

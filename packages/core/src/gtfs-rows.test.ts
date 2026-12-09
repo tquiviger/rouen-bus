@@ -54,6 +54,31 @@ describe("toGtfsRow", () => {
     expect(quai).toMatchObject({ locationType: 0, parentStation: "TCAR:ST:TARTS" });
   });
 
+  it("lit la période de feed_info, dont les dates sont facultatives", () => {
+    const record = {
+      feed_publisher_name: "CITYWAY",
+      feed_start_date: "20261202",
+      feed_end_date: "20270829",
+    };
+    expect(toGtfsRow.feed_info(record)).toMatchObject({
+      startDate: "20261202",
+      endDate: "20270829",
+    });
+    expect(
+      toGtfsRow.feed_info({ ...record, feed_start_date: "", feed_end_date: undefined }),
+    ).toMatchObject({ startDate: null, endDate: null });
+    expect(() => toGtfsRow.feed_info({ ...record, feed_end_date: "2027-08-29" })).toThrow(
+      "feed_end_date",
+    );
+    expect(() => toGtfsRow.feed_info({ ...record, feed_end_date: "20261201" })).toThrow(
+      "« feed_end_date » précède « feed_start_date »",
+    );
+    expect(toGtfsRow.feed_info({ ...record, feed_start_date: "" })).toMatchObject({
+      startDate: null,
+      endDate: "20270829",
+    });
+  });
+
   it("lit le sens d'un trajet", () => {
     const base = { trip_id: "T", route_id: "R", service_id: "S" };
     expect(toGtfsRow.trips({ ...base, direction_id: "1" }).directionId).toBe(1);

@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { LineDetails, SearchIndex, ServiceDates, StopDepartures } from "@rouen-bus/core";
@@ -9,7 +9,8 @@ import {
   stopDeparturesFile,
 } from "@rouen-bus/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildData } from "./build-data.ts";
+import { type BuildDataOptions, buildData } from "./build-data.ts";
+import type { FeedMinimums } from "./feed-checks.ts";
 
 let dir: string;
 
@@ -30,6 +31,10 @@ const GTFS: Record<string, string> = {
     "route_id,service_id,trip_id,trip_headsign,direction_id",
     "TCAR:90,S1,M1,Boulingrin ROUEN,0",
     "TCAR:01,S1,F1,Stade Diochon PETIT-QUEVILLY,1",
+  ].join("\n"),
+  "feed_info.txt": [
+    "feed_publisher_name,feed_start_date,feed_end_date",
+    "CITYWAY,20261202,20270829",
   ].join("\n"),
   "calendar_dates.txt": ["service_id,date,exception_type", "S1,20261209,1", "S1,20261208,1"].join(
     "\n",
@@ -77,15 +82,27 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
+/** Le petit GTFS de test passe tout juste les minimums. */
+const MINIMUMS: FeedMinimums = { lines: 2, stopAreas: 2, trips: 2, stopTimes: 3 };
+
+/** 8 décembre 2026, 11 h à Paris. */
+const NOW = new Date("2026-12-08T10:00:00Z");
+
+const build = (options: BuildDataOptions = {}) =>
+  buildData({
+    gtfsDir: join(dir, "gtfs"),
+    communesFile: join(dir, "communes.geojson"),
+    outDir: join(dir, "data"),
+    now: NOW,
+    minimums: MINIMUMS,
+    ...options,
+  });
+
 describe("buildData", () => {
   it("écrit l'index de recherche du GTFS en cache dans le dossier des données", async () => {
     const outDir = join(dir, "data");
 
-    const written = await buildData({
-      gtfsDir: join(dir, "gtfs"),
-      communesFile: join(dir, "communes.geojson"),
-      outDir,
-    });
+    const { written } = await build();
 
     expect(written.map((file) => file.path)).toContain(SEARCH_INDEX_FILE);
     const index = JSON.parse(
@@ -101,11 +118,7 @@ describe("buildData", () => {
   it("écrit les départs de chaque zone d'arrêt et les dates de chaque service", async () => {
     const outDir = join(dir, "data");
 
-    const written = await buildData({
-      gtfsDir: join(dir, "gtfs"),
-      communesFile: join(dir, "communes.geojson"),
-      outDir,
-    });
+    const { written } = await build();
 
     expect(written.map((file) => file.path)).toEqual(
       expect.arrayContaining([
@@ -137,11 +150,7 @@ describe("buildData", () => {
   it("écrit le fichier de chaque ligne, avec ses sens et sa grille horaire", async () => {
     const outDir = join(dir, "data");
 
-    const written = await buildData({
-      gtfsDir: join(dir, "gtfs"),
-      communesFile: join(dir, "communes.geojson"),
-      outDir,
-    });
+    const { written } = await build();
 
     expect(written.map((file) => file.path)).toEqual(
       expect.arrayContaining([lineDetailsFile("tcar-90"), lineDetailsFile("tcar-01")]),
@@ -171,11 +180,7 @@ describe("buildData", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     try {
-      await buildData({
-        gtfsDir: join(dir, "gtfs"),
-        communesFile: join(dir, "communes.geojson"),
-        outDir: join(dir, "data"),
-      });
+      await build();
 
       expect(warn).toHaveBeenCalledWith(expect.stringContaining("2 horaire(s) sans heure"));
       expect(warn).toHaveBeenCalledWith(
@@ -184,5 +189,45 @@ describe("buildData", () => {
     } finally {
       warn.mockRestore();
     }
+  });
+
+  it("résume le flux et avertit d'une fin de service proche", async () => {
+    const { summary, warnings } = await build();
+
+    expect(summary).toEqual({
+      lines: 2,
+      stopAreas: 2,
+      trips: 2,
+      stopTimes: 3,
+      feedStart: "20261202",
+      feedEnd: "20270829",
+      serviceDates: ["20261208", "20261209"],
+      tripsWithoutService: 0,
+    });
+    expect(warnings).toEqual(["le dernier trajet circule le 09/12/2026, dans moins de 7 jours"]);
+  });
+
+  it("rejette un flux incohérent sans toucher aux données en place", async () => {
+    const outDir = join(dir, "data");
+    await mkdir(outDir);
+    await writeFile(join(outDir, SEARCH_INDEX_FILE), "données valides");
+    await rm(join(dir, "gtfs", "calendar_dates.txt"));
+
+    const rejected = build({ minimums: { ...MINIMUMS, stopTimes: 4 } });
+
+    await expect(rejected).rejects.toThrow("3 horaires, minimum 4");
+    await expect(rejected).rejects.toThrow("aucun trajet ne circule du 08/12/2026 au 14/12/2026");
+    await expect(rejected).rejects.toThrow("Horaires : 3");
+    expect((await readdir(dir)).sort()).toEqual(["communes.geojson", "data", "gtfs"]);
+    expect(await readdir(outDir)).toEqual([SEARCH_INDEX_FILE]);
+    expect(await readFile(join(outDir, SEARCH_INDEX_FILE), "utf8")).toBe("données valides");
+  });
+
+  it("se replie sur les dates de service sans feed_info.txt", async () => {
+    await rm(join(dir, "gtfs", "feed_info.txt"));
+
+    await expect(build({ now: new Date("2026-12-10T10:00:00Z") })).rejects.toThrow(
+      "la période de validité a pris fin le 09/12/2026",
+    );
   });
 });

@@ -1,10 +1,18 @@
-export type { BuildDataOptions, Network } from "./build-data.ts";
+export type { BuildDataOptions, BuildDataResult, Network } from "./build-data.ts";
 export { buildData } from "./build-data.ts";
 export type { DataFile, WrittenFile } from "./data-files.ts";
 export { sizeReport, writeDataFiles } from "./data-files.ts";
 export { departureFiles } from "./departure-files.ts";
 export type { StopDeparturesSources } from "./departures.ts";
 export { buildStopDepartures } from "./departures.ts";
+export type { FeedCheck, FeedMinimums, FeedSummary, Period } from "./feed-checks.ts";
+export {
+  checkFeed,
+  FEED_MINIMUMS,
+  feedReport,
+  summarizeFeed,
+  warningLines,
+} from "./feed-checks.ts";
 export { downloadGtfs, extractGtfs } from "./fetch-gtfs.ts";
 export type { LineDetailsSources } from "./line-details.ts";
 export { buildLineDetails } from "./line-details.ts";
