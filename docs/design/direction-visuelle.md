@@ -62,6 +62,15 @@ Issue #29, ADR 0006. Troisième onglet de la page ligne, après « Arrêts » et
 - Contrôles MapLibre : zoom en bas à droite, au-dessus de l'attribution, pour ne pas couvrir les bulles sur mobile (#83). Boutons de 44 px, filet au lieu de l'ombre. Attribution compacte en bas à droite (OpenFreeMap, OpenMapTiles, OpenStreetMap).
 - États : silhouette pleine pendant le chargement de MapLibre et du style. Erreur et « Réessayer » si le module ou le fond de carte ne répond pas. Sans WebGL 2 : « La carte ne peut pas s'afficher sur cet appareil » et un lien vers la liste des arrêts.
 
+### Carte d'un sens sur la page arrêt
+
+Spec #126. Vue « Par ligne » : le libellé d'un sens est un bouton de divulgation, suivi d'un chevron qui pivote à l'ouverture. La carte s'ouvre sous la rangée, une seule à la fois. Elle reprend les règles ci-dessus, sauf :
+
+- Cadre de hauteur fixe, de 16 à 24 rem selon la hauteur de l'écran, résumé compris.
+- Cadrage centré sur la zone d'arrêt de la page, au zoom 15. Pas de recadrage sur le tracé.
+- Zone d'arrêt de la page : disque de la couleur de la ligne dans un anneau blanc, sur le liseré du texte principal, plus grand qu'un terminus. Sans bulle. Les autres zones d'arrêt restent creuses.
+- Sans WebGL 2 : le message seul. Les attentes restent dans la rangée.
+
 ## Attente avant un passage
 
 Sous une minute : « < 1 min ». Jusqu'à 59 minutes : « N min ». À partir de 60 minutes : l'heure de passage (Europe/Paris), précédée de « demain » ou de la date (« 10/12 ») si le passage tombe un autre jour. Un retard ou une avance d'au moins une minute s'affiche en « +N min » ou « −N min ». Attente et retard comptent les minutes entières, tronquées.
