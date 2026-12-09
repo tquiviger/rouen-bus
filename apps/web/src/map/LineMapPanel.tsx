@@ -39,7 +39,8 @@ export type LineMapPanelProps = {
 };
 
 /**
- * Onglet Carte : télécharge MapLibre à sa première ouverture, puis montre le tracé du sens.
+ * Onglet Carte : télécharge MapLibre à sa première ouverture, puis montre le tracé du sens et
+ * ses zones d'arrêt.
  * Un échec du module ou du fond de carte propose de réessayer.
  */
 export function LineMapPanel({

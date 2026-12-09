@@ -5,16 +5,22 @@ import {
   type GeoJSONSource,
   type LngLatBoundsLike,
   Map as MapLibreMap,
+  type MapMouseEvent,
   NavigationControl,
+  type PointLike,
+  Popup,
   setWorkerUrl,
 } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import { useEffect, useMemo, useRef } from "react";
+import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useColorScheme } from "./colorScheme.ts";
+import { nearestFeature, TOUCH_RADIUS } from "./hitTest.ts";
 import styles from "./LineMap.module.css";
 import type { Bounds, LineMapData } from "./lineMapData.ts";
 import { FIT_OPTIONS, initialCamera, isFatalMapError } from "./mapRules.ts";
 import { basemapStyleUrl, type MapOverlay, traceOverlay } from "./mapStyle.ts";
+import { stopsOverlay } from "./stopsOverlay.tsx";
 
 // MapLibre cherche son worker à côté de son propre fichier, que Vite renomme et déplace.
 setWorkerUrl(workerUrl);
@@ -29,7 +35,7 @@ export type LineMapProps = {
   data: LineMapData;
   /** route_color brute de la ligne. */
   color: string;
-  /** Sources et calques ajoutés au-dessus du tracé (#78, #81). */
+  /** Sources et calques ajoutés au-dessus du tracé et des zones d'arrêt (#81). */
   overlays?: readonly MapOverlay[];
   onOutcome: (outcome: MapOutcome) => void;
 };
@@ -57,8 +63,12 @@ export default function LineMap({ data, color, overlays = NO_OVERLAYS, onOutcome
   const styleLoaded = useRef(false);
   const scheme = useColorScheme();
   const allOverlays = useMemo(
-    () => [traceOverlay(data.trace, color, scheme), ...overlays],
-    [data.trace, color, scheme, overlays],
+    () => [
+      traceOverlay(data.trace, color, scheme),
+      stopsOverlay(data.stops, color, scheme),
+      ...overlays,
+    ],
+    [data.trace, data.stops, color, scheme, overlays],
   );
   // Lus par les écouteurs de MapLibre, posés une fois à la création.
   const latest = useRef({ overlays: allOverlays, onOutcome, scheme, bounds: data.bounds });
@@ -132,7 +142,129 @@ export default function LineMap({ data, color, overlays = NO_OVERLAYS, onOutcome
     map.current.fitBounds(asBounds(data.bounds), FIT_OPTIONS);
   }, [data.bounds]);
 
-  return <div ref={container} className={styles.map} />;
+  const popup = useOverlayPopup(map, allOverlays);
+
+  return (
+    <div ref={container} className={styles.map}>
+      {popup}
+    </div>
+  );
+}
+
+/** Élément dont la bulle est ouverte : `id` de son calque supplémentaire, sa propriété `id`. */
+type Selection = { overlayId: string; featureId: string };
+
+/**
+ * Bulle des calques qui en déclarent une (`MapOverlay.popup`). Un appui ouvre celle de l'élément
+ * le plus proche dans une zone de 44 px ; ailleurs, il la ferme. Le contenu passe par un
+ * portail : il garde le contexte React, routeur compris.
+ */
+function useOverlayPopup(
+  map: RefObject<MapLibreMap | null>,
+  overlays: readonly MapOverlay[],
+): ReactNode {
+  const [node] = useState(() => document.createElement("div"));
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const popup = useRef<Popup | null>(null);
+  const latest = useRef(overlays);
+  latest.current = overlays;
+
+  useEffect(() => {
+    const current = map.current;
+    if (!current) return;
+    // Le focus attend le rendu du contenu par le portail : voir l'effet sur `selection`.
+    const created = new Popup({
+      closeOnClick: false,
+      focusAfterOpen: false,
+      offset: 14,
+      maxWidth: "18rem",
+    });
+    created.setDOMContent(node).on("close", () => setSelection(null));
+    popup.current = created;
+
+    const hit = (point: { x: number; y: number }) => {
+      const layers = latest.current
+        .flatMap((overlay) => overlay.popup?.layers ?? [])
+        .filter((id) => current.getLayer(id));
+      if (layers.length === 0) return null;
+      const box: [PointLike, PointLike] = [
+        [point.x - TOUCH_RADIUS, point.y - TOUCH_RADIUS],
+        [point.x + TOUCH_RADIUS, point.y + TOUCH_RADIUS],
+      ];
+      const candidates = current.queryRenderedFeatures(box, { layers }).flatMap((feature) => {
+        const id: unknown = feature.properties.id;
+        if (typeof id !== "string" || feature.geometry.type !== "Point") return [];
+        const [lng, lat] = feature.geometry.coordinates;
+        if (lng === undefined || lat === undefined) return [];
+        const point = current.project([lng, lat]);
+        return [{ id, overlayId: feature.source, lngLat: { lng, lat }, point }];
+      });
+      return nearestFeature(candidates, point, TOUCH_RADIUS);
+    };
+
+    const onClick = (event: MapMouseEvent) => {
+      const found = hit(event.point);
+      if (!found) {
+        created.remove();
+        return;
+      }
+      setSelection({ overlayId: found.overlayId, featureId: found.id });
+      created.setLngLat(found.lngLat);
+      if (!created.isOpen()) created.addTo(current);
+    };
+    // Un test d'appui par image au plus : mousemove part bien plus souvent.
+    let frame = 0;
+    let hovered = { x: 0, y: 0 };
+    const onMove = (event: MapMouseEvent) => {
+      hovered = event.point;
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        current.getCanvas().style.cursor = hit(hovered) ? "pointer" : "";
+      });
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && created.isOpen()) closeKeepingFocus(current, created);
+    };
+    const container = current.getContainer();
+    current.on("click", onClick);
+    current.on("mousemove", onMove);
+    container.addEventListener("keydown", onKeyDown);
+    return () => {
+      cancelAnimationFrame(frame);
+      current.off("click", onClick);
+      current.off("mousemove", onMove);
+      container.removeEventListener("keydown", onKeyDown);
+      created.remove();
+      popup.current = null;
+    };
+  }, [map, node]);
+
+  const content = selection
+    ? (overlays
+        .find((overlay) => overlay.id === selection.overlayId)
+        ?.popup?.content(selection.featureId) ?? null)
+    : null;
+
+  // Une bulle ouverte ou déplacée sur un autre élément prend le focus, comme une bulle MapLibre.
+  useEffect(() => {
+    if (selection) node.querySelector<HTMLElement>("a[href], button")?.focus();
+  }, [node, selection]);
+
+  // Après un changement de sens, l'élément peut ne plus y être : sa bulle se ferme.
+  useEffect(() => {
+    if (selection && content === null && map.current && popup.current) {
+      closeKeepingFocus(map.current, popup.current);
+    }
+  }, [map, selection, content]);
+
+  return createPortal(content, node);
+}
+
+/** Ferme la bulle ; si le focus y était, il revient à la carte au lieu de tomber sur <body>. */
+function closeKeepingFocus(map: MapLibreMap, popup: Popup): void {
+  const hadFocus = popup.getElement()?.contains(document.activeElement) ?? false;
+  popup.remove();
+  if (hadFocus) map.getCanvas().focus();
 }
 
 type GeoJson = Parameters<GeoJSONSource["setData"]>[0];

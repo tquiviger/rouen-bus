@@ -1,4 +1,4 @@
-import type { LineDetails, LonLat } from "@rouen-bus/core";
+import type { LineDetails, LineDirection, LonLat } from "@rouen-bus/core";
 
 export type TraceFeature = {
   type: "Feature";
@@ -11,21 +11,41 @@ export type TraceCollection = {
   features: readonly TraceFeature[];
 };
 
+export type StopFeature = {
+  type: "Feature";
+  properties: {
+    /** Identifiant de la zone d'arrêt, celui de son URL. */
+    id: string;
+    name: string;
+    commune: string | null;
+    /** Terminus principal du sens (au moins 10 % de ses trajets). */
+    terminus: boolean;
+  };
+  geometry: { type: "Point"; coordinates: LonLat };
+};
+
+export type StopCollection = {
+  type: "FeatureCollection";
+  /** Terminus en dernier : MapLibre les dessine au-dessus des autres zones d'arrêt. */
+  features: readonly StopFeature[];
+};
+
 /** Ouest, sud, est, nord : l'ordre des LngLatBounds de MapLibre. */
 export type Bounds = readonly [west: number, south: number, east: number, north: number];
 
-/** Ce que la carte dessine pour un sens. Les zones d'arrêt viendront avec #78. */
+/** Ce que la carte dessine pour un sens. */
 export type LineMapData = {
   trace: TraceCollection;
-  /** null quand le sens n'a aucun tracé : la carte garde son cadrage. */
+  stops: StopCollection;
+  /** Tracé et zones d'arrêt. null quand le sens n'a ni l'un ni les autres : la carte garde son cadrage. */
   bounds: Bounds | null;
 };
 
 /** Données à dessiner pour le sens `directionIndex` de la ligne. */
 export function lineMapData(details: LineDetails, directionIndex: number): LineMapData {
-  const polylines = (details.directions[directionIndex]?.trace ?? []).filter(
-    (polyline) => polyline.length >= 2,
-  );
+  const direction = details.directions[directionIndex];
+  const polylines = (direction?.trace ?? []).filter((polyline) => polyline.length >= 2);
+  const stops = direction ? stopFeatures(details, direction) : [];
   return {
     trace: {
       type: "FeatureCollection",
@@ -35,8 +55,34 @@ export function lineMapData(details: LineDetails, directionIndex: number): LineM
         geometry: { type: "LineString", coordinates },
       })),
     },
-    bounds: boundsOf(polylines.flat()),
+    stops: { type: "FeatureCollection", features: stops },
+    bounds: boundsOf([
+      ...polylines.flat(),
+      ...stops.map((feature) => feature.geometry.coordinates),
+    ]),
   };
+}
+
+/** Un point par zone d'arrêt, même desservie deux fois par une boucle. */
+function stopFeatures(details: LineDetails, direction: LineDirection): StopFeature[] {
+  const termini = new Set(
+    [...direction.from, ...direction.to].map((terminus) => terminus.stopAreaId),
+  );
+  const features = [...new Set(direction.stops)].flatMap((id): StopFeature[] => {
+    const area = details.stopAreas[id];
+    if (!area) return [];
+    return [
+      {
+        type: "Feature",
+        properties: { id, name: area.name, commune: area.commune, terminus: termini.has(id) },
+        geometry: { type: "Point", coordinates: [area.lon, area.lat] },
+      },
+    ];
+  });
+  return [
+    ...features.filter((feature) => !feature.properties.terminus),
+    ...features.filter((feature) => feature.properties.terminus),
+  ];
 }
 
 function boundsOf(points: readonly LonLat[]): Bounds | null {

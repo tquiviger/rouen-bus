@@ -1,4 +1,4 @@
-import type { LineDetails, LineDirection } from "@rouen-bus/core";
+import type { LineDetails, LineDirection, LineStopArea } from "@rouen-bus/core";
 import { describe, expect, it } from "vitest";
 import f8 from "../line/f8.fixture.json" with { type: "json" };
 import metro from "../line/metro.fixture.json" with { type: "json" };
@@ -22,8 +22,15 @@ describe("lineMapData", () => {
     expect(lineMapData(f8Details, 1).trace.features).toHaveLength(2);
   });
 
-  it("cadre sur l'emprise de tout le tracé du sens", () => {
-    const points = metroDetails.directions[0]?.trace.flat() ?? [];
+  it("cadre sur l'emprise de tout le tracé du sens et de ses zones d'arrêt", () => {
+    const direction = metroDetails.directions[0] as LineDirection;
+    const points = [
+      ...direction.trace.flat(),
+      ...direction.stops.map((id) => {
+        const area = metroDetails.stopAreas[id] as LineStopArea;
+        return [area.lon, area.lat] as const;
+      }),
+    ];
     const lons = points.map(([lon]) => lon);
     const lats = points.map(([, lat]) => lat);
     expect(lineMapData(metroDetails, 0).bounds).toEqual([
@@ -32,6 +39,18 @@ describe("lineMapData", () => {
       Math.max(...lons),
       Math.max(...lats),
     ]);
+  });
+
+  it("étend l'emprise aux zones d'arrêt qui débordent du tracé", () => {
+    const direction = metroDetails.directions[0] as LineDirection;
+    const first = direction.stops[0] as string;
+    const area = metroDetails.stopAreas[first] as LineStopArea;
+    const details: LineDetails = {
+      ...metroDetails,
+      stopAreas: { ...metroDetails.stopAreas, [first]: { ...area, lon: 0.9, lat: 49.6 } },
+    };
+    const [west, , , north] = lineMapData(details, 0).bounds ?? [];
+    expect([west, north]).toEqual([0.9, 49.6]);
   });
 
   it("ignore une polyligne de moins de deux points, qui ne trace rien", () => {
@@ -56,9 +75,44 @@ describe("lineMapData", () => {
     expect(bounds).toEqual([1, 49, 1.2, 49.5]);
   });
 
-  it("n'a ni tracé ni emprise pour un sens inconnu", () => {
+  it("place un point par zone d'arrêt du sens, avec son nom et sa commune", () => {
+    const { stops } = lineMapData(metroDetails, 0);
+    const direction = metroDetails.directions[0] as LineDirection;
+    expect(stops.type).toBe("FeatureCollection");
+    expect(new Set(stops.features.map((feature) => feature.properties.id))).toEqual(
+      new Set(direction.stops),
+    );
+    const braque = stops.features.find((feature) => feature.properties.id === "tcar-st-braqu");
+    const area = metroDetails.stopAreas["tcar-st-braqu"];
+    expect(braque?.geometry).toEqual({ type: "Point", coordinates: [area?.lon, area?.lat] });
+    expect(braque?.properties).toMatchObject({ name: area?.name, commune: area?.commune });
+  });
+
+  it("marque les terminus principaux du sens, dessinés au-dessus des autres zones d'arrêt", () => {
+    const { stops } = lineMapData(metroDetails, 0);
+    const termini = stops.features
+      .filter((feature) => feature.properties.terminus)
+      .map((feature) => feature.properties.id);
+    expect(new Set(termini)).toEqual(new Set(["tcar-st-bouli", "tcar-st-univ2", "tcar-st-braqu"]));
+    expect(stops.features.slice(-termini.length).every((f) => f.properties.terminus)).toBe(true);
+  });
+
+  it("ne place qu'un point pour une zone d'arrêt desservie deux fois par une boucle", () => {
+    const direction = metroDetails.directions[0] as LineDirection;
+    const first = direction.stops[0] as string;
+    const details: LineDetails = {
+      ...metroDetails,
+      directions: [{ ...direction, stops: [...direction.stops, first, "inconnue"] }],
+    };
+    const ids = lineMapData(details, 0).stops.features.map((feature) => feature.properties.id);
+    expect(ids.filter((id) => id === first)).toHaveLength(1);
+    expect(ids).not.toContain("inconnue");
+  });
+
+  it("n'a ni tracé, ni zone d'arrêt, ni emprise pour un sens inconnu", () => {
     expect(lineMapData(metroDetails, 5)).toEqual({
       trace: { type: "FeatureCollection", features: [] },
+      stops: { type: "FeatureCollection", features: [] },
       bounds: null,
     });
   });
