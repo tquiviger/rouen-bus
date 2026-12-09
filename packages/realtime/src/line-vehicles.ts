@@ -1,0 +1,179 @@
+import type { LineRoutes, LineVehicle, LineVehicleFeed, LineVehicles } from "@rouen-bus/core";
+// Chemin relatif pour les valeurs : la fonction déployée ne résout pas `@rouen-bus/core`
+// (voir api/stops/[stopAreaId]/realtime.ts). Les imports de types sont effacés à la compilation.
+import { feedAge, feedStatus, STALE_AFTER_SECONDS } from "../../core/src/realtime-status.ts";
+import {
+  DEGRADED_CACHE_CONTROL,
+  LIVE_CACHE_CONTROL,
+  loadOnce,
+  NOT_FOUND_CACHE_CONTROL,
+} from "./http-cache.ts";
+import { VEHICLE_OPERATORS, type VehicleOperator, type VehicleReader } from "./vehicle-reader.ts";
+
+export interface LineVehiclesDependencies {
+  reader: VehicleReader;
+  /** Exploitant et route_id d'une ligne, undefined si elle n'existe pas. */
+  lineRoutesOf: (lineId: string) => LineRoutes | undefined;
+  /** Horloge en millisecondes. */
+  now: () => number;
+}
+
+// Une ligne sans flux ne le devient qu'avec une nouvelle publication de la Métropole.
+const NOT_COVERED_CACHE_CONTROL = "public, s-maxage=3600";
+
+const PATH = /^\/api\/lines\/([^/]+)\/vehicles\/?$/;
+// Nom du fichier de la fonction : le routage de Vercel peut le laisser dans le chemin et
+// passer la ligne en paramètre de requête.
+const VERCEL_SEGMENT = "[lineId]";
+
+function lineIdOf(request: Request): string | null {
+  const url = new URL(request.url);
+  const segment = PATH.exec(url.pathname)?.[1];
+  if (segment !== undefined) {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(segment);
+    } catch {
+      return null;
+    }
+    if (decoded !== VERCEL_SEGMENT) return decoded;
+  }
+  return url.searchParams.get("lineId");
+}
+
+function isVehicleOperator(operator: string): operator is VehicleOperator {
+  return (VEHICLE_OPERATORS as readonly string[]).includes(operator);
+}
+
+function round5(value: number): number {
+  return Math.round(value * 1e5) / 1e5;
+}
+
+/** `GET /api/lines/{lineId}/vehicles`, indépendant du format des Vercel Functions. */
+export async function handleLineVehiclesRequest(
+  request: Request,
+  { reader, lineRoutesOf, now }: LineVehiclesDependencies,
+): Promise<Response> {
+  const lineId = lineIdOf(request);
+  const line = lineId === null ? undefined : lineRoutesOf(lineId);
+  if (line === undefined) {
+    return Response.json(
+      { error: "Ligne inconnue" },
+      { status: 404, headers: { "Cache-Control": NOT_FOUND_CACHE_CONTROL } },
+    );
+  }
+
+  const nowSeconds = Math.floor(now() / 1000);
+  if (!isVehicleOperator(line.operator)) {
+    const body: LineVehicles = {
+      generated_at: nowSeconds,
+      covered: false,
+      status: "unavailable",
+      feed: null,
+      vehicles: [],
+    };
+    return Response.json(body, { headers: { "Cache-Control": NOT_COVERED_CACHE_CONTROL } });
+  }
+
+  const [result] = await reader.read([line.operator]);
+  const age = result?.ok ? feedAge(result.timestamp, nowSeconds) : null;
+  const feed: LineVehicleFeed = {
+    operator: line.operator,
+    ok: result?.ok ?? false,
+    // Un horodatage à 0 est la valeur par défaut du protobuf : feedAge le traite comme absent.
+    timestamp: result?.ok && age !== null ? result.timestamp : null,
+    age,
+  };
+  const routeIds = new Set(line.routeIds);
+  const vehicles: LineVehicle[] = [];
+  let withoutRoute = 0;
+  for (const vehicle of result?.ok ? result.vehicles : []) {
+    if (vehicle.routeId === "") withoutRoute += 1;
+    if (!routeIds.has(vehicle.routeId)) continue;
+    // Sans heure de relevé, la position date au mieux de l'en-tête du flux. Une heure dans le
+    // futur (horloge du flux en avance) est ramenée à celle du serveur, qui seule fait foi.
+    const reported = vehicle.timestamp || feed.timestamp;
+    if (!reported) continue;
+    const timestamp = Math.min(reported, nowSeconds);
+    if (nowSeconds - timestamp > STALE_AFTER_SECONDS) continue;
+    vehicles.push({
+      vehicle_id: vehicle.vehicleId,
+      trip_id: vehicle.tripId,
+      direction_id: vehicle.directionId,
+      lat: round5(vehicle.lat),
+      lon: round5(vehicle.lon),
+      bearing: vehicle.bearing === null ? null : Math.round(vehicle.bearing),
+      timestamp,
+    });
+  }
+
+  // Un flux sans horodatage, ou dont des véhicules n'ont pas de route_id, peut taire des
+  // véhicules de la ligne : une liste vide n'y prouve pas une ligne sans véhicule.
+  const incomplete = feed.ok && (age === null || withoutRoute > 0);
+  const status = incomplete ? "stale" : feedStatus({ ok: feed.ok, age });
+  const body: LineVehicles = { generated_at: nowSeconds, covered: true, status, feed, vehicles };
+  const cacheControl = status === "live" ? LIVE_CACHE_CONTROL : DEGRADED_CACHE_CONTROL;
+  return Response.json(body, { headers: { "Cache-Control": cacheControl } });
+}
+
+function isLineRoutes(value: unknown): value is LineRoutes {
+  if (typeof value !== "object" || value === null) return false;
+  const { operator, routeIds } = value as Record<string, unknown>;
+  return (
+    typeof operator === "string" &&
+    operator !== "" &&
+    Array.isArray(routeIds) &&
+    routeIds.length > 0 &&
+    routeIds.every((routeId) => typeof routeId === "string" && routeId !== "")
+  );
+}
+
+/**
+ * Lit le contenu de `line-routes.json`. Lève une erreur sur un fichier mal formé : passé à
+ * `createLineVehiclesHandler`, il donne alors une 503 et sera relu à la requête suivante.
+ */
+export function parseLineRoutes(json: string): Map<string, LineRoutes> {
+  const parsed: unknown = JSON.parse(json);
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error("line-routes.json : objet attendu");
+  }
+  const entries = Object.entries(parsed);
+  for (const [lineId, lineRoutes] of entries) {
+    if (!isLineRoutes(lineRoutes)) throw new Error(`line-routes.json : ligne ${lineId} invalide`);
+  }
+  return new Map(entries as [string, LineRoutes][]);
+}
+
+export interface LineVehiclesHandlerOptions {
+  reader: VehicleReader;
+  /** Correspondance ligne vers exploitant et route_id, chargée une fois par instance. */
+  loadLineRoutes: () => Promise<ReadonlyMap<string, LineRoutes>>;
+  now: () => number;
+}
+
+/** Handler de la fonction : charge la correspondance des lignes à la première requête. */
+export function createLineVehiclesHandler({
+  reader,
+  loadLineRoutes,
+  now,
+}: LineVehiclesHandlerOptions): (request: Request) => Promise<Response> {
+  const lineRoutes = loadOnce(loadLineRoutes);
+
+  return async (request) => {
+    let loaded: ReadonlyMap<string, LineRoutes>;
+    try {
+      loaded = await lineRoutes();
+    } catch (error) {
+      console.error("Correspondance des lignes illisible", error);
+      return Response.json(
+        { error: "Données des lignes indisponibles" },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    return handleLineVehiclesRequest(request, {
+      reader,
+      lineRoutesOf: (lineId) => loaded.get(lineId),
+      now,
+    });
+  };
+}

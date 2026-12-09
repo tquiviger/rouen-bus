@@ -19,7 +19,7 @@ Aucune variable d'environnement n'est nécessaire pour l'instant.
 
 | Commande | Rôle |
 | --- | --- |
-| `pnpm dev` | Lance le front en local, avec `GET /api/stops/{stopAreaId}/realtime` branché sur les vrais flux temps réel (après `pnpm data:build`) |
+| `pnpm dev` | Lance le front en local, avec `GET /api/stops/{stopAreaId}/realtime` et `GET /api/lines/{lineId}/vehicles` branchés sur les vrais flux temps réel (après `pnpm data:build`) |
 | `pnpm build` | Construit le front dans `apps/web/dist`, avec les données déjà générées |
 | `pnpm build:prod` | Build de production : `data:fetch`, puis `data:build`, puis `build`. S'arrête à la première erreur |
 | `pnpm data:fetch` | Télécharge et décompresse le GTFS du jour dans `packages/pipeline/.cache/gtfs` |
@@ -40,8 +40,8 @@ Aucune variable d'environnement n'est nécessaire pour l'instant.
 | `apps/web` | Front React et Vite |
 | `packages/core` | Types et logique métier partagés |
 | `packages/pipeline` | Génération des données statiques à partir du GTFS |
-| `packages/realtime` | Lecture et décodage des flux temps réel (GTFS-RT), logique de la fonction temps réel |
-| `api` | Fonctions Vercel : `GET /api/stops/{stopAreaId}/realtime` |
+| `packages/realtime` | Lecture et décodage des flux temps réel (GTFS-RT), logique des fonctions temps réel |
+| `api` | Fonctions Vercel : `GET /api/stops/{stopAreaId}/realtime`, `GET /api/lines/{lineId}/vehicles` |
 | `docs/adr` | Décisions d'architecture |
 | `docs/design` | Direction visuelle |
 

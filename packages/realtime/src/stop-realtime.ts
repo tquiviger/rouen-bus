@@ -2,6 +2,12 @@ import type { CancelledTrip, RealtimePassage, StopRealtime } from "@rouen-bus/co
 // Chemin relatif pour les valeurs : la fonction déployée ne résout pas `@rouen-bus/core`
 // (voir api/stops/[stopAreaId]/realtime.ts). Les imports de types sont effacés à la compilation.
 import { combineStatuses, feedAge, feedStatus } from "../../core/src/realtime-status.ts";
+import {
+  DEGRADED_CACHE_CONTROL,
+  LIVE_CACHE_CONTROL,
+  loadOnce,
+  NOT_FOUND_CACHE_CONTROL,
+} from "./http-cache.ts";
 import { OPERATORS, type Operator, type RealtimeReader } from "./realtime-reader.ts";
 
 export interface StopRealtimeDependencies {
@@ -14,12 +20,6 @@ export interface StopRealtimeDependencies {
 
 /** Un véhicule annoncé il y a moins d'une minute peut encore être à quai. */
 const PAST_GRACE_SECONDS = 60;
-
-// Le lecteur garde les flux 20 s par instance : le CDN aligne sa durée de cache dessus.
-const CACHE_CONTROL = "public, s-maxage=20, stale-while-revalidate=40";
-const NOT_FOUND_CACHE_CONTROL = "public, s-maxage=300";
-// Sans stale-while-revalidate : le retour d'un flux en panne ou à jour doit se voir vite.
-const DEGRADED_CACHE_CONTROL = "public, s-maxage=10";
 
 const PATH = /^\/api\/stops\/([^/]+)\/realtime\/?$/;
 
@@ -114,7 +114,7 @@ export async function handleStopRealtimeRequest(
     passages: passages.sort(byTime),
     cancelled_trips: cancelledTrips,
   };
-  const cacheControl = status === "live" ? CACHE_CONTROL : DEGRADED_CACHE_CONTROL;
+  const cacheControl = status === "live" ? LIVE_CACHE_CONTROL : DEGRADED_CACHE_CONTROL;
   return Response.json(body, { headers: { "Cache-Control": cacheControl } });
 }
 
@@ -131,17 +131,12 @@ export function createStopRealtimeHandler({
   loadPlatforms,
   now,
 }: StopRealtimeHandlerOptions): (request: Request) => Promise<Response> {
-  let platforms: Promise<ReadonlyMap<string, readonly string[]>> | null = null;
+  const platforms = loadOnce(loadPlatforms);
 
   return async (request) => {
-    platforms ??= loadPlatforms().catch((error: unknown) => {
-      // Un échec ne reste pas en cache : la requête suivante relit le fichier.
-      platforms = null;
-      throw error;
-    });
     let loaded: ReadonlyMap<string, readonly string[]>;
     try {
-      loaded = await platforms;
+      loaded = await platforms();
     } catch (error) {
       console.error("Correspondance des quais illisible", error);
       return Response.json(

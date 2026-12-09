@@ -1,6 +1,7 @@
 import {
   DATA_META_FILE,
   type DataMeta,
+  LINE_ROUTES_FILE,
   networkDate,
   type Route,
   SEARCH_INDEX_FILE,
@@ -19,6 +20,7 @@ import {
   validityPeriod,
 } from "./feed-checks.ts";
 import { lineFiles } from "./line-files.ts";
+import { buildLineRoutes } from "./line-routes.ts";
 import { loadStopAreas } from "./load-stop-areas.ts";
 import { COMMUNES_FILE, DATA_DIR, GTFS_DIR } from "./paths.ts";
 import { readTable } from "./read-table.ts";
@@ -42,6 +44,9 @@ const SEARCH_INDEX_MAX_COMPRESSED_BYTES = 100_000;
 /** Chargé par chaque visite pour le pied de page : doit rester minuscule. */
 const DATA_META_MAX_COMPRESSED_BYTES = 1_000;
 
+/** Lu par la fonction des véhicules à son démarrage : 0,7 Ko en gzip au 8 décembre 2026. */
+const LINE_ROUTES_MAX_COMPRESSED_BYTES = 5_000;
+
 const GENERATORS: readonly Generator[] = [
   (network) => [
     {
@@ -53,6 +58,13 @@ const GENERATORS: readonly Generator[] = [
   departureFiles,
   (network) => [{ path: STOP_PLATFORMS_FILE, content: buildStopPlatforms(network.stopAreas) }],
   lineFiles,
+  (network) => [
+    {
+      path: LINE_ROUTES_FILE,
+      content: buildLineRoutes(network.routes),
+      maxCompressedBytes: LINE_ROUTES_MAX_COMPRESSED_BYTES,
+    },
+  ],
 ];
 
 export interface BuildDataOptions {
