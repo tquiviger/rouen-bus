@@ -45,3 +45,11 @@ En production, Vercel lance `pnpm build:prod` (téléchargement du GTFS, `data:b
 - La fonction temps réel `api/stops/[stopAreaId]/realtime.ts` (Vercel Function) reste une coquille : la logique est dans `createStopRealtimeHandler` (`packages/realtime`), le contrat de réponse dans `packages/core` (`StopRealtime`).
 - Dans `api/`, importer les packages par chemin relatif (`../../../packages/realtime/src/index.ts`), jamais par `@rouen-bus/*` : Vercel compile les sources en .js mais garde l'`exports` vers `src/index.ts`, introuvable une fois déployé. Vérifier avec `pnpm dlx vercel@latest build` (sans déployer). La règle vaut aussi pour les valeurs que `packages/realtime` importe de `packages/core` (`../../core/src/realtime-status.ts`) ; les `import type` sont effacés et restent en `@rouen-bus/core`.
 - La fonction ne lit pas le GTFS : elle charge `stop-platforms.json` depuis `process.cwd()`, produit par `pnpm data:build` et embarqué par `includeFiles` dans `vercel.json` (clé en glob : les crochets du nom de fichier y seraient une classe de caractères). Sans ce fichier, elle répond 503. Renommer ce fichier ou la fonction oblige à mettre à jour `vercel.json`.
+
+## Design system
+
+- Direction visuelle et règles : `docs/design/direction-visuelle.md`.
+- Tokens dans `apps/web/src/design/tokens.css`, une valeur `light-dark(clair, sombre)` par couleur. Ne pas écrire de couleur en dur dans un composant : ajouter un token `--color-*`. `tokens.test.ts` vérifie chacun à 4,5:1 sur le fond dans les deux thèmes, sauf ceux de `NON_TEXT_TOKENS` (fond, filets, survol) : y inscrire tout nouveau token qui ne porte pas de texte.
+- Styles en CSS Modules, sans framework CSS ni kit d'interface.
+- Une pastille de ligne passe toujours par `LineBadge` ou `badgeColors()`, jamais par `route_color` brut : la correction de contraste y est appliquée.
+- Les composants de `apps/web/src/components/` sont présentationnels : pas de chargement de données. Vitrine : `/design.html` avec `pnpm dev`.
