@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import styles from "./Page.module.css";
 
 export type PageProps = {
-  title: string;
+  title: ReactNode;
   /** Ligne secondaire sous le titre. */
   subtitle?: ReactNode;
   children?: ReactNode;
