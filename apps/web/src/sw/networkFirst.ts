@@ -5,7 +5,7 @@ export const NETWORK_TIMEOUT_MS = 4000;
 
 export type NetworkFirstDeps = {
   readonly fetch: (request: Request) => Promise<Response>;
-  /** Le service worker ne remplit pas la copie : la page s'en charge (#89). */
+  /** Le service worker ne remplit pas la copie : la page s'en charge (offline/offlineCopy.ts). */
   readonly matchCopy: (request: Request) => Promise<Response | undefined>;
   readonly timeoutMs?: number;
 };

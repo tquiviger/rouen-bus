@@ -66,9 +66,11 @@ En production, Vercel lance `pnpm build:prod` (téléchargement du GTFS, `data:b
 
 - Écrit à la main (ADR 0007), sans Workbox. Logique en fonctions pures dans `apps/web/src/sw/` ; `sw.ts` ne fait que brancher les événements et n'est vérifié que par `tsconfig.sw.json` (types WebWorker, exclu du tsconfig principal).
 - `build-time/serviceWorkerPlugin.ts` le compile en `/sw.js` après le build, avec la liste du précache lue dans `dist/.vite/manifest.json` : ne pas retirer `build.manifest`.
-- `/api` n'est jamais intercepté. Le service worker ne met jamais `/data` en cache lui-même : la page remplit la copie hors ligne (#89). Une réponse servie depuis la copie porte l'en-tête `X-Offline-Copy`.
+- `/api` n'est jamais intercepté. Le service worker ne met jamais `/data` en cache lui-même. Une réponse servie depuis la copie porte l'en-tête `X-Offline-Copy`.
 - Le précache exclut les fichiers du build dont le chemin correspond à `EXCLUDED_BUILT` (`build-time/precache.ts`, MapLibre par défaut) : une nouvelle dépendance lourde chargée à la demande s'y ajoute.
 - Les caches du shell portent le préfixe `rouen-bus-shell-` et sont les seuls supprimés à l'activation : la copie hors ligne doit en utiliser un autre.
+- Copie hors ligne : remplie par la page (`apps/web/src/offline/`), dans un cache `rouen-bus-offline-copy-<generatedAt>` par date des données. Le service worker ne sert que la copie nommée par le pointeur `/__active` du cache `rouen-bus-offline-pointer`, écrit en dernier par la synchronisation (`meta.json` en dernier dans la copie, puis le pointeur, puis suppression des autres copies). Synchronisation sous le verrou Web Locks `rouen-bus-offline-sync`. N'y écrire qu'une réponse du réseau, jamais une réponse portant `X-Offline-Copy`.
+- `offlineCopySync.ts` est chargé à la demande après `load` sur toutes les pages : il figure dans `AFTER_LOAD` de `scripts/check-initial-js.ts`, pas dans `PAGES`.
 
 ## Recherche
 
