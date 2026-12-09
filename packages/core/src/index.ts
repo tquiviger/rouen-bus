@@ -27,6 +27,14 @@ export type {
   TripPassage,
 } from "./line-details.ts";
 export { lineDetailsFile, tripPassages } from "./line-details.ts";
+export type {
+  LineRoutes,
+  LineRoutesMap,
+  LineVehicle,
+  LineVehicleFeed,
+  LineVehicles,
+} from "./line-vehicles.ts";
+export { LINE_ROUTES_FILE, lineVehiclesUrl } from "./line-vehicles.ts";
 export type { RealtimeStatus } from "./realtime-status.ts";
 export {
   combineStatuses,

@@ -4,12 +4,14 @@ import { join } from "node:path";
 import type {
   DataMeta,
   LineDetails,
+  LineRoutesMap,
   SearchIndex,
   ServiceDates,
   StopDepartures,
 } from "@rouen-bus/core";
 import {
   DATA_META_FILE,
+  LINE_ROUTES_FILE,
   lineDetailsFile,
   SEARCH_INDEX_FILE,
   SERVICE_DATES_FILE,
@@ -254,6 +256,15 @@ describe("buildData", () => {
       "tcar-st-bouli": ["TCAR:BOULI1"],
       "tcar-st-tarts": ["TCAR:TARTS1"],
     });
+  });
+
+  it("écrit l'exploitant et les route_id de chaque ligne pour la fonction des véhicules", async () => {
+    await build();
+
+    const lineRoutes = JSON.parse(
+      await readFile(join(dir, "data", LINE_ROUTES_FILE), "utf8"),
+    ) as LineRoutesMap;
+    expect(lineRoutes["tcar-90"]).toEqual({ operator: "TCAR", routeIds: ["TCAR:90"] });
   });
 
   it("date les données du build et de la période de validité du flux", async () => {

@@ -16,25 +16,42 @@ type RealtimeModule = {
     loadPlatforms: () => Promise<ReadonlyMap<string, readonly string[]>>;
     now: () => number;
   }): RealtimeHandler;
+  createVehicleReader(): unknown;
+  parseLineRoutes(json: string): ReadonlyMap<string, unknown>;
+  createLineVehiclesHandler(options: {
+    reader: unknown;
+    loadLineRoutes: () => Promise<ReadonlyMap<string, unknown>>;
+    now: () => number;
+  }): RealtimeHandler;
 };
 
 async function createDevRealtimeHandler(server: ViteDevServer): Promise<RealtimeHandler> {
   const realtime = (await server.ssrLoadModule(
     resolve(server.config.root, "../../packages/realtime/src/index.ts"),
   )) as RealtimeModule;
-  const platformsFile = join(server.config.publicDir, "data", "stop-platforms.json");
-  return realtime.createStopRealtimeHandler({
+  const readData = (file: string) => readFile(join(server.config.publicDir, "data", file), "utf8");
+  const stopRealtime = realtime.createStopRealtimeHandler({
     reader: realtime.createRealtimeReader(),
     loadPlatforms: async () =>
-      new Map(Object.entries(JSON.parse(await readFile(platformsFile, "utf8")))),
+      new Map(Object.entries(JSON.parse(await readData("stop-platforms.json")))),
     now: Date.now,
   });
+  const lineVehicles = realtime.createLineVehiclesHandler({
+    reader: realtime.createVehicleReader(),
+    loadLineRoutes: async () => realtime.parseLineRoutes(await readData("line-routes.json")),
+    now: Date.now,
+  });
+  // Les handlers répondent 404 hors de leur route : l'aiguillage n'a pas à être exact.
+  return (request) =>
+    new URL(request.url).pathname.startsWith("/api/lines/")
+      ? lineVehicles(request)
+      : stopRealtime(request);
 }
 
 /**
- * Sert `/api/stops/{id}/realtime` en développement avec la logique de la fonction Vercel, qui
- * lit les vrais flux. Absent du build : `vite preview` n'a pas d'API, la page reste en
- * horaires théoriques.
+ * Sert `/api/stops/{id}/realtime` et `/api/lines/{id}/vehicles` en développement avec la
+ * logique des fonctions Vercel, qui lisent les vrais flux. Absent du build : `vite preview`
+ * n'a pas d'API, la page reste en horaires théoriques.
  */
 function realtimeDevApi(): Plugin {
   return {

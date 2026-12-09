@@ -45,7 +45,7 @@ export function createFeedReader<O extends string, T extends object>(
     const response = await fetchFeed(feedUrls[operator], { signal });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const feed = decode(new Uint8Array(await response.arrayBuffer()));
-    return { operator, ok: true, ...feed };
+    return { ...feed, operator, ok: true };
   }
 
   async function readFeed(operator: O): Promise<FeedReadResult<O, T>> {

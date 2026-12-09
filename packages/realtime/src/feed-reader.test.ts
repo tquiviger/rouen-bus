@@ -45,6 +45,17 @@ describe("createFeedReader", () => {
     expect(calls).toEqual([feedUrls.B]);
   });
 
+  it("garde l'exploitant et le succès même si le décodé porte des champs du même nom", async () => {
+    const reader = createFeedReader(
+      { feedUrls, decode: () => ({ operator: "Z", ok: false, text: "x" }) },
+      { fetch: textFetch() },
+    );
+
+    const [a] = await reader.read(["A"]);
+
+    expect(a).toEqual({ operator: "A", ok: true, text: "x" });
+  });
+
   it("donne un résultat en échec quand le décodeur lève une erreur", async () => {
     const reader = createFeedReader(
       {
