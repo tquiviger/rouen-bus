@@ -1,4 +1,4 @@
-import { useId, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import styles from "./SearchField.module.css";
 
 export type SearchFieldProps = {
@@ -6,12 +6,20 @@ export type SearchFieldProps = {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  /** Focus à l'affichage, pour un écran dont la saisie est la seule action. */
+  autoFocus?: boolean;
 };
 
 /** Champ de recherche contrôlé, avec un bouton pour effacer la saisie. */
-export function SearchField({ label, value, onChange }: SearchFieldProps) {
+export function SearchField({ label, value, onChange, autoFocus = false }: SearchFieldProps) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
+
+  // Effet plutôt qu'attribut autofocus : il passe avant celui d'AppShell, qui laisse alors le
+  // focus en place au lieu de le mettre sur <main>.
+  useEffect(() => {
+    if (autoFocus) input.current?.focus();
+  }, [autoFocus]);
 
   return (
     <div className={styles.field}>

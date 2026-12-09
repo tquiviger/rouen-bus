@@ -6,7 +6,7 @@ import {
   use,
   useSyncExternalStore,
 } from "react";
-import type { Navigator } from "./navigator.ts";
+import type { Arrival, Navigator } from "./navigator.ts";
 import { type LinkableRoute, type Route, routePath } from "./routes.ts";
 
 const NavigatorContext = createContext<Navigator | null>(null);
@@ -30,6 +30,11 @@ function useNavigator(): Navigator {
 export function useRoute(): Route {
   const navigator = useNavigator();
   return useSyncExternalStore(navigator.subscribe, navigator.getRoute, navigator.getRoute);
+}
+
+/** Comment l'écran courant a été atteint. Relu à chaque rendu, donc à chaque changement d'écran. */
+export function useArrival(): Arrival {
+  return useNavigator().getArrival();
 }
 
 /** Vrai pour un clic que le routeur doit intercepter : les autres ouvrent un onglet, téléchargent... */

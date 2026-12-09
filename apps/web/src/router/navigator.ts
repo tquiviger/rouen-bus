@@ -11,9 +11,13 @@ export type NavigatorEnv = {
   transition: (update: () => void) => void;
 };
 
+/** Comment l'écran courant a été atteint : chargement de la page, lien, ou précédent/suivant. */
+export type Arrival = "load" | "push" | "history";
+
 export type Navigator = {
   /** Écran courant. Même objet tant que l'URL ne change pas, comme l'exige `useSyncExternalStore`. */
   getRoute: () => Route;
+  getArrival: () => Arrival;
   subscribe: (listener: () => void) => () => void;
   navigate: (route: LinkableRoute) => void;
 };
@@ -22,6 +26,7 @@ export function createNavigator(env: NavigatorEnv): Navigator {
   const listeners = new Set<() => void>();
   let path = env.pathname();
   let route = parseRoute(path);
+  let arrival: Arrival = "load";
 
   // L'état change tout de suite : seul le rendu attend la transition. Sinon un double clic,
   // arrivé avant le rendu, verrait encore l'ancien écran et empilerait deux entrées.
@@ -38,11 +43,14 @@ export function createNavigator(env: NavigatorEnv): Navigator {
   }
 
   env.onPopState(() => {
-    if (readLocation()) env.transition(notify);
+    if (!readLocation()) return;
+    arrival = "history";
+    env.transition(notify);
   });
 
   return {
     getRoute: () => route,
+    getArrival: () => arrival,
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -53,6 +61,7 @@ export function createNavigator(env: NavigatorEnv): Navigator {
       if (targetPath === currentPath) return;
       env.push(targetPath);
       readLocation();
+      arrival = "push";
       env.transition(() => {
         notify();
         env.scrollToTop();

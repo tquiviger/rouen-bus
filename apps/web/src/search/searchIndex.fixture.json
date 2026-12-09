@@ -1,0 +1,1534 @@
+{
+  "lines": [
+    {
+      "id": "tcar-90",
+      "shortName": "Métro",
+      "longName": "Boulingrin <> Georges Braque / Technopôle",
+      "color": "#123E8B",
+      "textColor": "#FFFFFF",
+      "mode": "metro"
+    },
+    {
+      "id": "tcar-91",
+      "shortName": "T1",
+      "longName": "Mont aux Malades <> CHU Charles Nicolle",
+      "color": "#E63027",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-92",
+      "shortName": "T2",
+      "longName": "Mairie - V. Schoelcher <> Tamarelle",
+      "color": "#008F5B",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-93",
+      "shortName": "T3",
+      "longName": "Monet <> Durécu-Lavoisier",
+      "color": "#6D1C74",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-94",
+      "shortName": "T4",
+      "longName": "Marie Curie - MTC <> ESIGELEC",
+      "color": "#F5C500",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-95",
+      "shortName": "T5",
+      "longName": "Mont aux Malades <> Champlain",
+      "color": "#003048",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-01",
+      "shortName": "F1",
+      "longName": "Plaine de la Ronce <> Stade Diochon",
+      "color": "#E6007E",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-02",
+      "shortName": "F2",
+      "longName": "Centre commercial de La Vatine <> Tamarelle",
+      "color": "#A2559D",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-03",
+      "shortName": "F3",
+      "longName": "Hôtel de Ville de Sotteville <> Tourville-la-Rivière",
+      "color": "#FFDD00",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-04",
+      "shortName": "F4",
+      "longName": "Hameau de Frévaux <> Mont-Riboudet",
+      "color": "#EC6408",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-05",
+      "shortName": "F5",
+      "longName": "Théâtre des Arts <> Lycée Galilée",
+      "color": "#AFCA0B",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-06",
+      "shortName": "F6",
+      "longName": "Les Bouttières <> Gare de Saint-Etienne",
+      "color": "#00ACE5",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-07",
+      "shortName": "F7",
+      "longName": "La Pléiade <> Hôtel de Ville de Sotteville",
+      "color": "#008F5B",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-08",
+      "shortName": "F8",
+      "longName": "Lycée du Cailly <> Tamarelle",
+      "color": "#0090D7",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tae-f9",
+      "shortName": "F9",
+      "longName": "Théâtre des Arts ROUEN - Champ de Foire ELBEUF",
+      "color": "#248BCB",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-10",
+      "shortName": "10",
+      "longName": "Portes de l'Ouest <> Lycée Flaubert",
+      "color": "#F8AE4C",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-11",
+      "shortName": "11",
+      "longName": "Collège L. de Vinci <> Ile Lacroix",
+      "color": "#00ACE5",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-13",
+      "shortName": "13",
+      "longName": "Martainville <> École de Musique",
+      "color": "#F8AE4C",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-14",
+      "shortName": "14",
+      "longName": "Mont Pilon <> Mairie de Belbeuf",
+      "color": "#00ACE5",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-15",
+      "shortName": "15",
+      "longName": "Collège Jules Verne <> Grand Val",
+      "color": "#74B95B",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-20",
+      "shortName": "20",
+      "longName": "Le Chapître <> Mairie de Saint-Aubin-Épinay",
+      "color": "#C29FCB",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-22",
+      "shortName": "22",
+      "longName": "Parc de la Vatine <> Barrières de Darnétal",
+      "color": "#F4A3AF",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-26",
+      "shortName": "26",
+      "longName": "Salle des Fêtes <> Mont-Riboudet",
+      "color": "#0069B4",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tni-26",
+      "shortName": "26",
+      "longName": "Salle des Fetes de Saint-Pierre-de-Varengeville <> Mont-Riboudet",
+      "color": "#FFFFFF",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-27",
+      "shortName": "27",
+      "longName": "Théâtre des Arts <> Bel Air",
+      "color": "#74B95B",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-28",
+      "shortName": "28",
+      "longName": "Louise Michel <> Bois Tison",
+      "color": "#F4A3AF",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-33",
+      "shortName": "33",
+      "longName": "François Truffaut <> Hôtel de Ville de Sotteville",
+      "color": "#00A983",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-35",
+      "shortName": "35",
+      "longName": "Sente d'Houdeville <> École Moulin",
+      "color": "#D3D800",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-36",
+      "shortName": "36",
+      "longName": "Boulingrin <> Coteaux du Larmont",
+      "color": "#D3D800",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-37",
+      "shortName": "37",
+      "longName": "Les Bosquets <> Monod",
+      "color": "#D3D800",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-38",
+      "shortName": "38",
+      "longName": "Coteaux Branly <> Mairie de Montmain",
+      "color": "#D3D800",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-41",
+      "shortName": "41",
+      "longName": "Ancienne Mare <> La Bastille",
+      "color": "#F8AE4C",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-42",
+      "shortName": "42",
+      "longName": "Lebon <> Vente Olivier",
+      "color": "#A2559D",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-43",
+      "shortName": "43",
+      "longName": "Longs Vallons <> Place du Vivier",
+      "color": "#9BD5E3",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-44",
+      "shortName": "44",
+      "longName": "E. Lacroix <> Chapelle Saint-Siméon",
+      "color": "#9BD5E3",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-51",
+      "shortName": "51",
+      "longName": "Filo'r sans résa Zone 1",
+      "color": "#FFFFFF",
+      "textColor": "#000000",
+      "mode": "bus"
+    },
+    {
+      "id": "tae-100",
+      "shortName": "100",
+      "longName": "Le Gruchet TOURVILLE-LA-RIVIERE  - Champ de Foire ELBEUF",
+      "color": "#FDC300",
+      "textColor": "#000000",
+      "mode": "bus"
+    },
+    {
+      "id": "tae-101",
+      "shortName": "101",
+      "longName": "Pôle Multimodal Cotoni OISSEL - College Mandela ELBEUF",
+      "color": "#FDC300",
+      "textColor": "#000000",
+      "mode": "bus"
+    },
+    {
+      "id": "tae-102",
+      "shortName": "102",
+      "longName": "Beau Site FRENEUSE - Champ de Foire (via Bédanne) ELBEUF",
+      "color": "#FDC300",
+      "textColor": "#000000",
+      "mode": "bus"
+    },
+    {
+      "id": "tae-103",
+      "shortName": "103",
+      "longName": "Moulin St-Etienne ELBEUF - College Cousteau CAUDEBEC-LES-ELBEUF",
+      "color": "#FDC300",
+      "textColor": "#000000",
+      "mode": "bus"
+    },
+    {
+      "id": "tae-104",
+      "shortName": "104",
+      "longName": "Le Gruchet TOURVILLE-LA-RIVIERE  - College J. Brel CLÉON",
+      "color": "#FDC300",
+      "textColor": "#000000",
+      "mode": "bus"
+    },
+    {
+      "id": "tae-106",
+      "shortName": "106",
+      "longName": "Beau Site FRENEUSE -  College J. Brel (via Bédanne) CLÉON",
+      "color": "#FDC300",
+      "textColor": "#000000",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-201",
+      "shortName": "201",
+      "longName": "Rue d'Hectot / Salle des Fêtes <> Collège Gustave Flaubert",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-202",
+      "shortName": "202",
+      "longName": "Le Maupas - Ferme du Tronc <> Collège Gustave Flaubert",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-203",
+      "shortName": "203",
+      "longName": "L'Orvason <> Collège Gustave Flaubert",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-204",
+      "shortName": "204",
+      "longName": "Bois de la Fontaine <> Collège Gustave Flaubert",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-205",
+      "shortName": "205",
+      "longName": "Le Paulu - Usine Oxford <> Collège Gustave Flaubert",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-206",
+      "shortName": "206",
+      "longName": "Rue Saint-Jean <> Collège Gustave Flaubert",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-207",
+      "shortName": "207",
+      "longName": "Route du Halage <> Collège Gustave Flaubert",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-208",
+      "shortName": "208",
+      "longName": "Calumet <> Collège Gustave Flaubert",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-210",
+      "shortName": "210",
+      "longName": "Ronceray <> Collège Charcot",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-211",
+      "shortName": "211",
+      "longName": "La Chanteraine <> Collège Charcot",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-212",
+      "shortName": "212",
+      "longName": "Terrain de Pétanque <> Collège Charcot",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-213",
+      "shortName": "213",
+      "longName": "La Maison Blanche <> Collège Charcot",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-214",
+      "shortName": "214",
+      "longName": "Le Genetey <> Collège Le Cèdre / Collège Ste-Marie",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-220",
+      "shortName": "220",
+      "longName": "École J.Y. Cousteau <>",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-221",
+      "shortName": "221",
+      "longName": "École d'Épinay <>",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-222",
+      "shortName": "222",
+      "longName": "Route de Yainville <> École de Jumièges",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-224",
+      "shortName": "224",
+      "longName": "Les Vieux / Le Bas Aulnay <> Écoles de Saint-Paër",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-225",
+      "shortName": "225",
+      "longName": "Mairie - École d'Yville <>",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-227",
+      "shortName": "227",
+      "longName": "La Chapelle des Monts <> École Malraux",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-228",
+      "shortName": "228",
+      "longName": "Le Halage <> École Malraux",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-229",
+      "shortName": "229",
+      "longName": "Église du Trait <> École Maupassant",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-300",
+      "shortName": "300",
+      "longName": "Épinay <> Lycée Flaubert",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-301",
+      "shortName": "301",
+      "longName": "Bois Breton <> Lycée Flaubert",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-302",
+      "shortName": "302",
+      "longName": "Boulingrin <> Lycée Grieu",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-303",
+      "shortName": "303",
+      "longName": "Route d'Isneauville <> Lycée Flaubert / Coll. St-Victrice",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-305",
+      "shortName": "305",
+      "longName": "Petit Pont <> Lycée Flaubert",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-310",
+      "shortName": "310",
+      "longName": "Pôle Multimodal-Cotoni <> Lycée des Bruyères / Lycée Élisa Lemonnier",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tae-311",
+      "shortName": "311",
+      "longName": "Champ de Foire ELBEUF - Lycée Val de Seine GRAND QUEVILLY",
+      "color": "#FDC300",
+      "textColor": "#000000",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-311",
+      "shortName": "311",
+      "longName": "Pôle Multimodal-Cotoni <> Lycée Val de Seine",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-313",
+      "shortName": "313",
+      "longName": "Coopérateurs <> Collège E. Branly",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-314",
+      "shortName": "314",
+      "longName": "La Houssière <> Lycée des Bruyères",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-315",
+      "shortName": "315",
+      "longName": "Les Bouttières <> Lycée des Bruyères",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-322",
+      "shortName": "322",
+      "longName": "Siamoisiers <> Collège Lucie Aubrac",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-330",
+      "shortName": "330",
+      "longName": "Long Corbeil <> Lycée Galilée",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-331",
+      "shortName": "331",
+      "longName": "Eauplet <> La Providence",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-332",
+      "shortName": "332",
+      "longName": "Mairie de Montmain <> Lycée Galilée / La Providence / Collège Malot",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-333",
+      "shortName": "333",
+      "longName": "Château Anquetil <> Lycée Galilée / La Providence",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-334",
+      "shortName": "334",
+      "longName": "École Mendès-France <> Lycée Galilée / Collège Malot",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-335",
+      "shortName": "335",
+      "longName": "Allée du Couvent <> Lycée Galilée / La Providence / Collège Malot",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-336",
+      "shortName": "336",
+      "longName": "Mairie de Belbeuf <> Collège Verhaeren",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-340",
+      "shortName": "340",
+      "longName": "Forgettes <> Boulingrin",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-341",
+      "shortName": "341",
+      "longName": "Épinay <> Collège Rousseau",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-342",
+      "shortName": "342",
+      "longName": "Bois Breton <> Collège Rousseau",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-343",
+      "shortName": "343",
+      "longName": "Mont Pilon <> Collège Chartier",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-350",
+      "shortName": "350",
+      "longName": "Place Alexandre <> Collège Gounod",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-351",
+      "shortName": "351",
+      "longName": "M.I.N. / Place du Général de Gaulle <> Collège Gounod",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-360",
+      "shortName": "360",
+      "longName": "Place du Vivier <> Collège Jean Zay",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-361",
+      "shortName": "361",
+      "longName": "Hameau Saint-Maurice <> Collège Jean Zay",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-363",
+      "shortName": "363",
+      "longName": "Lycée du Cailly <> Maromme La Maine",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-364",
+      "shortName": "364",
+      "longName": "Place du Vivier <> Lycée du Cailly",
+      "color": "#FDC300",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-529",
+      "shortName": "529",
+      "longName": "Route de Montville <> Gare Routière de Rouen",
+      "color": "#9BD5E3",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-530",
+      "shortName": "530",
+      "longName": "Mairie du Trait <> Gare Routière",
+      "color": "#D20A11",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tni-530",
+      "shortName": "530",
+      "longName": "Caudebec Quai <> Gare Routiere de Rouen",
+      "color": "#FFFFFF",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tae-a",
+      "shortName": "A",
+      "longName": "Maire CLÉON - Mairie SAINT-PIERRE-LES-ELBEUF",
+      "color": "#CD1922",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-60",
+      "shortName": "Astuce Pro",
+      "longName": "Astuce Pro",
+      "color": "#FFFFFF",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tae-b",
+      "shortName": "B",
+      "longName": "Parc Saint-Cyr ELBEUF - École de la Londe LA LONDE",
+      "color": "#234391",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tae-c",
+      "shortName": "C",
+      "longName": "Maire CLÉON - Bosc Tard SAINT-PIERRE-LES-ELBEUF",
+      "color": "#009F61",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-99",
+      "shortName": "Calypso",
+      "longName": "Navette Calypso",
+      "color": "#0BBBEF",
+      "textColor": "#FFFFFF",
+      "mode": "ferry"
+    },
+    {
+      "id": "tae-d1",
+      "shortName": "D1",
+      "longName": "Parc Saint-Cyr ELBEUF - Mairie CLÉON",
+      "color": "#75462D",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tae-d2",
+      "shortName": "D2",
+      "longName": "Pôle Multimodal OISSEL - Mairie SAINT-PIERRE-LES-ELBEUF",
+      "color": "#98C21D",
+      "textColor": "#000000",
+      "mode": "bus"
+    },
+    {
+      "id": "tae-f",
+      "shortName": "F",
+      "longName": "Z.I. L'Oison SAINT-PIERRE-LES-ELBEUF - Pôle Multimodal OISSEL",
+      "color": "#D6056F",
+      "textColor": "#FFFFFF",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-45",
+      "shortName": "Filo'r Z2",
+      "longName": "Libération <> Mairie de Darnétal",
+      "color": "#FFFFFF",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-46",
+      "shortName": "Filo'r Z2",
+      "longName": "Route d'Isneauville <> Mairie de Darnétal",
+      "color": "#FFFFFF",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-47",
+      "shortName": "Filo'r Z3",
+      "longName": "Président Coty <> Stade de Quévreville",
+      "color": "#FFFFFF",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-48",
+      "shortName": "Filo'r Z3",
+      "longName": "Église de Saint-Aubin",
+      "color": "#FFFFFF",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-49",
+      "shortName": "Filo'r Z4",
+      "longName": "Place Joseph Lefèbvre <> Terrain de Pétanque",
+      "color": "#FFFFFF",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-50",
+      "shortName": "Filo'r Z5",
+      "longName": "Mairie - École d'Yville",
+      "color": "#FFFFFF",
+      "textColor": "#1D1D1B",
+      "mode": "bus"
+    },
+    {
+      "id": "tae-g",
+      "shortName": "G",
+      "longName": "Route du Bac LA BOUILLE - Champ de Foire ELBEUF",
+      "color": "#D3D800",
+      "textColor": "#000000",
+      "mode": "bus"
+    },
+    {
+      "id": "tae-i",
+      "shortName": "I",
+      "longName": "École de Police OISSEL - Tourville TOURVILLE-LA-RIVIERE",
+      "color": "#38B4B6",
+      "textColor": "#000000",
+      "mode": "bus"
+    },
+    {
+      "id": "tcar-98",
+      "shortName": "Noctambus",
+      "longName": "La Pléiade <> Cateliers",
+      "color": "#29235C",
+      "textColor": "#FFDE00",
+      "mode": "bus"
+    }
+  ],
+  "stopAreas": [
+    {
+      "id": "tae-st-1180rtedesroches",
+      "name": "1180 Rte des Roches",
+      "commune": "Oissel-sur-Seine",
+      "lines": [37]
+    },
+    {
+      "id": "tae-st-cirquetheatre",
+      "name": "Cirque Théatre",
+      "commune": "Elbeuf",
+      "lines": [97, 98]
+    },
+    {
+      "id": "tae-st-ecolestexupery",
+      "name": "École Saint-Exupéry",
+      "commune": "Caudebec-lès-Elbeuf",
+      "lines": [95, 101]
+    },
+    {
+      "id": "tae-st-eglisestjean",
+      "name": "Église Saint-Jean",
+      "commune": "Elbeuf",
+      "lines": [14, 36, 38, 39, 69, 95, 98, 100, 101, 102]
+    },
+    {
+      "id": "tae-st-garedegrandcouronne",
+      "name": "Gare de Gd-Couronne",
+      "commune": "Grand-Couronne",
+      "lines": [109]
+    },
+    {
+      "id": "tae-st-garedestaubin",
+      "name": "Gare de St-Aubin",
+      "commune": "Saint-Aubin-lès-Elbeuf",
+      "lines": [36, 38, 69, 95, 98, 100, 101, 102]
+    },
+    {
+      "id": "tae-st-lacroixsaintmarc",
+      "name": "La Croix St-Marc",
+      "commune": "Grand-Couronne",
+      "lines": [109]
+    },
+    {
+      "id": "tae-st-mairiedecaudebec",
+      "name": "Mairie de Caudebec",
+      "commune": "Caudebec-lès-Elbeuf",
+      "lines": [39, 95, 101]
+    },
+    {
+      "id": "tae-st-mairiedecleon",
+      "name": "Mairie de Cléon",
+      "commune": "Cléon",
+      "lines": [41, 95, 98, 100]
+    },
+    {
+      "id": "tae-st-mairiedefreneuse",
+      "name": "Mairie de Freneuse",
+      "commune": "Freneuse",
+      "lines": [36, 40]
+    },
+    {
+      "id": "tae-st-mairiedelalonde",
+      "name": "Mairie de la Londe",
+      "commune": "La Londe",
+      "lines": [97]
+    },
+    {
+      "id": "tae-st-mairiedelbeuf",
+      "name": "Mairie d'Elbeuf",
+      "commune": "Elbeuf",
+      "lines": [14, 39, 98]
+    },
+    {
+      "id": "tae-st-mairiedemoulineaux",
+      "name": "Mairie de Moulineaux",
+      "commune": "Moulineaux",
+      "lines": [109]
+    },
+    {
+      "id": "tae-st-mairiedestpierre",
+      "name": "Mairie de St-Pierre",
+      "commune": "Saint-Pierre-lès-Elbeuf",
+      "lines": [95, 98, 101]
+    },
+    {
+      "id": "tae-st-mairiestaubin",
+      "name": "Mairie de St-Aubin",
+      "commune": "Saint-Aubin-lès-Elbeuf",
+      "lines": [40, 98]
+    },
+    {
+      "id": "tae-st-moulinsaintetienne",
+      "name": "Moulin Saint-Étienne",
+      "commune": "Elbeuf",
+      "lines": [14, 39]
+    },
+    { "id": "tae-st-parcstcyr", "name": "Parc Saint-Cyr", "commune": "Elbeuf", "lines": [97, 100] },
+    {
+      "id": "tae-st-saintwandrille",
+      "name": "Saint-Wandrille",
+      "commune": "Oissel-sur-Seine",
+      "lines": [37]
+    },
+    { "id": "tae-st-stcyr", "name": "Saint-Cyr", "commune": "Elbeuf", "lines": [97, 100] },
+    {
+      "id": "tae-st-stremy",
+      "name": "Saint-Rémy",
+      "commune": "Saint-Aubin-lès-Elbeuf",
+      "lines": [98]
+    },
+    {
+      "id": "tcar-st-adret",
+      "name": "Stade Jean Adret",
+      "commune": "Sotteville-lès-Rouen",
+      "lines": [8, 26, 68]
+    },
+    {
+      "id": "tcar-st-amair",
+      "name": "Mairie d'Amfreville-la-Mivoie",
+      "commune": "Amfreville-la-Mi-Voie",
+      "lines": [19, 76]
+    },
+    {
+      "id": "tcar-st-andre",
+      "name": "Stade Géo André",
+      "commune": "Le Grand-Quevilly",
+      "lines": [11, 69, 70, 73]
+    },
+    {
+      "id": "tcar-st-barbe",
+      "name": "Sainte-Barbe",
+      "commune": "Canteleu",
+      "lines": [34, 35, 86, 87]
+    },
+    {
+      "id": "tcar-st-basau",
+      "name": "Stade André Sauvage",
+      "commune": "Bardouville",
+      "lines": [49]
+    },
+    { "id": "tcar-st-belbe", "name": "Mairie de Belbeuf", "commune": "Belbeuf", "lines": [18, 81] },
+    {
+      "id": "tcar-st-bguil",
+      "name": "Mairie de Bois-Guillaume",
+      "commune": "Bois-Guillaume",
+      "lines": [6, 13, 15, 67]
+    },
+    {
+      "id": "tcar-st-bmair",
+      "name": "Mairie - V. Schoelcher",
+      "commune": "Notre-Dame-de-Bondeville",
+      "lines": [2, 9, 88, 92]
+    },
+    {
+      "id": "tcar-st-bonse",
+      "name": "Mairie de Bonsecours",
+      "commune": "Bonsecours",
+      "lines": [10, 81]
+    },
+    {
+      "id": "tcar-st-bouli",
+      "name": "Boulingrin",
+      "commune": "Rouen",
+      "lines": [0, 4, 7, 20, 21, 28, 65, 67, 82]
+    },
+    {
+      "id": "tcar-st-braqu",
+      "name": "Georges Braque",
+      "commune": "Le Grand-Quevilly",
+      "lines": [0, 11, 24, 69, 70, 73]
+    },
+    {
+      "id": "tcar-st-bsmau",
+      "name": "Saint-Maur",
+      "commune": "Mont-Saint-Aignan",
+      "lines": [7, 12, 111]
+    },
+    {
+      "id": "tcar-st-calva",
+      "name": "Calvaire de Saint-Jacques",
+      "commune": "Saint-Jacques-sur-Darnétal",
+      "lines": [25, 82]
+    },
+    {
+      "id": "tcar-st-cdcha",
+      "name": "Charcot",
+      "commune": "Le Grand-Quevilly",
+      "lines": [11, 69, 70, 73]
+    },
+    {
+      "id": "tcar-st-charc",
+      "name": "Collège Charcot",
+      "commune": "Oissel-sur-Seine",
+      "lines": [8, 68, 69, 70]
+    },
+    {
+      "id": "tcar-st-cimej",
+      "name": "Cimetière de Saint-Jacques-sur-Darnétal",
+      "commune": "Saint-Jacques-sur-Darnétal",
+      "lines": [82]
+    },
+    {
+      "id": "tcar-st-clisa",
+      "name": "Clinique Saint-Antoine",
+      "commune": "Bihorel",
+      "lines": [6, 67]
+    },
+    {
+      "id": "tcar-st-cvict",
+      "name": "Collège Saint-Victrice",
+      "commune": "Bihorel",
+      "lines": [20, 66]
+    },
+    {
+      "id": "tcar-st-dioch",
+      "name": "Stade Diochon",
+      "commune": "Sotteville-lès-Rouen",
+      "lines": [4, 6, 31, 72, 73, 111]
+    },
+    {
+      "id": "tcar-st-dmair",
+      "name": "Mairie de Darnétal",
+      "commune": "Darnétal",
+      "lines": [3, 18, 25, 30, 63, 64, 82, 83, 103, 104]
+    },
+    {
+      "id": "tcar-st-duegl",
+      "name": "Église Saint-Denis",
+      "commune": "Duclair",
+      "lines": [45, 48, 49, 94]
+    },
+    { "id": "tcar-st-dupau", "name": "Saint-Paul", "commune": "Duclair", "lines": [47, 93, 94] },
+    { "id": "tcar-st-dusta", "name": "Stade Maurice Chatel", "commune": "Duclair", "lines": [61] },
+    {
+      "id": "tcar-st-dvill",
+      "name": "Mairie de Déville",
+      "commune": "Déville-lès-Rouen",
+      "lines": [2, 13, 92]
+    },
+    {
+      "id": "tcar-st-ecomm",
+      "name": "Mairie de Saint-Martin-du-Vivier",
+      "commune": "Saint-Martin-du-Vivier",
+      "lines": [66]
+    },
+    {
+      "id": "tcar-st-egsau",
+      "name": "Église de Saint-Aubin",
+      "commune": "Saint-Aubin-Celloville",
+      "lines": [79, 80, 106]
+    },
+    {
+      "id": "tcar-st-egser",
+      "name": "Église de Saint-Etienne",
+      "commune": "Saint-Étienne-du-Rouvray",
+      "lines": [32]
+    },
+    {
+      "id": "tcar-st-egsmv",
+      "name": "Église de Saint-Martin",
+      "commune": "Saint-Martin-du-Vivier",
+      "lines": [66, 104]
+    },
+    {
+      "id": "tcar-st-esnar",
+      "name": "Mairie du Mesnil-Esnard",
+      "commune": "Le Mesnil-Esnard",
+      "lines": [10, 81]
+    },
+    {
+      "id": "tcar-st-exupe",
+      "name": "Saint-Exupéry",
+      "commune": "Mont-Saint-Aignan",
+      "lines": [13]
+    },
+    {
+      "id": "tcar-st-gares",
+      "name": "Gare de Saint-Etienne",
+      "commune": "Saint-Étienne-du-Rouvray",
+      "lines": [11, 32, 96]
+    },
+    {
+      "id": "tcar-st-garev",
+      "name": "Gare-Rue Verte",
+      "commune": "Rouen",
+      "lines": [0, 4, 7, 12, 16, 21, 111]
+    },
+    {
+      "id": "tcar-st-garma",
+      "name": "Gare de Maromme",
+      "commune": "Notre-Dame-de-Bondeville",
+      "lines": [13, 15, 33]
+    },
+    { "id": "tcar-st-gorgo", "name": "Saint-Gorgon", "commune": "Canteleu", "lines": [27] },
+    { "id": "tcar-st-halte", "name": "Gare Routière", "commune": "Rouen", "lines": [92, 93, 94] },
+    { "id": "tcar-st-hamea", "name": "Hameau Saint-Maurice", "commune": "Malaunay", "lines": [89] },
+    {
+      "id": "tcar-st-hauto",
+      "name": "Mairie d'Hautot",
+      "commune": "Hautot-sur-Seine",
+      "lines": [34, 35, 86, 87]
+    },
+    {
+      "id": "tcar-st-hdvbe",
+      "name": "Hôtel de Ville - Belvédère",
+      "commune": "Mont-Saint-Aignan",
+      "lines": [7, 12, 13, 15, 33, 111]
+    },
+    {
+      "id": "tcar-st-hegli",
+      "name": "Église Saint-Martin",
+      "commune": "Le Houlme",
+      "lines": [9, 88]
+    },
+    {
+      "id": "tcar-st-hesja",
+      "name": "Chaussée Saint-Jean",
+      "commune": "Hénouville",
+      "lines": [45, 93, 94]
+    },
+    { "id": "tcar-st-hgare", "name": "Gare du Houlme", "commune": "Le Houlme", "lines": [88, 92] },
+    { "id": "tcar-st-hilai", "name": "Saint-Hilaire", "commune": "Rouen", "lines": [2, 3, 4] },
+    {
+      "id": "tcar-st-hmair",
+      "name": "Mairie du Houlme",
+      "commune": "Le Houlme",
+      "lines": [9, 88, 92]
+    },
+    {
+      "id": "tcar-st-homai",
+      "name": "Mairie d'Houppeville",
+      "commune": "Houppeville",
+      "lines": [33, 88, 91]
+    },
+    {
+      "id": "tcar-st-hvfra",
+      "name": "Hôtel de Ville de Franqueville",
+      "commune": "Franqueville-Saint-Pierre",
+      "lines": [10]
+    },
+    {
+      "id": "tcar-st-hvr00",
+      "name": "Hôtel de Ville",
+      "commune": "Rouen",
+      "lines": [6, 7, 12, 16, 19, 20, 21, 67, 111]
+    },
+    { "id": "tcar-st-julie", "name": "Saint-Julien", "commune": "Le Petit-Quevilly", "lines": [0] },
+    { "id": "tcar-st-jurue", "name": "Rue Saint-Jean", "commune": "Jumièges", "lines": [47, 57] },
+    {
+      "id": "tcar-st-lagar",
+      "name": "Gare de Sotteville",
+      "commune": "Sotteville-lès-Rouen",
+      "lines": [31, 96]
+    },
+    {
+      "id": "tcar-st-lucie",
+      "name": "Sainte-Lucie",
+      "commune": "Le Grand-Quevilly",
+      "lines": [32]
+    },
+    { "id": "tcar-st-malau", "name": "Mairie de Malaunay", "commune": "Malaunay", "lines": [92] },
+    {
+      "id": "tcar-st-mapar",
+      "name": "Parc de l'Hôtel de Ville",
+      "commune": "Maromme",
+      "lines": [27, 91]
+    },
+    {
+      "id": "tcar-st-mauti",
+      "name": "Mairie des Authieux",
+      "commune": "Les Authieux-sur-le-Port-Saint-Ouen",
+      "lines": [80, 106]
+    },
+    {
+      "id": "tcar-st-md210",
+      "name": "210 Route de Saint-Wandrille",
+      "commune": "Sainte-Marguerite-sur-Duclair",
+      "lines": [55]
+    },
+    {
+      "id": "tcar-st-mdmai",
+      "name": "Mairie de Sainte-Marguerite",
+      "commune": "Sainte-Marguerite-sur-Duclair",
+      "lines": [44]
+    },
+    {
+      "id": "tcar-st-mepin",
+      "name": "Mairie de Saint-Aubin-Épinay",
+      "commune": "Saint-Aubin-Épinay",
+      "lines": [20, 30, 63, 83]
+    },
+    {
+      "id": "tcar-st-mfont",
+      "name": "Mairie de Fontaine",
+      "commune": "Fontaine-sous-Préaux",
+      "lines": [66, 104]
+    },
+    { "id": "tcar-st-mgouy", "name": "Mairie de Gouy", "commune": "Gouy", "lines": [80, 106] },
+    {
+      "id": "tcar-st-mmair",
+      "name": "Hôtel de Ville de Maromme",
+      "commune": "Maromme",
+      "lines": [15, 27, 90, 91]
+    },
+    {
+      "id": "tcar-st-mneuv",
+      "name": "Mairie de La Neuville",
+      "commune": "La Neuville-Chant-d'Oisel",
+      "lines": [78, 105]
+    },
+    {
+      "id": "tcar-st-montm",
+      "name": "Mairie de Montmain",
+      "commune": "Montmain",
+      "lines": [30, 77]
+    },
+    {
+      "id": "tcar-st-mtmal",
+      "name": "Mont aux Malades",
+      "commune": "Mont-Saint-Aignan",
+      "lines": [1, 5, 7, 13, 15, 33]
+    },
+    {
+      "id": "tcar-st-oihdv",
+      "name": "Hôtel de Ville d'Oissel",
+      "commune": "Oissel-sur-Seine",
+      "lines": [8, 68, 110]
+    },
+    {
+      "id": "tcar-st-paegl",
+      "name": "Église de Saint-Paër",
+      "commune": "Saint-Paër",
+      "lines": [43]
+    },
+    {
+      "id": "tcar-st-paul1",
+      "name": "Place Saint-Paul",
+      "commune": "Rouen",
+      "lines": [10, 17, 19]
+    },
+    { "id": "tcar-st-pclem", "name": "Place Saint-Clément", "commune": "Rouen", "lines": [24] },
+    {
+      "id": "tcar-st-pglis",
+      "name": "Église Saint-Pierre",
+      "commune": "Le Petit-Quevilly",
+      "lines": [26, 31]
+    },
+    {
+      "id": "tcar-st-pmair",
+      "name": "Mairie de Petit-Couronne",
+      "commune": "Petit-Couronne",
+      "lines": [11, 24]
+    },
+    { "id": "tcar-st-pmarc", "name": "Saint-Marc", "commune": "Rouen", "lines": [1, 2, 3] },
+    {
+      "id": "tcar-st-ports",
+      "name": "Port Saint-Ouen",
+      "commune": "Les Authieux-sur-le-Port-Saint-Ouen",
+      "lines": [80]
+    },
+    {
+      "id": "tcar-st-pqmai",
+      "name": "Mairie de Petit-Quevilly",
+      "commune": "Le Petit-Quevilly",
+      "lines": [26, 31]
+    },
+    {
+      "id": "tcar-st-prime",
+      "name": "Stade des Primevères",
+      "commune": "Rouen",
+      "lines": [34, 35, 86, 87]
+    },
+    {
+      "id": "tcar-st-ptpie",
+      "name": "Petit Saint-Pierre",
+      "commune": "Déville-lès-Rouen",
+      "lines": [2]
+    },
+    {
+      "id": "tcar-st-qusta",
+      "name": "Stade de Quévreville",
+      "commune": "Quévreville-la-Poterie",
+      "lines": [105]
+    },
+    { "id": "tcar-st-romai", "name": "Église Saint-Romain", "commune": "Rouen", "lines": [16, 21] },
+    {
+      "id": "tcar-st-sauva",
+      "name": "Stade M. Sauvage",
+      "commune": "Notre-Dame-de-Bondeville",
+      "lines": [9]
+    },
+    {
+      "id": "tcar-st-sever",
+      "name": "Place Saint-Sever",
+      "commune": "Rouen",
+      "lines": [6, 14, 24, 111]
+    },
+    {
+      "id": "tcar-st-simeo",
+      "name": "Chapelle Saint-Siméon",
+      "commune": "Déville-lès-Rouen",
+      "lines": [27, 34, 54, 92]
+    },
+    {
+      "id": "tcar-st-sjmai",
+      "name": "Mairie de Saint-Jacques",
+      "commune": "Saint-Jacques-sur-Darnétal",
+      "lines": [25, 82]
+    },
+    {
+      "id": "tcar-st-slmai",
+      "name": "Mairie de Saint-Léger",
+      "commune": "Saint-Léger-du-Bourg-Denis",
+      "lines": [20, 30, 63, 83]
+    },
+    {
+      "id": "tcar-st-smabb",
+      "name": "Abbaye de St-Martin-de-Boscherville",
+      "commune": "Saint-Martin-de-Boscherville",
+      "lines": [54]
+    },
+    {
+      "id": "tcar-st-smair",
+      "name": "Mairie de Saint-Etienne",
+      "commune": "Saint-Étienne-du-Rouvray",
+      "lines": [11, 32]
+    },
+    {
+      "id": "tcar-st-smcen",
+      "name": "Centre de Saint-Martin-de-Boscherville",
+      "commune": "Saint-Martin-de-Boscherville",
+      "lines": [93, 94]
+    },
+    {
+      "id": "tcar-st-sotte",
+      "name": "Hôtel de Ville de Sotteville",
+      "commune": "Sotteville-lès-Rouen",
+      "lines": [0, 8, 12, 26, 31, 96]
+    },
+    {
+      "id": "tcar-st-spaul",
+      "name": "Chapelle Saint-Paul",
+      "commune": "Déville-lès-Rouen",
+      "lines": [13, 19, 33]
+    },
+    { "id": "tcar-st-spier", "name": "Saint-Pierre", "commune": "Rouen", "lines": [7, 65, 66] },
+    {
+      "id": "tcar-st-stasj",
+      "name": "Stade de Saint-Jacques",
+      "commune": "Saint-Jacques-sur-Darnétal",
+      "lines": [25, 82]
+    },
+    { "id": "tcar-st-stcla", "name": "Sainte-Claire", "commune": "Rouen", "lines": [2] },
+    {
+      "id": "tcar-st-sthub",
+      "name": "Saint-Hubert",
+      "commune": "La Neuville-Chant-d'Oisel",
+      "lines": [78, 105]
+    },
+    {
+      "id": "tcar-st-stnic",
+      "name": "Saint-Nicolas",
+      "commune": "Rouen",
+      "lines": [6, 12, 16, 111]
+    },
+    { "id": "tcar-st-stsev", "name": "Saint-Sever", "commune": "Rouen", "lines": [0] },
+    {
+      "id": "tcar-st-stviv",
+      "name": "Place Saint-Vivien",
+      "commune": "Rouen",
+      "lines": [7, 19, 20, 21, 67]
+    },
+    {
+      "id": "tcar-st-styon",
+      "name": "Saint-Yon",
+      "commune": "Saint-Étienne-du-Rouvray",
+      "lines": [8, 68]
+    },
+    {
+      "id": "tcar-st-tamar",
+      "name": "Tamarelle",
+      "commune": "Rouen",
+      "lines": [2, 7, 13, 15, 20, 65, 66]
+    },
+    {
+      "id": "tcar-st-tarts",
+      "name": "Théâtre des Arts",
+      "commune": "Rouen",
+      "lines": [0, 1, 2, 3, 10, 14, 24, 26]
+    },
+    {
+      "id": "tcar-st-tjaure",
+      "name": "Hôtel de Ville - Jaurès",
+      "commune": "Canteleu",
+      "lines": [3, 27, 86, 87]
+    },
+    {
+      "id": "tcar-st-trcha",
+      "name": "Collège Charcot",
+      "commune": "Le Trait",
+      "lines": [50, 51, 52, 53]
+    },
+    {
+      "id": "tcar-st-trmai",
+      "name": "Mairie du Trait",
+      "commune": "Le Trait",
+      "lines": [51, 62, 93, 94]
+    },
+    {
+      "id": "tcar-st-valsj",
+      "name": "Val Saint-Jacques",
+      "commune": "Darnétal",
+      "lines": [25, 82, 83, 84, 85]
+    },
+    {
+      "id": "tcar-st-venis",
+      "name": "Sainte-Venise - CHU",
+      "commune": "Bois-Guillaume",
+      "lines": [13, 67]
+    },
+    {
+      "id": "tcar-st-vhmai",
+      "name": "Mairie du Val-de-la-Haye",
+      "commune": "Val-de-la-Haye",
+      "lines": [34, 35, 86, 87]
+    },
+    {
+      "id": "tcar-st-yvmai",
+      "name": "Mairie - École d'Yville",
+      "commune": "Yville-sur-Seine",
+      "lines": [59, 108]
+    }
+  ]
+}

@@ -133,4 +133,17 @@ describe("createNavigator", () => {
 
     expect(navigator.getRoute()).toBe(before);
   });
+
+  it("distingue l'arrivée, une navigation et un retour dans l'historique", () => {
+    const browser = memoryEnv("/");
+    const navigator = createNavigator(browser.env);
+    expect(navigator.getArrival()).toBe("load");
+
+    navigator.navigate({ name: "search" });
+    expect(navigator.getArrival()).toBe("push");
+
+    navigator.navigate({ name: "line", lineId: "tcar-91" });
+    browser.back();
+    expect(navigator.getArrival()).toBe("history");
+  });
 });

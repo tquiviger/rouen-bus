@@ -27,6 +27,33 @@
   font-weight: var(--font-weight-bold);
 }
 
+.error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.error p {
+  margin: 0;
+}
+
+.retry {
+  min-height: 2.75rem;
+  padding-inline: var(--space-4);
+  border: var(--rule-width-strong) solid var(--color-rule-strong);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.retry:hover {
+  background: var(--color-hover);
+}
+
 @media (min-width: 48rem) {
   .title {
     font-size: var(--text-2xl);
