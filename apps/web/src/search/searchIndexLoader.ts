@@ -4,7 +4,7 @@ import { createNetworkSearch, type SearchResult } from "./networkSearch.ts";
 export type SearchIndexState =
   | { status: "idle" }
   | { status: "loading" }
-  | { status: "ready"; search: (query: string) => SearchResult[] }
+  | { status: "ready"; index: SearchIndex; search: (query: string) => SearchResult[] }
   | { status: "error" };
 
 export type SearchIndexLoader = {
@@ -33,7 +33,7 @@ export function createSearchIndexLoader(fetchIndex: () => Promise<SearchIndex>):
       if (state.status === "loading" || state.status === "ready") return;
       setState({ status: "loading" });
       fetchIndex().then(
-        (index) => setState({ status: "ready", search: createNetworkSearch(index) }),
+        (index) => setState({ status: "ready", index, search: createNetworkSearch(index) }),
         () => setState({ status: "error" }),
       );
     },
@@ -45,3 +45,6 @@ export async function fetchSearchIndex(): Promise<SearchIndex> {
   if (!response.ok) throw new Error(`Index de recherche : HTTP ${response.status}`);
   return (await response.json()) as SearchIndex;
 }
+
+/** Instance partagée par les écrans : l'index n'est téléchargé et préparé qu'une fois. */
+export const searchIndexLoader = createSearchIndexLoader(fetchSearchIndex);

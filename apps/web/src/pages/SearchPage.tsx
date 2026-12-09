@@ -10,12 +10,10 @@ import { SearchField } from "../components/SearchField.tsx";
 import { useArrival } from "../router/Router.tsx";
 import { nextFocusIndex, resultCountMessage } from "../search/resultsNavigation.ts";
 import { RESULT_LINK_ATTRIBUTE, SearchResults } from "../search/SearchResults.tsx";
-import { createSearchIndexLoader, fetchSearchIndex } from "../search/searchIndexLoader.ts";
+import { searchIndexLoader as indexLoader } from "../search/searchIndexLoader.ts";
 import { useDebouncedValue } from "../search/useDebouncedValue.ts";
 import styles from "./Page.module.css";
 import { Page } from "./Page.tsx";
-
-const indexLoader = createSearchIndexLoader(fetchSearchIndex);
 
 /** Délai avant d'annoncer le nombre de résultats : une annonce par saisie, pas par frappe. */
 const ANNOUNCE_DELAY_MS = 400;

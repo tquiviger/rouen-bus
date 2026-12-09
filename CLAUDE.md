@@ -59,3 +59,8 @@ En production, Vercel lance `pnpm build:prod` (téléchargement du GTFS, `data:b
 
 - Algorithme maison dans `apps/web/src/search/networkSearch.ts`, règles et classement décrits dans l'issue #19. Le régler par les tests de `networkSearch.test.ts`, pas à l'œil.
 - Ces tests lisent `searchIndex.fixture.json`, un extrait de l'index réel commité (le vrai index est ignoré par Git et absent de la CI). À régénérer si le format de `SearchIndex` change.
+
+## Page ligne
+
+- Présentation du parcours dans `apps/web/src/line/lineStops.ts` (mentions de branche, tracé), règles dans l'issue #21.
+- Ses tests lisent `metro.fixture.json` et `f8.fixture.json`, extraits réels des fichiers de ligne (un trajet sur dix par variante). À régénérer si le format de `LineDetails` change.
