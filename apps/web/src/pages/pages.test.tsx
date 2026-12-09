@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import metro from "../line/metro.fixture.json" with { type: "json" };
+import serviceDates from "../line/serviceDates.fixture.json" with { type: "json" };
 import { createNavigator } from "../router/navigator.ts";
 import { RouterProvider } from "../router/Router.tsx";
 import searchIndex from "../search/searchIndex.fixture.json" with { type: "json" };
@@ -50,6 +51,76 @@ describe("page ligne", () => {
     expect(hrefs[0]).toBe("/arret/tcar-st-bouli");
     expect(hrefs).toContain("/ligne/tcar-91");
     expect(hrefs.filter((href) => href?.startsWith("/arret/"))).toHaveLength(31);
+  });
+
+  it("propose les onglets Arrêts et Horaires, Arrêts d'abord", () => {
+    const html = withRouter(
+      <LineView details={metro as unknown as LineDetails} linesById={linesById} />,
+    );
+    const tabs = [...html.matchAll(/role="tab"[^>]*aria-selected="(\w+)"[^>]*>([^<]+)</g)];
+    expect(tabs.map(([, selected, label]) => [label, selected])).toEqual([
+      ["Arrêts", "true"],
+      ["Horaires", "false"],
+    ]);
+  });
+});
+
+describe("onglet Horaires", () => {
+  /** Samedi 12 décembre 2026, 09:30 à Paris. */
+  const render = (now = "2026-12-12T09:30:00+01:00") =>
+    withRouter(
+      <LineView
+        details={metro as unknown as LineDetails}
+        linesById={linesById}
+        initialTab="timetable"
+        serviceDates={serviceDates}
+        clock={() => new Date(now)}
+      />,
+    );
+  const rowOf = (html: string, stop: string) =>
+    html.match(new RegExp(`<th scope="row"[^>]*><a[^>]*>${stop}</a></th>(.*?)</tr>`))?.[1] ?? "";
+
+  it("affiche la grille du jour, une ligne par arrêt et une colonne par trajet", () => {
+    const html = render();
+    expect(html).toContain('value="2026-12-12"');
+    expect(html).toContain('min="2026-12-08"');
+    expect(html).toContain('max="2027-06-20"');
+    expect(html).toMatch(
+      /<caption[^>]*>Horaires vers Technopôle ou Georges Braque, samedi 12 décembre 2026\. Pour les prochains passages d&#x27;un arrêt, ouvrez sa page\.</,
+    );
+    expect(html.match(/<th scope="row"/g)).toHaveLength(31);
+    expect(html.match(/<th scope="col"/g)).toHaveLength(1 + 29);
+  });
+
+  it("fait de chaque arrêt un lien vers sa page", () => {
+    const html = render();
+    const rowLinks = [...html.matchAll(/<th scope="row"[^>]*><a[^>]*href="([^"]+)"/g)];
+    expect(rowLinks).toHaveLength(31);
+    expect(rowLinks[0]?.[1]).toBe("/arret/tcar-st-bouli");
+  });
+
+  it("met en évidence le prochain passage de chaque arrêt", () => {
+    const boulingrin = rowOf(render(), "Boulingrin");
+    expect(boulingrin).toMatch(
+      /data-next="true"[^>]*>10:05<span class="visually-hidden"> prochain passage/,
+    );
+    expect(boulingrin.match(/data-next/g)).toHaveLength(1);
+  });
+
+  it("annonce les arrêts non desservis par un trajet", () => {
+    expect(rowOf(render(), "Technopôle")).toContain("non desservi");
+  });
+
+  it("légende les terminus quand le sens en a plusieurs", () => {
+    expect(render()).toMatch(
+      /aria-label="Terminus".*A<\/span> Technopôle.*B<\/span> Georges Braque/,
+    );
+  });
+
+  it("dit qu'aucun trajet ne circule un jour sans service", () => {
+    expect(render("2027-08-20T12:00:00+02:00")).toContain(
+      "Aucun trajet dans ce sens le vendredi 20 août 2027.",
+    );
   });
 });
 

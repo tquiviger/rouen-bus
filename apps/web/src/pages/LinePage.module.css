@@ -4,13 +4,3 @@
   align-items: center;
   gap: var(--space-2) var(--space-3);
 }
-
-.sectionTitle {
-  margin: 0 0 var(--space-2);
-  padding-bottom: var(--space-2);
-  border-bottom: var(--rule-width-strong) solid var(--color-rule-strong);
-  font-size: var(--text-label);
-  font-weight: var(--font-weight-black);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-}
