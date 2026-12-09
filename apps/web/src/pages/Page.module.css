@@ -4,6 +4,13 @@
   gap: var(--space-5);
 }
 
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
 .title {
   margin: 0;
   font-size: var(--text-xl);
@@ -58,4 +65,11 @@
   .title {
     font-size: var(--text-2xl);
   }
+}
+
+.hint,
+.storageNotice {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
 }

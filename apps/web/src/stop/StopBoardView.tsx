@@ -1,4 +1,5 @@
-import { useId } from "react";
+import type { Line } from "@rouen-bus/core";
+import { type ReactNode, useId } from "react";
 import { Cancelled, Delay, DepartureRow, RealtimeIcon } from "../components/DepartureRow.tsx";
 import { LineBadge } from "../components/LineBadge.tsx";
 import { List, ListItem } from "../components/List.tsx";
@@ -23,6 +24,8 @@ export type StopBoardViewProps = {
   /** État du temps réel, annoncé au-dessus des deux vues. */
   realtime: RealtimeDisplayStatus;
   onViewChange: (view: StopView) => void;
+  /** Contrôle ajouté à chaque sens de la vue « Par ligne » (étoile des favoris). */
+  rowAction?: (line: Line, row: DirectionRow) => ReactNode;
 };
 
 const THEORETICAL_ONLY = "Horaires théoriques.";
@@ -34,7 +37,14 @@ const SINGLE_DIRECTION_NOTES: Record<SingleDirection, string> = {
 };
 
 /** Prochains passages d'une zone d'arrêt : vue « Par ligne » et vue « Par heure ». */
-export function StopBoardView({ board, now, view, realtime, onViewChange }: StopBoardViewProps) {
+export function StopBoardView({
+  board,
+  now,
+  view,
+  realtime,
+  onViewChange,
+  rowAction,
+}: StopBoardViewProps) {
   if (board.status === "empty") {
     return (
       <p className={styles.notice}>
@@ -60,7 +70,7 @@ export function StopBoardView({ board, now, view, realtime, onViewChange }: Stop
             panel: (
               <div className={styles.lines}>
                 {board.lines.map((block) => (
-                  <LineSection key={block.line.id} block={block} now={now} />
+                  <LineSection key={block.line.id} block={block} now={now} rowAction={rowAction} />
                 ))}
               </div>
             ),
@@ -93,7 +103,15 @@ export function StopBoardView({ board, now, view, realtime, onViewChange }: Stop
   );
 }
 
-function LineSection({ block, now }: { block: LineBlock; now: Date }) {
+function LineSection({
+  block,
+  now,
+  rowAction,
+}: {
+  block: LineBlock;
+  now: Date;
+  rowAction: StopBoardViewProps["rowAction"];
+}) {
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className={styles.line}>
@@ -112,6 +130,7 @@ function LineSection({ block, now }: { block: LineBlock; now: Date }) {
         {block.rows.map((row) => (
           <li key={String(row.direction)} className={styles.row}>
             <DirectionRowView row={row} now={now} />
+            {rowAction?.(block.line, row)}
           </li>
         ))}
       </ul>
@@ -120,7 +139,6 @@ function LineSection({ block, now }: { block: LineBlock; now: Date }) {
 }
 
 function DirectionRowView({ row, now }: { row: DirectionRow; now: Date }) {
-  const [next] = row.departures;
   return (
     <>
       <p className={styles.direction}>
@@ -128,39 +146,43 @@ function DirectionRowView({ row, now }: { row: DirectionRow; now: Date }) {
         <span className="visually-hidden">Vers </span>
         {row.label}
       </p>
-      {row.serviceEnded && next ? (
-        <p className={styles.ended}>
-          {`Fin de service, reprise ${formatWait(next.scheduledAt, now)}`}
-        </p>
-      ) : (
-        <ol className={styles.times}>
-          {row.departures.map((departure) => (
-            <li
-              key={`${departure.serviceDate}-${departure.tripId}-${departure.stopSequence}`}
-              className={styles.time}
-            >
-              {departure.cancelled ? (
-                <Cancelled at={departure.scheduledAt} now={now} className={styles.cancelled} />
-              ) : departure.realtimeAt === null ? (
-                <span className={styles.wait}>{formatWait(departure.scheduledAt, now)}</span>
-              ) : (
-                <>
-                  <span className={styles.realtimeWait}>
-                    <RealtimeIcon />
-                    {formatWait(departureTime(departure), now)}
-                    <span className="visually-hidden"> Temps réel</span>
-                  </span>
-                  <Delay scheduledAt={departure.scheduledAt} realtimeAt={departure.realtimeAt} />
-                </>
-              )}
-              {departure.terminus !== row.label && (
-                <span className={styles.branch}>{departure.terminus}</span>
-              )}
-            </li>
-          ))}
-        </ol>
-      )}
+      <DirectionTimes row={row} now={now} />
     </>
+  );
+}
+
+/** Prochains passages d'un sens, ou sa fin de service avec l'heure de reprise. */
+export function DirectionTimes({ row, now }: { row: DirectionRow; now: Date }) {
+  const [next] = row.departures;
+  return row.serviceEnded && next ? (
+    <p className={styles.ended}>{`Fin de service, reprise ${formatWait(next.scheduledAt, now)}`}</p>
+  ) : (
+    <ol className={styles.times}>
+      {row.departures.map((departure) => (
+        <li
+          key={`${departure.serviceDate}-${departure.tripId}-${departure.stopSequence}`}
+          className={styles.time}
+        >
+          {departure.cancelled ? (
+            <Cancelled at={departure.scheduledAt} now={now} className={styles.cancelled} />
+          ) : departure.realtimeAt === null ? (
+            <span className={styles.wait}>{formatWait(departure.scheduledAt, now)}</span>
+          ) : (
+            <>
+              <span className={styles.realtimeWait}>
+                <RealtimeIcon />
+                {formatWait(departureTime(departure), now)}
+                <span className="visually-hidden"> Temps réel</span>
+              </span>
+              <Delay scheduledAt={departure.scheduledAt} realtimeAt={departure.realtimeAt} />
+            </>
+          )}
+          {departure.terminus !== row.label && (
+            <span className={styles.branch}>{departure.terminus}</span>
+          )}
+        </li>
+      ))}
+    </ol>
   );
 }
 

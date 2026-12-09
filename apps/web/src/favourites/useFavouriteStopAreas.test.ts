@@ -1,0 +1,130 @@
+import type { StopDepartures } from "@rouen-bus/core";
+import { describe, expect, it } from "vitest";
+import type { StopData } from "../stop/stopData.ts";
+import { StopNotFoundError } from "../stop/stopData.ts";
+import { createStopAreaFeeds } from "./useFavouriteStopAreas.ts";
+
+const data = (stopAreaId: string): StopData => ({
+  departures: { stopAreaId, services: [], groups: [] } as StopDepartures,
+  serviceDates: {},
+});
+
+/** Chargements résolus à la main, sondages et publications journalisés. */
+function harness() {
+  const loads: { id: string; resolve: () => void; reject: (error: Error) => void }[] = [];
+  const log: string[] = [];
+  const feeds = createStopAreaFeeds({
+    load: (id) =>
+      new Promise<StopData>((resolve, reject) => {
+        log.push(`load ${id}`);
+        loads.push({ id, resolve: () => resolve(data(id)), reject });
+      }),
+    poll: (id) => {
+      log.push(`poll ${id}`);
+      return {
+        refresh: () => log.push(`refresh ${id}`),
+        stop: () => log.push(`stop ${id}`),
+      };
+    },
+    onLoaded: (id, loaded) => log.push(`loaded ${id} ${loaded.status}`),
+    onRemoved: (id) => log.push(`removed ${id}`),
+  });
+  const settle = () => new Promise((resolve) => setTimeout(resolve));
+  return { feeds, loads, log, settle };
+}
+
+const known = (...ids: string[]) => new Set(ids);
+
+describe("départs et temps réel des zones d'arrêt de l'accueil", () => {
+  it("charge chaque zone et ne sonde que celles de l'index", () => {
+    const { feeds, log } = harness();
+
+    feeds.sync(["tcar-st-tarts", "tcar-st-disparu"], null);
+    expect(log).toEqual(["load tcar-st-tarts", "load tcar-st-disparu"]);
+
+    feeds.sync(["tcar-st-tarts", "tcar-st-disparu"], known("tcar-st-tarts"));
+    expect(log.slice(2)).toEqual(["poll tcar-st-tarts", "refresh tcar-st-tarts"]);
+  });
+
+  it("arrête de sonder une zone dont les départs n'existent plus", async () => {
+    const { feeds, loads, log, settle } = harness();
+    feeds.sync(["tcar-st-tarts"], known("tcar-st-tarts"));
+
+    loads[0]?.reject(new StopNotFoundError("departures/tcar-st-tarts.json"));
+    await settle();
+
+    expect(log).toContain("loaded tcar-st-tarts notFound");
+    expect(log.at(-1)).toBe("stop tcar-st-tarts");
+    log.length = 0;
+    feeds.tick();
+    expect(log).toEqual([]);
+  });
+
+  it("ne démarre et n'arrête que les zones ajoutées ou retirées", () => {
+    const { feeds, log } = harness();
+    const index = known("tcar-st-tarts", "tcar-st-bouli", "tcar-st-gare");
+    feeds.sync(["tcar-st-tarts", "tcar-st-bouli"], index);
+    log.length = 0;
+
+    feeds.sync(["tcar-st-bouli", "tcar-st-gare"], index);
+
+    expect(log).toEqual([
+      "stop tcar-st-tarts",
+      "removed tcar-st-tarts",
+      "load tcar-st-gare",
+      "poll tcar-st-gare",
+      "refresh tcar-st-gare",
+    ]);
+  });
+
+  it("ignore le chargement d'une zone retirée entre-temps", async () => {
+    const { feeds, loads, log, settle } = harness();
+    feeds.sync(["tcar-st-tarts"], known("tcar-st-tarts"));
+    feeds.sync([], known("tcar-st-tarts"));
+
+    loads[0]?.resolve();
+    await settle();
+
+    expect(log).not.toContain("loaded tcar-st-tarts ready");
+  });
+
+  it("relance à chaque battement le chargement des zones en erreur, et sonde les autres", async () => {
+    const { feeds, loads, log, settle } = harness();
+    feeds.sync(["tcar-st-tarts", "tcar-st-bouli"], known("tcar-st-tarts", "tcar-st-bouli"));
+    loads[0]?.reject(new Error("HTTP 500"));
+    loads[1]?.resolve();
+    await settle();
+    log.length = 0;
+
+    feeds.tick();
+
+    expect(log).toEqual(["load tcar-st-tarts", "refresh tcar-st-tarts", "refresh tcar-st-bouli"]);
+    loads[2]?.resolve();
+    await settle();
+    expect(log.at(-1)).toBe("loaded tcar-st-tarts ready");
+  });
+
+  it("accepte un identifiant de zone contenant une espace", () => {
+    const { feeds, log } = harness();
+
+    feeds.sync(["tcar-st une zone"], known("tcar-st une zone"));
+
+    expect(log).toEqual([
+      "load tcar-st une zone",
+      "poll tcar-st une zone",
+      "refresh tcar-st une zone",
+    ]);
+  });
+
+  it("arrête tous les sondages et ignore les chargements en cours une fois arrêté", async () => {
+    const { feeds, loads, log, settle } = harness();
+    feeds.sync(["tcar-st-tarts"], known("tcar-st-tarts"));
+
+    feeds.stop();
+    loads[0]?.resolve();
+    await settle();
+
+    expect(log).toContain("stop tcar-st-tarts");
+    expect(log).not.toContain("loaded tcar-st-tarts ready");
+  });
+});

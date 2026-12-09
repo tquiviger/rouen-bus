@@ -1,0 +1,27 @@
+.toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.toggle:hover {
+  background: var(--color-hover);
+}
+
+.toggle[aria-pressed="true"] {
+  color: var(--color-text);
+}
+
+.star {
+  width: 1.5rem;
+  height: 1.5rem;
+}
