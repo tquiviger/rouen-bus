@@ -20,7 +20,7 @@ const STOP_DEPARTURES_MAX_COMPRESSED_BYTES = 75_000;
 const SERVICE_DATES_MAX_COMPRESSED_BYTES = 10_000;
 
 /** Horaires dont les deux heures sont vides, comptés au passage dans counter. */
-async function* countingUntimed(
+export async function* countingUntimed(
   stopTimes: AsyncIterable<StopTime>,
   counter: { untimed: number },
 ): AsyncGenerator<StopTime> {

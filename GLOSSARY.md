@@ -29,11 +29,11 @@ Lignes dont au moins un trajet passe par un quai de la zone d'arrêt, sur toute 
 ## Parcours
 
 **Sens** :
-L'une des deux directions de circulation d'une ligne. Un sens peut desservir plusieurs terminus.
+L'une des deux directions de circulation d'une ligne (`direction_id`), jamais déduite de la girouette. Un sens peut desservir plusieurs terminus. Son libellé reprend le nom de ses terminus d'arrivée principaux : « Technopôle ou Georges Braque ».
 _À éviter_ : direction (pour désigner le sens)
 
 **Terminus** :
-Dernière zone d'arrêt d'un trajet.
+Dernière zone d'arrêt d'un trajet, ou première pour le terminus de départ. Les terminus principaux d'un sens reçoivent au moins 10 % de ses trajets.
 _À éviter_ : destination
 
 **Girouette** :
@@ -41,7 +41,10 @@ Texte qui annonce le terminus à l'avant du véhicule (`trip_headsign`), avec la
 _À éviter_ : destination
 
 **Branche** :
-Partie d'un sens qui mène à un terminus donné, quand ce sens en a plusieurs.
+Partie d'un sens qui mène à un terminus donné, ou en part, quand ce sens en a plusieurs.
+
+**Variante** :
+Suite de zones d'arrêt desservies par des trajets d'un même sens. Un trajet partiel ou une branche forme une variante. Les variantes d'un sens se fusionnent en une seule liste d'arrêts ordonnée.
 
 **Trajet** :
 Parcours d'un véhicule d'un terminus à l'autre, à une heure donnée.

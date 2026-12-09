@@ -1,8 +1,13 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { SearchIndex, ServiceDates, StopDepartures } from "@rouen-bus/core";
-import { SEARCH_INDEX_FILE, SERVICE_DATES_FILE, stopDeparturesFile } from "@rouen-bus/core";
+import type { LineDetails, SearchIndex, ServiceDates, StopDepartures } from "@rouen-bus/core";
+import {
+  lineDetailsFile,
+  SEARCH_INDEX_FILE,
+  SERVICE_DATES_FILE,
+  stopDeparturesFile,
+} from "@rouen-bus/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildData } from "./build-data.ts";
 
@@ -129,6 +134,35 @@ describe("buildData", () => {
     expect(written.every((file) => file.brotliBytes !== null)).toBe(true);
   });
 
+  it("écrit le fichier de chaque ligne, avec ses sens et sa grille horaire", async () => {
+    const outDir = join(dir, "data");
+
+    const written = await buildData({
+      gtfsDir: join(dir, "gtfs"),
+      communesFile: join(dir, "communes.geojson"),
+      outDir,
+    });
+
+    expect(written.map((file) => file.path)).toEqual(
+      expect.arrayContaining([lineDetailsFile("tcar-90"), lineDetailsFile("tcar-01")]),
+    );
+    const metro = JSON.parse(
+      await readFile(join(outDir, lineDetailsFile("tcar-90")), "utf8"),
+    ) as LineDetails;
+    expect(metro.directions).toEqual([
+      {
+        direction: 0,
+        label: "Boulingrin",
+        from: [{ stopAreaId: "tcar-st-tarts", name: "Théâtre des Arts", commune: "Rouen" }],
+        to: [{ stopAreaId: "tcar-st-bouli", name: "Boulingrin", commune: "Rouen" }],
+        stops: ["tcar-st-tarts", "tcar-st-bouli"],
+        variants: [[0, 1]],
+        trips: [[0, 0, 8 * 60, 5]],
+      },
+    ]);
+    expect(metro.stopAreas["tcar-st-tarts"]?.connections).toEqual(["tcar-01"]);
+  });
+
   it("signale les horaires sans heure, ignorés par les départs", async () => {
     await writeFile(
       join(dir, "gtfs", "stop_times.txt"),
@@ -144,6 +178,9 @@ describe("buildData", () => {
       });
 
       expect(warn).toHaveBeenCalledWith(expect.stringContaining("2 horaire(s) sans heure"));
+      expect(warn).toHaveBeenCalledWith(
+        "2 horaire(s) sans heure dans stop_times.txt : absents des fichiers de lignes",
+      );
     } finally {
       warn.mockRestore();
     }

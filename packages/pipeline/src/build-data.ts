@@ -1,6 +1,7 @@
 import { type Route, SEARCH_INDEX_FILE, type StopArea } from "@rouen-bus/core";
 import { type DataFile, type WrittenFile, writeDataFiles } from "./data-files.ts";
 import { departureFiles } from "./departure-files.ts";
+import { lineFiles } from "./line-files.ts";
 import { loadStopAreas } from "./load-stop-areas.ts";
 import { COMMUNES_FILE, DATA_DIR, GTFS_DIR } from "./paths.ts";
 import { readTable } from "./read-table.ts";
@@ -29,6 +30,7 @@ const GENERATORS: readonly Generator[] = [
     },
   ],
   departureFiles,
+  lineFiles,
 ];
 
 export interface BuildDataOptions {
