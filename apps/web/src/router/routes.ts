@@ -6,6 +6,7 @@
 export type Route =
   | { name: "home" }
   | { name: "search" }
+  | { name: "nearby" }
   | { name: "line"; lineId: string }
   | { name: "stop"; stopAreaId: string }
   | { name: "notFound" };
@@ -21,6 +22,7 @@ export function parseRoute(pathname: string): Route {
   const [first, id, ...rest] = segments;
   if (segments.length === 0) return { name: "home" };
   if (first === "recherche" && segments.length === 1) return { name: "search" };
+  if (first === "a-proximite" && segments.length === 1) return { name: "nearby" };
   if (id === undefined || id === "" || rest.length > 0) return notFound;
 
   const decoded = decodeSegment(id);
@@ -37,6 +39,8 @@ export function routePath(route: LinkableRoute): string {
       return "/";
     case "search":
       return "/recherche";
+    case "nearby":
+      return "/a-proximite";
     case "line":
       return `/ligne/${encodeURIComponent(route.lineId)}`;
     case "stop":

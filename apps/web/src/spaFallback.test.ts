@@ -11,12 +11,17 @@ describe("repli SPA de vercel.json", () => {
     expect(rewrite?.destination).toBe("/index.html");
   });
 
-  it.each(["/", "/recherche", "/ligne/tcar-91", "/arret/tcar-st-tarts", "/inconnu", "/apiculture"])(
-    "renvoie %s au front",
-    (path) => {
-      expect(fallback.test(path)).toBe(true);
-    },
-  );
+  it.each([
+    "/",
+    "/recherche",
+    "/a-proximite",
+    "/ligne/tcar-91",
+    "/arret/tcar-st-tarts",
+    "/inconnu",
+    "/apiculture",
+  ])("renvoie %s au front", (path) => {
+    expect(fallback.test(path)).toBe(true);
+  });
 
   it.each([
     "/api",

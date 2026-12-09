@@ -13,7 +13,16 @@ const lines = fixture.lines as Line[];
 const departures = fixture.stops.theatre as unknown as StopDepartures;
 const index: SearchIndex = {
   lines,
-  stopAreas: [{ id: "tcar-st-tarts", name: "Théâtre des Arts", commune: "Rouen", lines: [0] }],
+  stopAreas: [
+    {
+      id: "tcar-st-tarts",
+      name: "Théâtre des Arts",
+      commune: "Rouen",
+      lines: [0],
+      lat: 49.43902,
+      lon: 1.08881,
+    },
+  ],
 };
 const now = new Date("2026-12-11T07:00:00Z");
 const stopAreas = new Map([

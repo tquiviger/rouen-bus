@@ -26,6 +26,13 @@ export function buildSearchIndex({ routes, stopAreas }: SearchIndexSources): Sea
         name: area.name,
         commune: area.commune?.name ?? null,
         lines: area.routeIds.map(positionOf).sort((a, b) => a - b),
+        lat: roundCoordinate(area.lat),
+        lon: roundCoordinate(area.lon),
       })),
   };
+}
+
+/** 5 décimales : environ 1 m, assez pour une distance à pied, sans alourdir l'index. */
+function roundCoordinate(degrees: number): number {
+  return Math.round(degrees * 1e5) / 1e5;
 }

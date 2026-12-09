@@ -902,633 +902,977 @@
       "id": "tae-st-1180rtedesroches",
       "name": "1180 Rte des Roches",
       "commune": "Oissel-sur-Seine",
-      "lines": [37]
+      "lines": [37],
+      "lat": 49.32632,
+      "lon": 1.04173
     },
     {
       "id": "tae-st-cirquetheatre",
       "name": "Cirque Théatre",
       "commune": "Elbeuf",
-      "lines": [97, 98]
+      "lines": [97, 98],
+      "lat": 49.29052,
+      "lon": 1.01057
     },
     {
       "id": "tae-st-ecolestexupery",
       "name": "École Saint-Exupéry",
       "commune": "Caudebec-lès-Elbeuf",
-      "lines": [95, 101]
+      "lines": [95, 101],
+      "lat": 49.27591,
+      "lon": 1.02594
     },
     {
       "id": "tae-st-eglisestjean",
       "name": "Église Saint-Jean",
       "commune": "Elbeuf",
-      "lines": [14, 36, 38, 39, 69, 95, 98, 100, 101, 102]
+      "lines": [14, 36, 38, 39, 69, 95, 98, 100, 101, 102],
+      "lat": 49.2916,
+      "lon": 1.00375
     },
     {
       "id": "tae-st-garedegrandcouronne",
       "name": "Gare de Gd-Couronne",
       "commune": "Grand-Couronne",
-      "lines": [109]
+      "lines": [109],
+      "lat": 49.35421,
+      "lon": 1.01149
     },
     {
       "id": "tae-st-garedestaubin",
       "name": "Gare de St-Aubin",
       "commune": "Saint-Aubin-lès-Elbeuf",
-      "lines": [36, 38, 69, 95, 98, 100, 101, 102]
+      "lines": [36, 38, 69, 95, 98, 100, 101, 102],
+      "lat": 49.30243,
+      "lon": 1.01004
     },
     {
       "id": "tae-st-lacroixsaintmarc",
       "name": "La Croix St-Marc",
       "commune": "Grand-Couronne",
-      "lines": [109]
+      "lines": [109],
+      "lat": 49.34461,
+      "lon": 0.98383
     },
     {
       "id": "tae-st-mairiedecaudebec",
       "name": "Mairie de Caudebec",
       "commune": "Caudebec-lès-Elbeuf",
-      "lines": [39, 95, 101]
+      "lines": [39, 95, 101],
+      "lat": 49.28277,
+      "lon": 1.01799
     },
     {
       "id": "tae-st-mairiedecleon",
       "name": "Mairie de Cléon",
       "commune": "Cléon",
-      "lines": [41, 95, 98, 100]
+      "lines": [41, 95, 98, 100],
+      "lat": 49.31422,
+      "lon": 1.03303
     },
     {
       "id": "tae-st-mairiedefreneuse",
       "name": "Mairie de Freneuse",
       "commune": "Freneuse",
-      "lines": [36, 40]
+      "lines": [36, 40],
+      "lat": 49.30969,
+      "lon": 1.07072
     },
     {
       "id": "tae-st-mairiedelalonde",
       "name": "Mairie de la Londe",
       "commune": "La Londe",
-      "lines": [97]
+      "lines": [97],
+      "lat": 49.30695,
+      "lon": 0.95237
     },
     {
       "id": "tae-st-mairiedelbeuf",
       "name": "Mairie d'Elbeuf",
       "commune": "Elbeuf",
-      "lines": [14, 39, 98]
+      "lines": [14, 39, 98],
+      "lat": 49.29094,
+      "lon": 1.00709
     },
     {
       "id": "tae-st-mairiedemoulineaux",
       "name": "Mairie de Moulineaux",
       "commune": "Moulineaux",
-      "lines": [109]
+      "lines": [109],
+      "lat": 49.34202,
+      "lon": 0.96584
     },
     {
       "id": "tae-st-mairiedestpierre",
       "name": "Mairie de St-Pierre",
       "commune": "Saint-Pierre-lès-Elbeuf",
-      "lines": [95, 98, 101]
+      "lines": [95, 98, 101],
+      "lat": 49.27661,
+      "lon": 1.04149
     },
     {
       "id": "tae-st-mairiestaubin",
       "name": "Mairie de St-Aubin",
       "commune": "Saint-Aubin-lès-Elbeuf",
-      "lines": [40, 98]
+      "lines": [40, 98],
+      "lat": 49.29887,
+      "lon": 1.01155
     },
     {
       "id": "tae-st-moulinsaintetienne",
       "name": "Moulin Saint-Étienne",
       "commune": "Elbeuf",
-      "lines": [14, 39]
+      "lines": [14, 39],
+      "lat": 49.29289,
+      "lon": 1.00142
     },
-    { "id": "tae-st-parcstcyr", "name": "Parc Saint-Cyr", "commune": "Elbeuf", "lines": [97, 100] },
+    {
+      "id": "tae-st-parcstcyr",
+      "name": "Parc Saint-Cyr",
+      "commune": "Elbeuf",
+      "lines": [97, 100],
+      "lat": 49.27602,
+      "lon": 1.00498
+    },
     {
       "id": "tae-st-saintwandrille",
       "name": "Saint-Wandrille",
       "commune": "Oissel-sur-Seine",
-      "lines": [37]
+      "lines": [37],
+      "lat": 49.34017,
+      "lon": 1.08526
     },
-    { "id": "tae-st-stcyr", "name": "Saint-Cyr", "commune": "Elbeuf", "lines": [97, 100] },
+    {
+      "id": "tae-st-stcyr",
+      "name": "Saint-Cyr",
+      "commune": "Elbeuf",
+      "lines": [97, 100],
+      "lat": 49.2775,
+      "lon": 1.00644
+    },
     {
       "id": "tae-st-stremy",
       "name": "Saint-Rémy",
       "commune": "Saint-Aubin-lès-Elbeuf",
-      "lines": [98]
+      "lines": [98],
+      "lat": 49.29709,
+      "lon": 1.01896
     },
     {
       "id": "tcar-st-adret",
       "name": "Stade Jean Adret",
       "commune": "Sotteville-lès-Rouen",
-      "lines": [8, 26, 68]
+      "lines": [8, 26, 68],
+      "lat": 49.40602,
+      "lon": 1.0979
     },
     {
       "id": "tcar-st-amair",
       "name": "Mairie d'Amfreville-la-Mivoie",
       "commune": "Amfreville-la-Mi-Voie",
-      "lines": [19, 76]
+      "lines": [19, 76],
+      "lat": 49.40658,
+      "lon": 1.12275
     },
     {
       "id": "tcar-st-andre",
       "name": "Stade Géo André",
       "commune": "Le Grand-Quevilly",
-      "lines": [11, 69, 70, 73]
+      "lines": [11, 69, 70, 73],
+      "lat": 49.3997,
+      "lon": 1.05595
     },
     {
       "id": "tcar-st-barbe",
       "name": "Sainte-Barbe",
       "commune": "Canteleu",
-      "lines": [34, 35, 86, 87]
+      "lines": [34, 35, 86, 87],
+      "lat": 49.42608,
+      "lon": 1.02179
     },
     {
       "id": "tcar-st-basau",
       "name": "Stade André Sauvage",
       "commune": "Bardouville",
-      "lines": [49]
+      "lines": [49],
+      "lat": 49.43177,
+      "lon": 0.92549
     },
-    { "id": "tcar-st-belbe", "name": "Mairie de Belbeuf", "commune": "Belbeuf", "lines": [18, 81] },
+    {
+      "id": "tcar-st-belbe",
+      "name": "Mairie de Belbeuf",
+      "commune": "Belbeuf",
+      "lines": [18, 81],
+      "lat": 49.38861,
+      "lon": 1.13868
+    },
     {
       "id": "tcar-st-bguil",
       "name": "Mairie de Bois-Guillaume",
       "commune": "Bois-Guillaume",
-      "lines": [6, 13, 15, 67]
+      "lines": [6, 13, 15, 67],
+      "lat": 49.46995,
+      "lon": 1.11951
     },
     {
       "id": "tcar-st-bmair",
       "name": "Mairie - V. Schoelcher",
       "commune": "Notre-Dame-de-Bondeville",
-      "lines": [2, 9, 88, 92]
+      "lines": [2, 9, 88, 92],
+      "lat": 49.48817,
+      "lon": 1.04889
     },
     {
       "id": "tcar-st-bonse",
       "name": "Mairie de Bonsecours",
       "commune": "Bonsecours",
-      "lines": [10, 81]
+      "lines": [10, 81],
+      "lat": 49.42146,
+      "lon": 1.1269
     },
     {
       "id": "tcar-st-bouli",
       "name": "Boulingrin",
       "commune": "Rouen",
-      "lines": [0, 4, 7, 20, 21, 28, 65, 67, 82]
+      "lines": [0, 4, 7, 20, 21, 28, 65, 67, 82],
+      "lat": 49.44679,
+      "lon": 1.1059
     },
     {
       "id": "tcar-st-braqu",
       "name": "Georges Braque",
       "commune": "Le Grand-Quevilly",
-      "lines": [0, 11, 24, 69, 70, 73]
+      "lines": [0, 11, 24, 69, 70, 73],
+      "lat": 49.40039,
+      "lon": 1.04233
     },
     {
       "id": "tcar-st-bsmau",
       "name": "Saint-Maur",
       "commune": "Mont-Saint-Aignan",
-      "lines": [7, 12, 111]
+      "lines": [7, 12, 111],
+      "lat": 49.45183,
+      "lon": 1.08742
     },
     {
       "id": "tcar-st-calva",
       "name": "Calvaire de Saint-Jacques",
       "commune": "Saint-Jacques-sur-Darnétal",
-      "lines": [25, 82]
+      "lines": [25, 82],
+      "lat": 49.44205,
+      "lon": 1.1931
     },
     {
       "id": "tcar-st-cdcha",
       "name": "Charcot",
       "commune": "Le Grand-Quevilly",
-      "lines": [11, 69, 70, 73]
+      "lines": [11, 69, 70, 73],
+      "lat": 49.39987,
+      "lon": 1.04935
     },
     {
       "id": "tcar-st-charc",
       "name": "Collège Charcot",
       "commune": "Oissel-sur-Seine",
-      "lines": [8, 68, 69, 70]
+      "lines": [8, 68, 69, 70],
+      "lat": 49.35771,
+      "lon": 1.09675
     },
     {
       "id": "tcar-st-cimej",
       "name": "Cimetière de Saint-Jacques-sur-Darnétal",
       "commune": "Saint-Jacques-sur-Darnétal",
-      "lines": [82]
+      "lines": [82],
+      "lat": 49.44023,
+      "lon": 1.20999
     },
     {
       "id": "tcar-st-clisa",
       "name": "Clinique Saint-Antoine",
       "commune": "Bihorel",
-      "lines": [6, 67]
+      "lines": [6, 67],
+      "lat": 49.45756,
+      "lon": 1.10809
     },
     {
       "id": "tcar-st-cvict",
       "name": "Collège Saint-Victrice",
       "commune": "Bihorel",
-      "lines": [20, 66]
+      "lines": [20, 66],
+      "lat": 49.45929,
+      "lon": 1.11286
     },
     {
       "id": "tcar-st-dioch",
       "name": "Stade Diochon",
       "commune": "Sotteville-lès-Rouen",
-      "lines": [4, 6, 31, 72, 73, 111]
+      "lines": [4, 6, 31, 72, 73, 111],
+      "lat": 49.41199,
+      "lon": 1.07281
     },
     {
       "id": "tcar-st-dmair",
       "name": "Mairie de Darnétal",
       "commune": "Darnétal",
-      "lines": [3, 18, 25, 30, 63, 64, 82, 83, 103, 104]
+      "lines": [3, 18, 25, 30, 63, 64, 82, 83, 103, 104],
+      "lat": 49.44052,
+      "lon": 1.14504
     },
     {
       "id": "tcar-st-duegl",
       "name": "Église Saint-Denis",
       "commune": "Duclair",
-      "lines": [45, 48, 49, 94]
+      "lines": [45, 48, 49, 94],
+      "lat": 49.4833,
+      "lon": 0.8736
     },
-    { "id": "tcar-st-dupau", "name": "Saint-Paul", "commune": "Duclair", "lines": [47, 93, 94] },
-    { "id": "tcar-st-dusta", "name": "Stade Maurice Chatel", "commune": "Duclair", "lines": [61] },
+    {
+      "id": "tcar-st-dupau",
+      "name": "Saint-Paul",
+      "commune": "Duclair",
+      "lines": [47, 93, 94],
+      "lat": 49.46962,
+      "lon": 0.85818
+    },
+    {
+      "id": "tcar-st-dusta",
+      "name": "Stade Maurice Chatel",
+      "commune": "Duclair",
+      "lines": [61],
+      "lat": 49.48469,
+      "lon": 0.87197
+    },
     {
       "id": "tcar-st-dvill",
       "name": "Mairie de Déville",
       "commune": "Déville-lès-Rouen",
-      "lines": [2, 13, 92]
+      "lines": [2, 13, 92],
+      "lat": 49.46984,
+      "lon": 1.04974
     },
     {
       "id": "tcar-st-ecomm",
       "name": "Mairie de Saint-Martin-du-Vivier",
       "commune": "Saint-Martin-du-Vivier",
-      "lines": [66]
+      "lines": [66],
+      "lat": 49.46761,
+      "lon": 1.16138
     },
     {
       "id": "tcar-st-egsau",
       "name": "Église de Saint-Aubin",
       "commune": "Saint-Aubin-Celloville",
-      "lines": [79, 80, 106]
+      "lines": [79, 80, 106],
+      "lat": 49.36568,
+      "lon": 1.15877
     },
     {
       "id": "tcar-st-egser",
       "name": "Église de Saint-Etienne",
       "commune": "Saint-Étienne-du-Rouvray",
-      "lines": [32]
+      "lines": [32],
+      "lat": 49.38316,
+      "lon": 1.10646
     },
     {
       "id": "tcar-st-egsmv",
       "name": "Église de Saint-Martin",
       "commune": "Saint-Martin-du-Vivier",
-      "lines": [66, 104]
+      "lines": [66, 104],
+      "lat": 49.47106,
+      "lon": 1.16425
     },
     {
       "id": "tcar-st-esnar",
       "name": "Mairie du Mesnil-Esnard",
       "commune": "Le Mesnil-Esnard",
-      "lines": [10, 81]
+      "lines": [10, 81],
+      "lat": 49.41232,
+      "lon": 1.13889
     },
     {
       "id": "tcar-st-exupe",
       "name": "Saint-Exupéry",
       "commune": "Mont-Saint-Aignan",
-      "lines": [13]
+      "lines": [13],
+      "lat": 49.4774,
+      "lon": 1.10082
     },
     {
       "id": "tcar-st-gares",
       "name": "Gare de Saint-Etienne",
       "commune": "Saint-Étienne-du-Rouvray",
-      "lines": [11, 32, 96]
+      "lines": [11, 32, 96],
+      "lat": 49.37666,
+      "lon": 1.10939
     },
     {
       "id": "tcar-st-garev",
       "name": "Gare-Rue Verte",
       "commune": "Rouen",
-      "lines": [0, 4, 7, 12, 16, 21, 111]
+      "lines": [0, 4, 7, 12, 16, 21, 111],
+      "lat": 49.44782,
+      "lon": 1.09403
     },
     {
       "id": "tcar-st-garma",
       "name": "Gare de Maromme",
       "commune": "Notre-Dame-de-Bondeville",
-      "lines": [13, 15, 33]
+      "lines": [13, 15, 33],
+      "lat": 49.48072,
+      "lon": 1.05116
     },
-    { "id": "tcar-st-gorgo", "name": "Saint-Gorgon", "commune": "Canteleu", "lines": [27] },
-    { "id": "tcar-st-halte", "name": "Gare Routière", "commune": "Rouen", "lines": [92, 93, 94] },
-    { "id": "tcar-st-hamea", "name": "Hameau Saint-Maurice", "commune": "Malaunay", "lines": [89] },
+    {
+      "id": "tcar-st-gorgo",
+      "name": "Saint-Gorgon",
+      "commune": "Canteleu",
+      "lines": [27],
+      "lat": 49.44786,
+      "lon": 1.02388
+    },
+    {
+      "id": "tcar-st-halte",
+      "name": "Gare Routière",
+      "commune": "Rouen",
+      "lines": [92, 93, 94],
+      "lat": 49.44035,
+      "lon": 1.08878
+    },
+    {
+      "id": "tcar-st-hamea",
+      "name": "Hameau Saint-Maurice",
+      "commune": "Malaunay",
+      "lines": [89],
+      "lat": 49.52304,
+      "lon": 1.06054
+    },
     {
       "id": "tcar-st-hauto",
       "name": "Mairie d'Hautot",
       "commune": "Hautot-sur-Seine",
-      "lines": [34, 35, 86, 87]
+      "lines": [34, 35, 86, 87],
+      "lat": 49.3611,
+      "lon": 0.97917
     },
     {
       "id": "tcar-st-hdvbe",
       "name": "Hôtel de Ville - Belvédère",
       "commune": "Mont-Saint-Aignan",
-      "lines": [7, 12, 13, 15, 33, 111]
+      "lines": [7, 12, 13, 15, 33, 111],
+      "lat": 49.46152,
+      "lon": 1.08108
     },
     {
       "id": "tcar-st-hegli",
       "name": "Église Saint-Martin",
       "commune": "Le Houlme",
-      "lines": [9, 88]
+      "lines": [9, 88],
+      "lat": 49.50953,
+      "lon": 1.03398
     },
     {
       "id": "tcar-st-hesja",
       "name": "Chaussée Saint-Jean",
       "commune": "Hénouville",
-      "lines": [45, 93, 94]
+      "lines": [45, 93, 94],
+      "lat": 49.46577,
+      "lon": 0.95329
     },
-    { "id": "tcar-st-hgare", "name": "Gare du Houlme", "commune": "Le Houlme", "lines": [88, 92] },
-    { "id": "tcar-st-hilai", "name": "Saint-Hilaire", "commune": "Rouen", "lines": [2, 3, 4] },
+    {
+      "id": "tcar-st-hgare",
+      "name": "Gare du Houlme",
+      "commune": "Le Houlme",
+      "lines": [88, 92],
+      "lat": 49.51713,
+      "lon": 1.03743
+    },
+    {
+      "id": "tcar-st-hilai",
+      "name": "Saint-Hilaire",
+      "commune": "Rouen",
+      "lines": [2, 3, 4],
+      "lat": 49.44127,
+      "lon": 1.11279
+    },
     {
       "id": "tcar-st-hmair",
       "name": "Mairie du Houlme",
       "commune": "Le Houlme",
-      "lines": [9, 88, 92]
+      "lines": [9, 88, 92],
+      "lat": 49.50699,
+      "lon": 1.03998
     },
     {
       "id": "tcar-st-homai",
       "name": "Mairie d'Houppeville",
       "commune": "Houppeville",
-      "lines": [33, 88, 91]
+      "lines": [33, 88, 91],
+      "lat": 49.51089,
+      "lon": 1.0814
     },
     {
       "id": "tcar-st-hvfra",
       "name": "Hôtel de Ville de Franqueville",
       "commune": "Franqueville-Saint-Pierre",
-      "lines": [10]
+      "lines": [10],
+      "lat": 49.40264,
+      "lon": 1.1739
     },
     {
       "id": "tcar-st-hvr00",
       "name": "Hôtel de Ville",
       "commune": "Rouen",
-      "lines": [6, 7, 12, 16, 19, 20, 21, 67, 111]
+      "lines": [6, 7, 12, 16, 19, 20, 21, 67, 111],
+      "lat": 49.44347,
+      "lon": 1.09889
     },
-    { "id": "tcar-st-julie", "name": "Saint-Julien", "commune": "Le Petit-Quevilly", "lines": [0] },
-    { "id": "tcar-st-jurue", "name": "Rue Saint-Jean", "commune": "Jumièges", "lines": [47, 57] },
+    {
+      "id": "tcar-st-julie",
+      "name": "Saint-Julien",
+      "commune": "Le Petit-Quevilly",
+      "lines": [0],
+      "lat": 49.42039,
+      "lon": 1.05949
+    },
+    {
+      "id": "tcar-st-jurue",
+      "name": "Rue Saint-Jean",
+      "commune": "Jumièges",
+      "lines": [47, 57],
+      "lat": 49.4117,
+      "lon": 0.81224
+    },
     {
       "id": "tcar-st-lagar",
       "name": "Gare de Sotteville",
       "commune": "Sotteville-lès-Rouen",
-      "lines": [31, 96]
+      "lines": [31, 96],
+      "lat": 49.41182,
+      "lon": 1.09933
     },
     {
       "id": "tcar-st-lucie",
       "name": "Sainte-Lucie",
       "commune": "Le Grand-Quevilly",
-      "lines": [32]
+      "lines": [32],
+      "lat": 49.40522,
+      "lon": 1.05487
     },
-    { "id": "tcar-st-malau", "name": "Mairie de Malaunay", "commune": "Malaunay", "lines": [92] },
+    {
+      "id": "tcar-st-malau",
+      "name": "Mairie de Malaunay",
+      "commune": "Malaunay",
+      "lines": [92],
+      "lat": 49.52394,
+      "lon": 1.04148
+    },
     {
       "id": "tcar-st-mapar",
       "name": "Parc de l'Hôtel de Ville",
       "commune": "Maromme",
-      "lines": [27, 91]
+      "lines": [27, 91],
+      "lat": 49.48013,
+      "lon": 1.03644
     },
     {
       "id": "tcar-st-mauti",
       "name": "Mairie des Authieux",
       "commune": "Les Authieux-sur-le-Port-Saint-Ouen",
-      "lines": [80, 106]
+      "lines": [80, 106],
+      "lat": 49.341,
+      "lon": 1.13327
     },
     {
       "id": "tcar-st-md210",
       "name": "210 Route de Saint-Wandrille",
       "commune": "Sainte-Marguerite-sur-Duclair",
-      "lines": [55]
+      "lines": [55],
+      "lat": 49.51501,
+      "lon": 0.81391
     },
     {
       "id": "tcar-st-mdmai",
       "name": "Mairie de Sainte-Marguerite",
       "commune": "Sainte-Marguerite-sur-Duclair",
-      "lines": [44]
+      "lines": [44],
+      "lat": 49.50967,
+      "lon": 0.84164
     },
     {
       "id": "tcar-st-mepin",
       "name": "Mairie de Saint-Aubin-Épinay",
       "commune": "Saint-Aubin-Épinay",
-      "lines": [20, 30, 63, 83]
+      "lines": [20, 30, 63, 83],
+      "lat": 49.42196,
+      "lon": 1.17891
     },
     {
       "id": "tcar-st-mfont",
       "name": "Mairie de Fontaine",
       "commune": "Fontaine-sous-Préaux",
-      "lines": [66, 104]
+      "lines": [66, 104],
+      "lat": 49.48163,
+      "lon": 1.16653
     },
-    { "id": "tcar-st-mgouy", "name": "Mairie de Gouy", "commune": "Gouy", "lines": [80, 106] },
+    {
+      "id": "tcar-st-mgouy",
+      "name": "Mairie de Gouy",
+      "commune": "Gouy",
+      "lines": [80, 106],
+      "lat": 49.35471,
+      "lon": 1.14788
+    },
     {
       "id": "tcar-st-mmair",
       "name": "Hôtel de Ville de Maromme",
       "commune": "Maromme",
-      "lines": [15, 27, 90, 91]
+      "lines": [15, 27, 90, 91],
+      "lat": 49.48214,
+      "lon": 1.0404
     },
     {
       "id": "tcar-st-mneuv",
       "name": "Mairie de La Neuville",
       "commune": "La Neuville-Chant-d'Oisel",
-      "lines": [78, 105]
+      "lines": [78, 105],
+      "lat": 49.36757,
+      "lon": 1.2441
     },
     {
       "id": "tcar-st-montm",
       "name": "Mairie de Montmain",
       "commune": "Montmain",
-      "lines": [30, 77]
+      "lines": [30, 77],
+      "lat": 49.40779,
+      "lon": 1.24028
     },
     {
       "id": "tcar-st-mtmal",
       "name": "Mont aux Malades",
       "commune": "Mont-Saint-Aignan",
-      "lines": [1, 5, 7, 13, 15, 33]
+      "lines": [1, 5, 7, 13, 15, 33],
+      "lat": 49.46549,
+      "lon": 1.07099
     },
     {
       "id": "tcar-st-oihdv",
       "name": "Hôtel de Ville d'Oissel",
       "commune": "Oissel-sur-Seine",
-      "lines": [8, 68, 110]
+      "lines": [8, 68, 110],
+      "lat": 49.34003,
+      "lon": 1.0896
     },
     {
       "id": "tcar-st-paegl",
       "name": "Église de Saint-Paër",
       "commune": "Saint-Paër",
-      "lines": [43]
+      "lines": [43],
+      "lat": 49.5161,
+      "lon": 0.88007
     },
     {
       "id": "tcar-st-paul1",
       "name": "Place Saint-Paul",
       "commune": "Rouen",
-      "lines": [10, 17, 19]
+      "lines": [10, 17, 19],
+      "lat": 49.43254,
+      "lon": 1.1083
     },
-    { "id": "tcar-st-pclem", "name": "Place Saint-Clément", "commune": "Rouen", "lines": [24] },
+    {
+      "id": "tcar-st-pclem",
+      "name": "Place Saint-Clément",
+      "commune": "Rouen",
+      "lines": [24],
+      "lat": 49.42675,
+      "lon": 1.0766
+    },
     {
       "id": "tcar-st-pglis",
       "name": "Église Saint-Pierre",
       "commune": "Le Petit-Quevilly",
-      "lines": [26, 31]
+      "lines": [26, 31],
+      "lat": 49.43103,
+      "lon": 1.04967
     },
     {
       "id": "tcar-st-pmair",
       "name": "Mairie de Petit-Couronne",
       "commune": "Petit-Couronne",
-      "lines": [11, 24]
+      "lines": [11, 24],
+      "lat": 49.38546,
+      "lon": 1.02152
     },
-    { "id": "tcar-st-pmarc", "name": "Saint-Marc", "commune": "Rouen", "lines": [1, 2, 3] },
+    {
+      "id": "tcar-st-pmarc",
+      "name": "Saint-Marc",
+      "commune": "Rouen",
+      "lines": [1, 2, 3],
+      "lat": 49.43802,
+      "lon": 1.10174
+    },
     {
       "id": "tcar-st-ports",
       "name": "Port Saint-Ouen",
       "commune": "Les Authieux-sur-le-Port-Saint-Ouen",
-      "lines": [80]
+      "lines": [80],
+      "lat": 49.35218,
+      "lon": 1.13198
     },
     {
       "id": "tcar-st-pqmai",
       "name": "Mairie de Petit-Quevilly",
       "commune": "Le Petit-Quevilly",
-      "lines": [26, 31]
+      "lines": [26, 31],
+      "lat": 49.43036,
+      "lon": 1.05391
     },
     {
       "id": "tcar-st-prime",
       "name": "Stade des Primevères",
       "commune": "Rouen",
-      "lines": [34, 35, 86, 87]
+      "lines": [34, 35, 86, 87],
+      "lat": 49.44354,
+      "lon": 1.04332
     },
     {
       "id": "tcar-st-ptpie",
       "name": "Petit Saint-Pierre",
       "commune": "Déville-lès-Rouen",
-      "lines": [2]
+      "lines": [2],
+      "lat": 49.46465,
+      "lon": 1.05252
     },
     {
       "id": "tcar-st-qusta",
       "name": "Stade de Quévreville",
       "commune": "Quévreville-la-Poterie",
-      "lines": [105]
+      "lines": [105],
+      "lat": 49.35974,
+      "lon": 1.19069
     },
-    { "id": "tcar-st-romai", "name": "Église Saint-Romain", "commune": "Rouen", "lines": [16, 21] },
+    {
+      "id": "tcar-st-romai",
+      "name": "Église Saint-Romain",
+      "commune": "Rouen",
+      "lines": [16, 21],
+      "lat": 49.44968,
+      "lon": 1.09585
+    },
     {
       "id": "tcar-st-sauva",
       "name": "Stade M. Sauvage",
       "commune": "Notre-Dame-de-Bondeville",
-      "lines": [9]
+      "lines": [9],
+      "lat": 49.48987,
+      "lon": 1.04419
     },
     {
       "id": "tcar-st-sever",
       "name": "Place Saint-Sever",
       "commune": "Rouen",
-      "lines": [6, 14, 24, 111]
+      "lines": [6, 14, 24, 111],
+      "lat": 49.43052,
+      "lon": 1.08608
     },
     {
       "id": "tcar-st-simeo",
       "name": "Chapelle Saint-Siméon",
       "commune": "Déville-lès-Rouen",
-      "lines": [27, 34, 54, 92]
+      "lines": [27, 34, 54, 92],
+      "lat": 49.46089,
+      "lon": 1.05139
     },
     {
       "id": "tcar-st-sjmai",
       "name": "Mairie de Saint-Jacques",
       "commune": "Saint-Jacques-sur-Darnétal",
-      "lines": [25, 82]
+      "lines": [25, 82],
+      "lat": 49.44062,
+      "lon": 1.20337
     },
     {
       "id": "tcar-st-slmai",
       "name": "Mairie de Saint-Léger",
       "commune": "Saint-Léger-du-Bourg-Denis",
-      "lines": [20, 30, 63, 83]
+      "lines": [20, 30, 63, 83],
+      "lat": 49.43219,
+      "lon": 1.15668
     },
     {
       "id": "tcar-st-smabb",
       "name": "Abbaye de St-Martin-de-Boscherville",
       "commune": "Saint-Martin-de-Boscherville",
-      "lines": [54]
+      "lines": [54],
+      "lat": 49.44459,
+      "lon": 0.96324
     },
     {
       "id": "tcar-st-smair",
       "name": "Mairie de Saint-Etienne",
       "commune": "Saint-Étienne-du-Rouvray",
-      "lines": [11, 32]
+      "lines": [11, 32],
+      "lat": 49.37977,
+      "lon": 1.10719
     },
     {
       "id": "tcar-st-smcen",
       "name": "Centre de Saint-Martin-de-Boscherville",
       "commune": "Saint-Martin-de-Boscherville",
-      "lines": [93, 94]
+      "lines": [93, 94],
+      "lat": 49.44911,
+      "lon": 0.96716
     },
     {
       "id": "tcar-st-sotte",
       "name": "Hôtel de Ville de Sotteville",
       "commune": "Sotteville-lès-Rouen",
-      "lines": [0, 8, 12, 26, 31, 96]
+      "lines": [0, 8, 12, 26, 31, 96],
+      "lat": 49.41416,
+      "lon": 1.09027
     },
     {
       "id": "tcar-st-spaul",
       "name": "Chapelle Saint-Paul",
       "commune": "Déville-lès-Rouen",
-      "lines": [13, 19, 33]
+      "lines": [13, 19, 33],
+      "lat": 49.4762,
+      "lon": 1.05364
     },
-    { "id": "tcar-st-spier", "name": "Saint-Pierre", "commune": "Rouen", "lines": [7, 65, 66] },
+    {
+      "id": "tcar-st-spier",
+      "name": "Saint-Pierre",
+      "commune": "Rouen",
+      "lines": [7, 65, 66],
+      "lat": 49.45432,
+      "lon": 1.12752
+    },
     {
       "id": "tcar-st-stasj",
       "name": "Stade de Saint-Jacques",
       "commune": "Saint-Jacques-sur-Darnétal",
-      "lines": [25, 82]
+      "lines": [25, 82],
+      "lat": 49.43982,
+      "lon": 1.20687
     },
-    { "id": "tcar-st-stcla", "name": "Sainte-Claire", "commune": "Rouen", "lines": [2] },
+    {
+      "id": "tcar-st-stcla",
+      "name": "Sainte-Claire",
+      "commune": "Rouen",
+      "lines": [2],
+      "lat": 49.44744,
+      "lon": 1.13996
+    },
     {
       "id": "tcar-st-sthub",
       "name": "Saint-Hubert",
       "commune": "La Neuville-Chant-d'Oisel",
-      "lines": [78, 105]
+      "lines": [78, 105],
+      "lat": 49.36092,
+      "lon": 1.25261
     },
     {
       "id": "tcar-st-stnic",
       "name": "Saint-Nicolas",
       "commune": "Rouen",
-      "lines": [6, 12, 16, 111]
+      "lines": [6, 12, 16, 111],
+      "lat": 49.44111,
+      "lon": 1.09783
     },
-    { "id": "tcar-st-stsev", "name": "Saint-Sever", "commune": "Rouen", "lines": [0] },
+    {
+      "id": "tcar-st-stsev",
+      "name": "Saint-Sever",
+      "commune": "Rouen",
+      "lines": [0],
+      "lat": 49.43124,
+      "lon": 1.08154
+    },
     {
       "id": "tcar-st-stviv",
       "name": "Place Saint-Vivien",
       "commune": "Rouen",
-      "lines": [7, 19, 20, 21, 67]
+      "lines": [7, 19, 20, 21, 67],
+      "lat": 49.44212,
+      "lon": 1.10306
     },
     {
       "id": "tcar-st-styon",
       "name": "Saint-Yon",
       "commune": "Saint-Étienne-du-Rouvray",
-      "lines": [8, 68]
+      "lines": [8, 68],
+      "lat": 49.39715,
+      "lon": 1.10194
     },
     {
       "id": "tcar-st-tamar",
       "name": "Tamarelle",
       "commune": "Rouen",
-      "lines": [2, 7, 13, 15, 20, 65, 66]
+      "lines": [2, 7, 13, 15, 20, 65, 66],
+      "lat": 49.46195,
+      "lon": 1.13134
     },
     {
       "id": "tcar-st-tarts",
       "name": "Théâtre des Arts",
       "commune": "Rouen",
-      "lines": [0, 1, 2, 3, 10, 14, 24, 26]
+      "lines": [0, 1, 2, 3, 10, 14, 24, 26],
+      "lat": 49.43951,
+      "lon": 1.08981
     },
     {
       "id": "tcar-st-tjaure",
       "name": "Hôtel de Ville - Jaurès",
       "commune": "Canteleu",
-      "lines": [3, 27, 86, 87]
+      "lines": [3, 27, 86, 87],
+      "lat": 49.45087,
+      "lon": 1.03459
     },
     {
       "id": "tcar-st-trcha",
       "name": "Collège Charcot",
       "commune": "Le Trait",
-      "lines": [50, 51, 52, 53]
+      "lines": [50, 51, 52, 53],
+      "lat": 49.4751,
+      "lon": 0.81738
     },
     {
       "id": "tcar-st-trmai",
       "name": "Mairie du Trait",
       "commune": "Le Trait",
-      "lines": [51, 62, 93, 94]
+      "lines": [51, 62, 93, 94],
+      "lat": 49.48506,
+      "lon": 0.80623
     },
     {
       "id": "tcar-st-valsj",
       "name": "Val Saint-Jacques",
       "commune": "Darnétal",
-      "lines": [25, 82, 83, 84, 85]
+      "lines": [25, 82, 83, 84, 85],
+      "lat": 49.44219,
+      "lon": 1.15732
     },
     {
       "id": "tcar-st-venis",
       "name": "Sainte-Venise - CHU",
       "commune": "Bois-Guillaume",
-      "lines": [13, 67]
+      "lines": [13, 67],
+      "lat": 49.46391,
+      "lon": 1.11623
     },
     {
       "id": "tcar-st-vhmai",
       "name": "Mairie du Val-de-la-Haye",
       "commune": "Val-de-la-Haye",
-      "lines": [34, 35, 86, 87]
+      "lines": [34, 35, 86, 87],
+      "lat": 49.37766,
+      "lon": 1.00264
     },
     {
       "id": "tcar-st-yvmai",
       "name": "Mairie - École d'Yville",
       "commune": "Yville-sur-Seine",
-      "lines": [59, 108]
+      "lines": [59, 108],
+      "lat": 49.40021,
+      "lon": 0.88149
     }
   ]
 }

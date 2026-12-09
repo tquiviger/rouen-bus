@@ -18,6 +18,9 @@ export interface SearchStopArea {
    * Valables dans ce fichier seulement : les autres fichiers de données référencent Line.id.
    */
   lines: readonly number[];
+  /** Position de la zone de référence (StopArea.lat), arrondie à 5 décimales, soit environ 1 m. */
+  lat: number;
+  lon: number;
 }
 
 /** Contenu de l'index de recherche, chargé en entier par le navigateur. */
