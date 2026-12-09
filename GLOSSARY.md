@@ -74,6 +74,10 @@ _À éviter_ : horaire statique
 Passage dont l'heure est estimée d'après la position du véhicule.
 _À éviter_ : live, direct
 
+**Flux temps réel** :
+Fichier GTFS-RT publié en continu par chaque exploitant, qui donne les passages temps réel de ses trajets. Son horodatage indique l'âge des données.
+_À éviter_ : API temps réel
+
 **Retard** :
 Écart entre un passage temps réel et le passage théorique correspondant. Une avance est un retard négatif.
 

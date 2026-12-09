@@ -41,3 +41,4 @@ En production, Vercel lance `pnpm build:prod` (téléchargement du GTFS, `data:b
 - Les imports relatifs portent l'extension `.ts` ou `.tsx`.
 - Les zones d'arrêt viennent de `loadStopAreas` (packages/pipeline), jamais directement de `stops.txt` : le GTFS duplique chaque lieu par exploitant.
 - Un horaire GTFS ne s'additionne jamais à minuit : passer par `serviceTimeToInstant` et `ServiceCalendar` (`packages/core`), qui gèrent la journée de service et les changements d'heure.
+- La lecture des flux GTFS-RT vit dans `packages/realtime`, pas dans `packages/core` : core reste sans entrée-sortie ni dépendance protobuf.

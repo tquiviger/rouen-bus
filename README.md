@@ -37,6 +37,7 @@ Aucune variable d'environnement n'est nécessaire pour l'instant.
 | `apps/web` | Front React et Vite |
 | `packages/core` | Types et logique métier partagés |
 | `packages/pipeline` | Génération des données statiques à partir du GTFS |
+| `packages/realtime` | Lecture et décodage des flux temps réel (GTFS-RT) |
 | `docs/adr` | Décisions d'architecture |
 | `docs/design` | Direction visuelle |
 
