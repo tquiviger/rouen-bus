@@ -55,6 +55,7 @@ En production, Vercel lance `pnpm build:prod` (téléchargement du GTFS, `data:b
 - Une pastille de ligne passe toujours par `LineBadge` ou `badgeColors()`, jamais par `route_color` brut : la correction de contraste y est appliquée.
 - Routeur maison, sans bibliothèque : les routes et leurs URL sont dans `apps/web/src/router/routes.ts` (type `Route`, `parseRoute`, `routePath`), l'aiguillage vers les pages dans `apps/web/src/App.tsx`. Un lien interne passe par `Link` (`router/Router.tsx`), jamais par un `<a href>` écrit à la main. Les identifiants d'URL sont les `urlId` des données générées (`tcar-91`), pas les `route_id` ou `stop_id` bruts. Le repli SPA de `vercel.json` exclut `/api`, `/data`, `/assets` et tout chemin avec une extension : une nouvelle URL client ne doit pas en avoir (`spaFallback.test.ts` le vérifie).
 - Les composants de `apps/web/src/components/` sont présentationnels : pas de chargement de données. Vitrine : `/design.html` avec `pnpm dev`.
+- États partagés (issue #25) : squelettes dans `components/Skeleton.tsx`, erreur et vide dans `components/States.tsx`, introuvable dans `pages/NotFoundPage.tsx`. Un échec de chargement garde sa cause (`loadFailure`, `components/loadFailure.ts`) : connexion ou service.
 
 ## Recherche
 

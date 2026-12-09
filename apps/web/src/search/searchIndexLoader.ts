@@ -1,11 +1,12 @@
 import { DATA_BASE_URL, SEARCH_INDEX_FILE, type SearchIndex } from "@rouen-bus/core";
+import { type LoadFailure, loadFailure } from "../components/loadFailure.ts";
 import { createNetworkSearch, type SearchResult } from "./networkSearch.ts";
 
 export type SearchIndexState =
   | { status: "idle" }
   | { status: "loading" }
   | { status: "ready"; index: SearchIndex; search: (query: string) => SearchResult[] }
-  | { status: "error" };
+  | { status: "error"; failure: LoadFailure };
 
 export type SearchIndexLoader = {
   getState: () => SearchIndexState;
@@ -34,7 +35,7 @@ export function createSearchIndexLoader(fetchIndex: () => Promise<SearchIndex>):
       setState({ status: "loading" });
       fetchIndex().then(
         (index) => setState({ status: "ready", index, search: createNetworkSearch(index) }),
-        () => setState({ status: "error" }),
+        (error: unknown) => setState({ status: "error", failure: loadFailure(error) }),
       );
     },
   };

@@ -1,4 +1,5 @@
 import type { Line, SearchIndex, StopDepartures } from "@rouen-bus/core";
+import type { LoadFailure } from "../components/loadFailure.ts";
 import type { RealtimeDisplayStatus } from "../stop/realtimeDisplay.ts";
 import type { DirectionRow, StopBoard, TimedDeparture } from "../stop/stopBoard.ts";
 import {
@@ -15,7 +16,7 @@ export const HOME_STOP_DEPARTURES = 4;
 export type StopAreaState =
   | { status: "loading" }
   | { status: "notFound" }
-  | { status: "error" }
+  | { status: "error"; failure: LoadFailure }
   | {
       status: "ready";
       departures: StopDepartures;
@@ -23,7 +24,10 @@ export type StopAreaState =
       realtime: RealtimeDisplayStatus;
     };
 
-type Pending = { status: "loading" } | { status: "error" } | { status: "unavailable" };
+type Pending =
+  | { status: "loading" }
+  | { status: "error"; failure: LoadFailure }
+  | { status: "unavailable" };
 
 export type DirectionCard = { key: string; favourite: DirectionFavourite } & (
   | Pending
@@ -57,7 +61,8 @@ export type HomeFavourites = {
 export type HomeFavouritesInput = {
   favourites: readonly Favourite[];
   index: SearchIndex | null;
-  indexFailed: boolean;
+  /** Cause de l'échec de l'index, null tant qu'il n'a pas échoué. */
+  indexFailure: LoadFailure | null;
   stopAreas: ReadonlyMap<string, StopAreaState>;
 };
 
@@ -79,7 +84,7 @@ type Resolved =
  * ou des fichiers de départs, le favori est indisponible.
  */
 function resolveStopArea(favourite: Favourite, input: HomeFavouritesInput): Resolved {
-  if (input.indexFailed) return { status: "error" };
+  if (input.indexFailure !== null) return { status: "error", failure: input.indexFailure };
   const state = input.stopAreas.get(favourite.stopAreaId) ?? { status: "loading" };
   if (state.status === "notFound") return { status: "unavailable" };
   if (input.index === null) return { status: "loading" };
@@ -92,7 +97,7 @@ function resolveStopArea(favourite: Favourite, input: HomeFavouritesInput): Reso
 function directionCard(favourite: DirectionFavourite, input: HomeFavouritesInput): DirectionCard {
   const base = { key: favouriteKey(favourite), favourite };
   const resolved = resolveStopArea(favourite, input);
-  if (resolved.status !== "ready") return { ...base, status: resolved.status };
+  if (resolved.status !== "ready") return { ...base, ...resolved };
   const { stopArea, state } = resolved;
   const line = input.index?.lines.find((candidate) => candidate.id === favourite.lineId);
   const served = state.departures.groups.some(
@@ -117,7 +122,7 @@ function directionCard(favourite: DirectionFavourite, input: HomeFavouritesInput
 function stopCard(favourite: StopFavourite, input: HomeFavouritesInput): StopCard {
   const base = { key: favouriteKey(favourite), favourite };
   const resolved = resolveStopArea(favourite, input);
-  if (resolved.status !== "ready") return { ...base, status: resolved.status };
+  if (resolved.status !== "ready") return { ...base, ...resolved };
   const { stopArea, state } = resolved;
   return {
     ...base,

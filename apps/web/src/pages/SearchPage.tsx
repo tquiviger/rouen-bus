@@ -7,10 +7,12 @@ import {
   useSyncExternalStore,
 } from "react";
 import { SearchField } from "../components/SearchField.tsx";
+import { RowsSkeleton } from "../components/Skeleton.tsx";
+import { ErrorState } from "../components/States.tsx";
 import { useArrival } from "../router/Router.tsx";
 import { nextFocusIndex, resultCountMessage } from "../search/resultsNavigation.ts";
 import { RESULT_LINK_ATTRIBUTE, SearchResults } from "../search/SearchResults.tsx";
-import { searchIndexLoader as indexLoader } from "../search/searchIndexLoader.ts";
+import { type SearchIndexLoader, searchIndexLoader } from "../search/searchIndexLoader.ts";
 import { useDebouncedValue } from "../search/useDebouncedValue.ts";
 import styles from "./Page.module.css";
 import { Page } from "./Page.tsx";
@@ -21,7 +23,12 @@ const ANNOUNCE_DELAY_MS = 400;
 // Survit au démontage de la page : un retour arrière depuis un résultat retrouve la liste.
 let lastQuery = "";
 
-export function SearchPage() {
+/** `loader` : chargeur partagé de l'index, remplacé dans les tests. */
+export function SearchPage({
+  loader: indexLoader = searchIndexLoader,
+}: {
+  loader?: SearchIndexLoader;
+}) {
   const [query, setQuery] = useState(lastQuery);
   const indexState = useSyncExternalStore(
     indexLoader.subscribe,
@@ -32,7 +39,7 @@ export function SearchPage() {
   const autoFocus = useArrival() !== "history";
   const container = useRef<HTMLFormElement>(null);
 
-  useEffect(() => indexLoader.load(), []);
+  useEffect(() => indexLoader.load(), [indexLoader]);
 
   const results = useMemo(
     () => (indexState.status === "ready" && query.trim() !== "" ? indexState.search(query) : null),
@@ -91,21 +98,17 @@ export function SearchPage() {
             {announcedStatus}
           </p>
           {results !== null && <SearchResults results={results} />}
+          {(indexState.status === "idle" || indexState.status === "loading") &&
+            query.trim() !== "" && <RowsSkeleton rows={5} announce={false} />}
           {indexState.status === "error" && (
-            <div role="alert" className={styles.error}>
-              <p>Impossible de charger les lignes et les arrêts. Vérifiez votre connexion.</p>
-              <button
-                type="button"
-                className={styles.retry}
-                onClick={() => {
-                  // Le bouton disparaît au rechargement : le focus ne doit pas tomber sur <body>.
-                  focusField();
-                  indexLoader.load();
-                }}
-              >
-                Réessayer
-              </button>
-            </div>
+            <ErrorState
+              failure={indexState.failure}
+              onRetry={() => {
+                // Le bouton disparaît au rechargement : le focus ne doit pas tomber sur <body>.
+                focusField();
+                indexLoader.load();
+              }}
+            />
           )}
         </form>
       </search>

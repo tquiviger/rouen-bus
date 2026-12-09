@@ -2,12 +2,14 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { DepartureRow } from "../components/DepartureRow.tsx";
 import { LineBadge } from "../components/LineBadge.tsx";
 import { List, ListItem } from "../components/List.tsx";
+import { CardSkeleton } from "../components/Skeleton.tsx";
+import { ErrorState, FAILURE_MESSAGES } from "../components/States.tsx";
 import { Link } from "../router/Router.tsx";
 import { searchIndexLoader } from "../search/searchIndexLoader.ts";
 import { DirectionTimes } from "../stop/StopBoardView.tsx";
 import { HORIZON_DAYS } from "../stop/stopBoard.ts";
 import styles from "./FavouritesSection.module.css";
-import { type Favourite, favouritesStore, useFavourites } from "./favouritesStore.ts";
+import { favouritesStore, useFavourites } from "./favouritesStore.ts";
 import {
   type DirectionCard,
   type HomeFavourites,
@@ -34,31 +36,48 @@ export default function FavouritesSection() {
     () => stopAreasToLoad(favourites.favourites),
     [favourites.favourites],
   );
-  const { now, stopAreas } = useFavouriteStopAreas(stopAreaIds, index?.lines ?? null);
+  const { now, stopAreas, retry } = useFavouriteStopAreas(stopAreaIds, index?.lines ?? null);
   const view = homeFavourites({
     favourites: favourites.favourites,
     index,
-    indexFailed: indexState.status === "error",
+    indexFailure: indexState.status === "error" ? indexState.failure : null,
     stopAreas,
   });
+  const retryAll = () => {
+    searchIndexLoader.load();
+    retry();
+  };
 
   return (
     <div className={styles.favourites}>
       <StorageNotice state={favourites} />
-      <FavouritesList view={view} now={now} />
+      <FavouritesList view={view} now={now} onRetry={retryAll} />
     </div>
   );
 }
 
 /** Cartes des favoris, sans chargement : séparées pour être rendues dans les tests. */
-export function FavouritesList({ view, now }: { view: HomeFavourites; now: Date }) {
+export function FavouritesList({
+  view,
+  now,
+  onRetry,
+}: {
+  view: HomeFavourites;
+  now: Date;
+  /** Relance tous les chargements en échec. */
+  onRetry: () => void;
+}) {
   return (
     <>
+      {/* Toujours rendue : une zone live qui apparaît n'est pas toujours annoncée. */}
+      <p role="status" className="visually-hidden">
+        {failureSummary(view)}
+      </p>
       {view.directions.length > 0 && (
         <List title="Sens favoris">
           {view.directions.map((card) => (
             <ListItem key={card.key}>
-              <DirectionCardView card={card} now={now} />
+              <DirectionCardView card={card} now={now} onRetry={onRetry} />
             </ListItem>
           ))}
         </List>
@@ -67,7 +86,7 @@ export function FavouritesList({ view, now }: { view: HomeFavourites; now: Date 
         <List title="Arrêts favoris">
           {view.stops.map((card) => (
             <ListItem key={card.key}>
-              <StopCardView card={card} now={now} />
+              <StopCardView card={card} now={now} onRetry={onRetry} />
             </ListItem>
           ))}
         </List>
@@ -79,19 +98,30 @@ export function FavouritesList({ view, now }: { view: HomeFavourites; now: Date 
   );
 }
 
+/** Annonce unique quand tous les favoris ont échoué ; les cartes, elles, restent muettes. */
+function failureSummary({ directions, stops }: HomeFavourites): string {
+  const cards = [...directions, ...stops];
+  if (cards.length === 0 || cards.some((card) => card.status !== "error")) return "";
+  const offline = cards.some((card) => card.status === "error" && card.failure === "network");
+  return `Vos favoris n'ont pas pu être chargés. ${FAILURE_MESSAGES[offline ? "network" : "server"]}`;
+}
+
 function hasRealtime({ directions, stops }: HomeFavourites): boolean {
   return [...directions, ...stops].some(
     (card) => card.status === "ready" && (card.realtime === "live" || card.realtime === "partial"),
   );
 }
 
-function DirectionCardView({ card, now }: { card: DirectionCard; now: Date }) {
+type CardProps<Card> = { card: Card; now: Date; onRetry: () => void };
+
+function DirectionCardView({ card, now, onRetry }: CardProps<DirectionCard>) {
   const { favourite } = card;
   if (card.status !== "ready") {
     return (
       <CardStatus
         card={card}
         name={`${favourite.stopName}, ${favourite.lineName} vers ${favourite.label}`}
+        onRetry={onRetry}
       />
     );
   }
@@ -120,9 +150,11 @@ function DirectionCardView({ card, now }: { card: DirectionCard; now: Date }) {
   );
 }
 
-function StopCardView({ card, now }: { card: StopCard; now: Date }) {
+function StopCardView({ card, now, onRetry }: CardProps<StopCard>) {
   const { favourite } = card;
-  if (card.status !== "ready") return <CardStatus card={card} name={favourite.stopName} />;
+  if (card.status !== "ready") {
+    return <CardStatus card={card} name={favourite.stopName} onRetry={onRetry} />;
+  }
   return (
     <div className={styles.card}>
       <Link to={{ name: "stop", stopAreaId: favourite.stopAreaId }} className={styles.heading}>
@@ -155,16 +187,18 @@ function StopCardView({ card, now }: { card: StopCard; now: Date }) {
 function CardStatus({
   card,
   name,
+  onRetry,
 }: {
-  card: { status: "loading" | "error" | "unavailable"; favourite: Favourite };
+  card: Exclude<DirectionCard | StopCard, { status: "ready" }>;
   name: string;
+  onRetry: () => void;
 }) {
   return (
     <div className={styles.card}>
       <p className={styles.unavailableName}>{name}</p>
-      {card.status === "loading" && <p className={styles.notice}>Chargement…</p>}
+      {card.status === "loading" && <CardSkeleton />}
       {card.status === "error" && (
-        <p className={styles.notice}>Les horaires n'ont pas pu être chargés.</p>
+        <ErrorState failure={card.failure} onRetry={onRetry} announce={false} retryLabel={name} />
       )}
       {card.status === "unavailable" && (
         <div className={styles.unavailable}>
