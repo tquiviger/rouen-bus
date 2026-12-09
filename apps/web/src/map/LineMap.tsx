@@ -20,7 +20,13 @@ import { nearestFeature, TOUCH_RADIUS } from "./hitTest.ts";
 import styles from "./LineMap.module.css";
 import type { Bounds, LineMapData } from "./lineMapData.ts";
 import { focusStopOverlay, type MapFocus } from "./mapFocus.ts";
-import { FIT_OPTIONS, initialCamera, isFatalMapError } from "./mapRules.ts";
+import {
+  FIT_OPTIONS,
+  FOCUS_FIT_OPTIONS,
+  focusFrame,
+  initialCamera,
+  isFatalMapError,
+} from "./mapRules.ts";
 import { basemapStyleUrl, type MapOverlay, traceOverlay } from "./mapStyle.ts";
 import { stopsOverlay } from "./stopsOverlay.tsx";
 import type { VehicleSummary } from "./vehicleDisplay.ts";
@@ -89,9 +95,13 @@ export default function LineMap({
     ],
     [data.trace, data.stops, color, scheme, focusStopArea],
   );
+  const labels = focus !== undefined;
   const allOverlays = useMemo(
-    () => [...lineOverlays, vehiclesOverlay(vehicles.vehicles, color, scheme, data.termini)],
-    [lineOverlays, vehicles.vehicles, color, scheme, data.termini],
+    () => [
+      ...lineOverlays,
+      vehiclesOverlay(vehicles.vehicles, color, scheme, data.termini, { labels }),
+    ],
+    [lineOverlays, vehicles.vehicles, color, scheme, data.termini, labels],
   );
 
   const summaryListener = useRef(onVehicleSummary);
@@ -176,6 +186,15 @@ export default function LineMap({
     shownBounds.current = data.bounds;
     map.current.fitBounds(asBounds(data.bounds), FIT_OPTIONS);
   }, [framesTrace, data.bounds]);
+
+  // Une seule fois, au premier véhicule suivi : ensuite l'usager déplace la carte à son gré.
+  const followedFrame = focusStopArea ? focusFrame(focusStopArea, vehicles.followed) : null;
+  const framedFollowed = useRef(false);
+  useEffect(() => {
+    if (framedFollowed.current || !map.current || !followedFrame) return;
+    framedFollowed.current = true;
+    map.current.fitBounds(asBounds(followedFrame), FOCUS_FIT_OPTIONS);
+  }, [followedFrame]);
 
   const popup = useOverlayPopup(map, allOverlays);
 

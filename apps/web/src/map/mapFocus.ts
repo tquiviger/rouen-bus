@@ -9,6 +9,17 @@ import { STOP_FILL } from "./stopsOverlay.tsx";
 export type MapFocus = {
   /** Zone d'arrêt de la page : position et nom. */
   stopArea: { id: string; name: string; lon: number; lat: number };
+  /** Passages listés pour le sens, dans l'ordre de la liste. */
+  departures: readonly FocusDeparture[];
+};
+
+export type FocusDeparture = {
+  tripId: string;
+  /** Heure prévue : le même trajet revient chaque jour de son service. */
+  scheduledAt: Date;
+  /** Attente telle que la liste l'affiche (« 3 min », « 14:32 ») : la carte ne recalcule rien. */
+  wait: string;
+  kind: "realtime" | "theoretical" | "cancelled";
 };
 
 export const FOCUS_STOP_OVERLAY_ID = "focus-stop";

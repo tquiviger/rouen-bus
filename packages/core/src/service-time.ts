@@ -5,6 +5,12 @@ export const NETWORK_TIME_ZONE = "Europe/Paris";
 
 const HOUR = 3_600_000;
 
+/**
+ * Un trajet repasse au même quai 24 h plus tard (23 ou 25 h un jour de changement d'heure) : la
+ * moitié suffit à distinguer les jours quand un flux ne date pas ses trajets.
+ */
+export const SAME_SERVICE_DAY_MS = 12 * HOUR;
+
 const offsetFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: NETWORK_TIME_ZONE,
   timeZoneName: "longOffset",

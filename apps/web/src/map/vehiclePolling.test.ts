@@ -116,6 +116,7 @@ describe("keepUnchangedVehicles", () => {
   const display = (bearing: number, timestamp = 1000, clockOffsetMs = 0): VehicleDisplay => ({
     state: "shown",
     summary: { status: "1 véhicule en circulation dans ce sens.", age: "" },
+    followed: [],
     vehicles: {
       type: "FeatureCollection",
       features: [
@@ -157,6 +158,23 @@ describe("keepUnchangedVehicles", () => {
     const next = display(180);
     expect(keepUnchangedVehicles(display(90), next).vehicles).toBe(next.vehicles);
     expect(keepUnchangedVehicles(null, next)).toBe(next);
+  });
+
+  it("prend la nouvelle collection quand l'attente d'un véhicule suivi change", () => {
+    const withWait = (wait: string): VehicleDisplay => {
+      const base = display(90);
+      const [feature] = base.vehicles.features;
+      if (!feature) throw new Error("fixture");
+      return {
+        ...base,
+        vehicles: {
+          type: "FeatureCollection",
+          features: [{ ...feature, properties: { ...feature.properties, wait } }],
+        },
+      };
+    };
+    const next = withWait("2 min");
+    expect(keepUnchangedVehicles(withWait("3 min"), next).vehicles).toBe(next.vehicles);
   });
 });
 

@@ -113,17 +113,11 @@ export default function StopPage({ stopAreaId }: { stopAreaId: string }) {
   useEffect(() => {
     if (openDirection && board && !isShown(board, openDirection)) setOpenDirection(null);
   }, [openDirection, board]);
-  const focus = useMemo<MapFocus | null>(
+  // Même objet d'un rafraîchissement à l'autre : la carte ne redessine pas la zone d'arrêt.
+  const focusStopArea = useMemo<MapFocus["stopArea"] | null>(
     () =>
       stopArea
-        ? {
-            stopArea: {
-              id: stopArea.id,
-              name: stopArea.name,
-              lon: stopArea.lon,
-              lat: stopArea.lat,
-            },
-          }
+        ? { id: stopArea.id, name: stopArea.name, lon: stopArea.lon, lat: stopArea.lat }
         : null,
     [stopArea],
   );
@@ -133,7 +127,7 @@ export default function StopPage({ stopAreaId }: { stopAreaId: string }) {
       ? documentTitle({ name: "stop", stopAreaId }, stopArea.name)
       : null,
   );
-  if (screen.status !== "ready" || !stopArea || !focus || state.status !== "ready") {
+  if (screen.status !== "ready" || !stopArea || !focusStopArea || state.status !== "ready") {
     return (
       <StopScreenState
         screen={screen.status === "ready" ? { status: "loading" } : screen}
@@ -192,12 +186,12 @@ export default function StopPage({ stopAreaId }: { stopAreaId: string }) {
         directionMap={{
           open: openDirection,
           onToggle: (key) => setOpenDirection((open) => toggleDirection(open, key)),
-          render: (line, row) => (
+          render: (line, row, departures) => (
             <StopMapPanel
               lineId={line.id}
               direction={row.direction}
               label={`Carte de la ligne ${line.shortName}, vers ${row.label}`}
-              focus={focus}
+              focus={{ stopArea: focusStopArea, departures }}
             />
           ),
         }}
