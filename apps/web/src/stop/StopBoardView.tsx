@@ -1,12 +1,14 @@
 import { useId } from "react";
-import { DepartureRow } from "../components/DepartureRow.tsx";
+import { Cancelled, Delay, DepartureRow, RealtimeIcon } from "../components/DepartureRow.tsx";
 import { LineBadge } from "../components/LineBadge.tsx";
 import { List, ListItem } from "../components/List.tsx";
 import { Tabs } from "../components/Tabs.tsx";
 import { formatWait } from "../design/formatWait.ts";
+import type { RealtimeDisplayStatus } from "./realtimeDisplay.ts";
 import styles from "./StopBoardView.module.css";
 import {
   type DirectionRow,
+  departureTime,
   HORIZON_DAYS,
   type LineBlock,
   type SingleDirection,
@@ -18,8 +20,13 @@ export type StopBoardViewProps = {
   board: StopBoard;
   now: Date;
   view: StopView;
+  /** État du temps réel, annoncé au-dessus des deux vues. */
+  realtime: RealtimeDisplayStatus;
   onViewChange: (view: StopView) => void;
 };
+
+const THEORETICAL_ONLY = "Horaires théoriques.";
+const MIXED = "Les horaires sans icône sont théoriques.";
 
 const SINGLE_DIRECTION_NOTES: Record<SingleDirection, string> = {
   startingPoint: "Départ de ligne : l'autre sens a son terminus ici.",
@@ -27,7 +34,7 @@ const SINGLE_DIRECTION_NOTES: Record<SingleDirection, string> = {
 };
 
 /** Prochains passages d'une zone d'arrêt : vue « Par ligne » et vue « Par heure ». */
-export function StopBoardView({ board, now, view, onViewChange }: StopBoardViewProps) {
+export function StopBoardView({ board, now, view, realtime, onViewChange }: StopBoardViewProps) {
   if (board.status === "empty") {
     return (
       <p className={styles.notice}>
@@ -41,6 +48,7 @@ export function StopBoardView({ board, now, view, onViewChange }: StopBoardViewP
       {board.status === "serviceEnded" && (
         <p className={styles.notice}>Fin de service à cet arrêt.</p>
       )}
+      <RealtimeLegend status={realtime} />
       <Tabs
         label="Affichage des passages"
         selectedId={view}
@@ -51,7 +59,6 @@ export function StopBoardView({ board, now, view, onViewChange }: StopBoardViewP
             label: "Par ligne",
             panel: (
               <div className={styles.lines}>
-                <p className={styles.legend}>Horaires théoriques.</p>
                 {board.lines.map((block) => (
                   <LineSection key={block.line.id} block={block} now={now} />
                 ))}
@@ -71,6 +78,8 @@ export function StopBoardView({ board, now, view, onViewChange }: StopBoardViewP
                       line={departure.line}
                       terminus={departure.terminus}
                       scheduledAt={departure.scheduledAt}
+                      realtimeAt={departure.realtimeAt}
+                      cancelled={departure.cancelled}
                       now={now}
                     />
                   </ListItem>
@@ -130,7 +139,20 @@ function DirectionRowView({ row, now }: { row: DirectionRow; now: Date }) {
               key={`${departure.serviceDate}-${departure.tripId}-${departure.stopSequence}`}
               className={styles.time}
             >
-              <span className={styles.wait}>{formatWait(departure.scheduledAt, now)}</span>
+              {departure.cancelled ? (
+                <Cancelled at={departure.scheduledAt} now={now} className={styles.cancelled} />
+              ) : departure.realtimeAt === null ? (
+                <span className={styles.wait}>{formatWait(departure.scheduledAt, now)}</span>
+              ) : (
+                <>
+                  <span className={styles.realtimeWait}>
+                    <RealtimeIcon />
+                    {formatWait(departureTime(departure), now)}
+                    <span className="visually-hidden"> Temps réel</span>
+                  </span>
+                  <Delay scheduledAt={departure.scheduledAt} realtimeAt={departure.realtimeAt} />
+                </>
+              )}
               {departure.terminus !== row.label && (
                 <span className={styles.branch}>{departure.terminus}</span>
               )}
@@ -139,5 +161,28 @@ function DirectionRowView({ row, now }: { row: DirectionRow; now: Date }) {
         </ol>
       )}
     </>
+  );
+}
+
+/**
+ * Mention de l'état du temps réel. Région `status` : elle n'est relue qu'au changement d'état,
+ * pas à chaque rafraîchissement des passages.
+ */
+function RealtimeLegend({ status }: { status: RealtimeDisplayStatus }) {
+  return (
+    <p className={styles.legend} role="status">
+      {status === "live" && (
+        <>
+          <span className={styles.legendRealtime}>
+            <RealtimeIcon />
+            Temps réel.
+          </span>{" "}
+          {MIXED}
+        </>
+      )}
+      {status === "partial" && `Temps réel partiel. ${MIXED}`}
+      {status === "unavailable" && `Temps réel indisponible pour le moment. ${THEORETICAL_ONLY}`}
+      {status === "pending" && THEORETICAL_ONLY}
+    </p>
   );
 }

@@ -1,4 +1,9 @@
-export { type DecodedFeed, decodeTripUpdates, type StopTimeUpdate } from "./decode-trip-updates.ts";
+export {
+  type CancelledTrip,
+  type DecodedFeed,
+  decodeTripUpdates,
+  type StopTimeUpdate,
+} from "./decode-trip-updates.ts";
 export {
   createRealtimeReader,
   type FeedResult,

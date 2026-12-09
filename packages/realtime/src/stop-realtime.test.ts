@@ -128,6 +128,40 @@ describe("handleStopRealtimeRequest", () => {
     expect(body.feeds.map((feed) => feed.operator)).toEqual(["TCAR", "TAE", "TNI"]);
   });
 
+  it("donne tous les flux à une zone d'arrêt sans quai connu", async () => {
+    const response = await handleStopRealtimeRequest(request("sans-quai"), {
+      reader: createRealtimeReader({ fetch: fixtureFetch() }),
+      platformsOf: () => [],
+      now: () => TAE_FEED_TIME * 1000,
+    });
+    const body = (await response.json()) as StopRealtime;
+
+    expect(body.feeds.map((feed) => feed.operator)).toEqual(["TCAR", "TAE", "TNI"]);
+  });
+
+  it("transmet les trajets supprimés des exploitants de la zone d'arrêt", async () => {
+    const response = await handleStopRealtimeRequest(request("tcar-st-tarts-tcar"), {
+      reader: {
+        read: async () => [
+          {
+            operator: "TCAR",
+            ok: true,
+            timestamp: TAE_FEED_TIME,
+            stopTimeUpdates: [],
+            cancelledTrips: [{ tripId: "TCAR:42", startDate: "20261208" }],
+          },
+        ],
+      },
+      platformsOf: (id) => platforms.get(id),
+      now: () => TAE_FEED_TIME * 1000,
+    });
+    const body = (await response.json()) as StopRealtime;
+
+    expect(body.cancelled_trips).toEqual([
+      { operator: "TCAR", trip_id: "TCAR:42", start_date: "20261208" },
+    ]);
+  });
+
   it.each([
     ["tous ses flux sont à jour", [], TAE_FEED_TIME, "live"],
     ["un autre exploitant est en panne", ["TNI"], TAE_FEED_TIME, "live"],
@@ -187,7 +221,9 @@ describe("handleStopRealtimeRequest", () => {
   it("traite un horodatage de flux à 0, valeur par défaut du protobuf, comme absent", async () => {
     const response = await handleStopRealtimeRequest(request("tcar-st-tarts-tcar"), {
       reader: {
-        read: async () => [{ operator: "TCAR", ok: true, timestamp: 0, stopTimeUpdates: [] }],
+        read: async () => [
+          { operator: "TCAR", ok: true, timestamp: 0, stopTimeUpdates: [], cancelledTrips: [] },
+        ],
       },
       platformsOf: (id) => platforms.get(id),
       now: () => TAE_FEED_TIME * 1000,

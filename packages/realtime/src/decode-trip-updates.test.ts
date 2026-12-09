@@ -24,6 +24,27 @@ function writeStopTimeUpdate(_: null, pbf: PbfWriter): void {
   pbf.writeStringField(4, "S1");
 }
 
+/** Trajet supprimé (TripDescriptor.schedule_relationship = CANCELED), avec un passage. */
+function writeCancelledEntity(tripId: string, startDate: string | null) {
+  return (_: null, entity: PbfWriter) =>
+    entity.writeMessage(
+      3,
+      (_update: null, update: PbfWriter) => {
+        update.writeMessage(
+          1,
+          (_trip: null, trip: PbfWriter) => {
+            trip.writeStringField(1, tripId);
+            if (startDate !== null) trip.writeStringField(3, startDate);
+            trip.writeVarintField(4, 3);
+          },
+          null,
+        );
+        update.writeMessage(2, writeStopTimeUpdate, null);
+      },
+      null,
+    );
+}
+
 describe("decodeTripUpdates", () => {
   it("lit l'horodatage du flux et les passages temps réel de TCAR", () => {
     const feed = decodeTripUpdates(fixture("tcar"));
@@ -98,6 +119,59 @@ describe("decodeTripUpdates", () => {
   });
 
   it("lit un flux vide", () => {
-    expect(decodeTripUpdates(new Uint8Array())).toEqual({ timestamp: null, stopTimeUpdates: [] });
+    expect(decodeTripUpdates(new Uint8Array())).toEqual({
+      timestamp: null,
+      stopTimeUpdates: [],
+      cancelledTrips: [],
+    });
+  });
+
+  it("relève les trajets supprimés, avec leur date, sans garder leurs passages", () => {
+    const pbf = new PbfWriter();
+    pbf.writeMessage(2, writeCancelledEntity("T2", "20261208"), null);
+    pbf.writeMessage(2, writeCancelledEntity("T3", null), null);
+    pbf.writeMessage(2, writeEntity, null);
+
+    const feed = decodeTripUpdates(pbf.finish());
+
+    expect(feed.cancelledTrips).toEqual([
+      { tripId: "T2", startDate: "20261208" },
+      { tripId: "T3", startDate: null },
+    ]);
+    expect(feed.stopTimeUpdates.map((update) => update.tripId)).toEqual(["T1"]);
+  });
+
+  it("ne donne ni heure ni retard à un quai sans donnée (NO_DATA)", () => {
+    const pbf = new PbfWriter();
+    pbf.writeMessage(
+      2,
+      (_: null, entity: PbfWriter) =>
+        entity.writeMessage(
+          3,
+          (_trip: null, update: PbfWriter) => {
+            update.writeMessage(1, (_t: null, w: PbfWriter) => w.writeStringField(1, "T4"), null);
+            update.writeMessage(
+              2,
+              (_stu: null, w: PbfWriter) => {
+                w.writeVarintField(1, 7);
+                w.writeMessage(
+                  3,
+                  (_e: null, e: PbfWriter) => e.writeVarintField(2, 1796744300),
+                  null,
+                );
+                w.writeStringField(4, "S1");
+                w.writeVarintField(5, 2);
+              },
+              null,
+            );
+          },
+          null,
+        ),
+      null,
+    );
+
+    expect(decodeTripUpdates(pbf.finish()).stopTimeUpdates).toEqual([
+      { tripId: "T4", stopId: "S1", stopSequence: 7, time: null, delay: null, skipped: false },
+    ]);
   });
 });

@@ -84,10 +84,37 @@
   white-space: nowrap;
 }
 
+.realtimeWait {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-realtime);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+.cancelled {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
 .time:first-child .wait {
   color: var(--color-text);
+}
+
+.time:first-child .wait,
+.time:first-child .realtimeWait {
   font-size: var(--text-lg);
   font-weight: var(--font-weight-black);
+}
+
+.legendRealtime {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-realtime);
+  font-weight: var(--font-weight-bold);
 }
 
 .branch {
