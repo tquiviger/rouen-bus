@@ -26,11 +26,17 @@ export type VehicleCollection = { type: "FeatureCollection"; features: readonly 
  */
 export type VehicleState = "pending" | "shown" | "dimmed" | "removed" | "uncovered";
 
+/**
+ * Résumé sous la carte. `status` est lu par les lecteurs d'écran à chaque changement : il ne
+ * change qu'avec l'état ou le nombre de véhicules. `age` vieillit à chaque battement, sans
+ * annonce.
+ */
+export type VehicleSummary = { status: string; age: string };
+
 export type VehicleDisplay = {
   state: VehicleState;
   vehicles: VehicleCollection;
-  /** Résumé sous la carte, vide quand il n'y a rien à compter. */
-  summary: string;
+  summary: VehicleSummary;
 };
 
 const NONE: VehicleCollection = { type: "FeatureCollection", features: [] };
@@ -47,9 +53,9 @@ export function vehicleDisplay(
   direction: 0 | 1 | null,
 ): VehicleDisplay {
   if (response === null || receivedAtMs === null) {
-    return { state: settled ? "removed" : "pending", ...empty };
+    return settled ? REMOVED : PENDING;
   }
-  if (!response.covered) return { state: "uncovered", ...empty };
+  if (!response.covered) return UNCOVERED;
   const elapsedSeconds = Math.max(0, (nowMs - receivedAtMs) / 1000);
   const status =
     response.feed === null || response.status === "unavailable"
@@ -57,7 +63,7 @@ export function vehicleDisplay(
       : response.status === "stale"
         ? "stale"
         : feedStatus(response.feed, elapsedSeconds);
-  if (status === "unavailable") return { state: "removed", ...empty };
+  if (status === "unavailable") return REMOVED;
 
   const dimmed = status === "stale";
   const features = response.vehicles
@@ -78,16 +84,49 @@ export function vehicleDisplay(
         geometry: { type: "Point", coordinates: [vehicle.lon, vehicle.lat] },
       }),
     );
+  const age = response.feed?.age == null ? null : response.feed.age + elapsedSeconds;
+  const scope = direction === null ? "sur cette ligne" : "dans ce sens";
+  const count = features.length;
+  const counted =
+    count === 0 ? "" : `${count} véhicule${count > 1 ? "s" : ""} en circulation ${scope}.`;
+  const message = !dimmed
+    ? counted || `Aucun véhicule signalé ${scope} pour le moment.`
+    : // Un flux « stale » de moins de 2 min, ou sans âge, l'est parce qu'il tait des véhicules.
+      age !== null && age > STALE_AFTER_SECONDS
+      ? join(counted, "Positions anciennes.")
+      : join(counted, "Positions incomplètes, des véhicules peuvent manquer.");
   return {
     state: dimmed ? "dimmed" : "shown",
     vehicles: { type: "FeatureCollection", features },
-    summary: countSummary(features.length),
+    summary: {
+      status: message,
+      age: age === null ? "" : `Dernier relevé il y a ${readingAge(age)}.`,
+    },
   };
 }
 
-const empty = { vehicles: NONE, summary: "" } as const;
+const join = (...sentences: string[]) => sentences.filter(Boolean).join(" ");
 
-function countSummary(count: number): string {
-  if (count === 0) return "Aucun véhicule signalé dans ce sens pour le moment.";
-  return `${count} véhicule${count > 1 ? "s" : ""} en circulation dans ce sens.`;
+const NO_SUMMARY: VehicleSummary = { status: "", age: "" };
+const PENDING: VehicleDisplay = { state: "pending", vehicles: NONE, summary: NO_SUMMARY };
+const REMOVED: VehicleDisplay = {
+  state: "removed",
+  vehicles: NONE,
+  summary: { status: "Positions des véhicules indisponibles.", age: "" },
+};
+const UNCOVERED: VehicleDisplay = {
+  state: "uncovered",
+  vehicles: NONE,
+  summary: { status: "La position des véhicules n'est pas publiée pour cette ligne.", age: "" },
+};
+
+/**
+ * Âge d'un relevé, arrondi par défaut : à la dizaine de secondes, le rythme d'interrogation
+ * (30 s) ne justifie pas plus de précision.
+ */
+export function readingAge(seconds: number): string {
+  if (seconds < 10) return "moins de 10 s";
+  if (seconds < 60) return `${Math.floor(seconds / 10) * 10} s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min`;
+  return `${Math.floor(seconds / 3600)} h`;
 }

@@ -115,7 +115,7 @@ describe("pollLineVehicles", () => {
 describe("keepUnchangedVehicles", () => {
   const display = (bearing: number): VehicleDisplay => ({
     state: "shown",
-    summary: "1 véhicule en circulation dans ce sens.",
+    summary: { status: "1 véhicule en circulation dans ce sens.", age: "" },
     vehicles: {
       type: "FeatureCollection",
       features: [

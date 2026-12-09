@@ -22,6 +22,7 @@ import type { Bounds, LineMapData } from "./lineMapData.ts";
 import { FIT_OPTIONS, initialCamera, isFatalMapError } from "./mapRules.ts";
 import { basemapStyleUrl, type MapOverlay, traceOverlay } from "./mapStyle.ts";
 import { stopsOverlay } from "./stopsOverlay.tsx";
+import type { VehicleSummary } from "./vehicleDisplay.ts";
 import { useLineVehicles } from "./vehiclePolling.ts";
 import { vehiclesOverlay } from "./vehiclesOverlay.ts";
 
@@ -44,7 +45,7 @@ export type LineMapProps = {
   direction: 0 | 1 | null;
   onOutcome: (outcome: MapOutcome) => void;
   /** Résumé des véhicules, à chaque changement de texte. */
-  onVehicleSummary: (summary: string) => void;
+  onVehicleSummary: (summary: VehicleSummary) => void;
 };
 
 const LOCALE: Record<string, string> = {
@@ -86,7 +87,8 @@ export default function LineMap({
 
   const summaryListener = useRef(onVehicleSummary);
   summaryListener.current = onVehicleSummary;
-  useEffect(() => summaryListener.current(vehicles.summary), [vehicles.summary]);
+  const { status, age } = vehicles.summary;
+  useEffect(() => summaryListener.current({ status, age }), [status, age]);
   // Lus par les écouteurs de MapLibre, posés une fois à la création.
   const latest = useRef({ overlays: allOverlays, onOutcome, scheme, bounds: data.bounds });
   latest.current = { overlays: allOverlays, onOutcome, scheme, bounds: data.bounds };

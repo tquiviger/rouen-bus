@@ -3,10 +3,14 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import metro from "../line/metro.fixture.json" with { type: "json" };
 import { MapPanelView, type MapPanelViewProps, mapLabel } from "./LineMapPanel.tsx";
+import type { VehicleSummary } from "./vehicleDisplay.ts";
 
 const details = metro as unknown as LineDetails;
 const noop = () => {};
-const view = (state: MapPanelViewProps["state"], vehicleSummary = "") =>
+const view = (
+  state: MapPanelViewProps["state"],
+  vehicleSummary: VehicleSummary = { status: "", age: "" },
+) =>
   renderToString(
     <MapPanelView
       state={state}
@@ -55,9 +59,33 @@ describe("MapPanelView", () => {
   });
 
   it("résume les véhicules sous la carte, dans une zone live présente dès le chargement", () => {
-    expect(view({ status: "loading" })).toMatch(/<canvas><\/canvas>.*<p role="status"[^>]*><\/p>/);
-    expect(view({ status: "ready" }, "13 véhicules en circulation dans ce sens.")).toMatch(
-      /<p role="status"[^>]*>13 véhicules en circulation dans ce sens.<\/p><\/section>$/,
+    expect(view({ status: "loading" })).toMatch(
+      /<canvas><\/canvas>.*<p[^>]*><span role="status"><\/span><\/p>/,
     );
+    const summary = {
+      status: "13 véhicules en circulation dans ce sens.",
+      age: "Dernier relevé il y a 40 s.",
+    };
+    expect(view({ status: "ready" }, summary)).toMatch(
+      /<p[^>]*><span role="status">13 véhicules en circulation dans ce sens.<\/span> Dernier relevé il y a 40 s.<\/p><\/section>$/,
+    );
+  });
+
+  it("annonce l'état sans l'âge du relevé, qui change à chaque battement", () => {
+    const html = view(
+      { status: "ready" },
+      { status: "Positions anciennes.", age: "Dernier relevé il y a 3 min." },
+    );
+    expect(html).toContain('<span role="status">Positions anciennes.</span> Dernier relevé');
+    expect(html).not.toMatch(/<p[^>]*role="status"/);
+  });
+
+  it.each([
+    "Aucun véhicule signalé dans ce sens pour le moment.",
+    "Positions des véhicules indisponibles.",
+    "La position des véhicules n'est pas publiée pour cette ligne.",
+  ])("affiche « %s » sous la carte", (status) => {
+    const html = view({ status: "ready" }, { status, age: "" });
+    expect(html).toContain(`<span role="status">${status.replace("'", "&#x27;")}</span></p>`);
   });
 });
