@@ -1,0 +1,98 @@
+name: Lighthouse
+
+# Scores Lighthouse du budget de performance (#27, #119) : à chaque push sur main, et sur une PR
+# seulement si elle porte le label « lighthouse ». Workflow à part pour que la pose d'un label
+# ne relance pas la CI principale.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  # Il télécharge le GTFS du jour : Lighthouse mesure des pages remplies par les vraies données,
+  # qu'un extrait commité finirait par vider en vieillissant.
+  # À laisser hors des contrôles requis : il est sauté sur la plupart des PR et dépend du portail
+  # open data et de runners partagés aux performances variables.
+  lighthouse:
+    name: Lighthouse
+    # Sur « labeled », seule la pose du label lighthouse compte : un autre label ne relance rien.
+    if: >-
+      github.event_name == 'push' ||
+      (contains(github.event.pull_request.labels.*.name, 'lighthouse') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'lighthouse'))
+    # Au niveau du job, pas du workflow : une exécution sautée n'annule pas celle en cours.
+    concurrency:
+      group: lighthouse-${{ github.ref }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Installer les dépendances
+        run: pnpm install --frozen-lockfile
+
+      # Le portail publie au plus un GTFS par jour : une clé par date UTC.
+      - name: Date du jour
+        id: date
+        run: echo "today=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
+      # Un cache créé sur main sert à toutes les PR ; celui d'une PR ne sert qu'à elle.
+      - name: Restaurer le GTFS du jour
+        id: gtfs-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: packages/pipeline/.cache/gtfs
+          key: gtfs-${{ steps.date.outputs.today }}
+
+      # Trois tentatives, à 30 puis 60 s d'écart : le portail open data a des coupures brèves.
+      - name: Télécharger le GTFS
+        if: steps.gtfs-cache.outputs.cache-hit != 'true'
+        run: |
+          for attempt in 1 2 3; do
+            pnpm data:fetch && exit 0
+            if [ "$attempt" -lt 3 ]; then sleep $((attempt * 30)); fi
+          done
+          echo "::error::GTFS indisponible après 3 tentatives : relancer le job plus tard."
+          exit 1
+
+      # Sauvegarde juste après le téléchargement : un échec de Lighthouse ne perd pas le cache.
+      - name: Mettre en cache le GTFS
+        if: steps.gtfs-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: packages/pipeline/.cache/gtfs
+          key: gtfs-${{ steps.date.outputs.today }}
+
+      - name: Générer les données et construire
+        run: pnpm data:build && pnpm build
+
+      # Chrome est préinstallé sur les runners ubuntu-latest. Ubuntu 24.04 restreint les espaces
+      # de noms utilisateur dont dépend le bac à sable de Chrome : --no-sandbox, en CI seulement.
+      # Pas par LHCI_COLLECT__SETTINGS__CHROME_FLAGS, qui remplace tout l'objet settings (vérifié
+      # avec @lhci/cli 0.16.1) ; ni par « extends », qui perdait startServerCommand.
+      - name: Lighthouse
+        run: |
+          jq '.ci.collect.settings.chromeFlags = "--no-sandbox"' apps/web/lighthouserc.json > "$RUNNER_TEMP/lighthouserc.json"
+          LHCI_CONFIG="$RUNNER_TEMP/lighthouserc.json" pnpm perf:lighthouse
+
+      - name: Publier les rapports Lighthouse
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse
+          path: apps/web/.lighthouseci/
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: ignore
