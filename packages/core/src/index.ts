@@ -14,6 +14,15 @@ export type {
 export { toGtfsRow } from "./gtfs-rows.ts";
 export { parseGtfsTime } from "./gtfs-time.ts";
 export type { Line, LineMode } from "./line.ts";
+export type {
+  LineDetails,
+  LineDirection,
+  LineStopArea,
+  LineTrip,
+  Terminus,
+  TripPassage,
+} from "./line-details.ts";
+export { lineDetailsFile, tripPassages } from "./line-details.ts";
 export type { SearchIndex, SearchStopArea } from "./search-index.ts";
 export { DATA_BASE_URL, SEARCH_INDEX_FILE } from "./search-index.ts";
 export type { ServiceCalendar, ServiceDay } from "./service-calendar.ts";
