@@ -25,11 +25,29 @@ export type StopMapPanelProps = {
   webgl?: () => boolean;
 };
 
-type LineState =
-  | { status: "loading" }
+type LineState = { status: "loading" } | LoadedLineState;
+
+export type LoadedLineState =
   | { status: "ready"; details: LineDetails }
   | { status: "unavailable" }
   | { status: "error"; failure: LoadFailure };
+
+/**
+ * Issue du chargement du fichier de la ligne. Introuvable n'est pas un échec : un nouvel essai
+ * n'y changerait rien, il n'est pas proposé.
+ */
+export function loadLineState(
+  lineId: string,
+  loadLine: (lineId: string) => Promise<LineData>,
+): Promise<LoadedLineState> {
+  return loadLine(lineId).then(
+    (data) =>
+      data.status === "ready"
+        ? { status: "ready", details: data.details }
+        : { status: "unavailable" },
+    (error: unknown) => ({ status: "error", failure: loadFailure(error) }),
+  );
+}
 
 /**
  * Carte d'un sens sous sa rangée de la page arrêt : charge le fichier de la ligne et MapLibre à
@@ -56,16 +74,7 @@ export function StopMapPanel({
     setLine({ status: "loading" });
     // Le panneau attendra ce même import : il part sans attendre le fichier de la ligne.
     loader.load().catch(() => {});
-    loadLine(lineId).then(
-      (data) =>
-        active &&
-        setLine(
-          data.status === "ready"
-            ? { status: "ready", details: data.details }
-            : { status: "unavailable" },
-        ),
-      (error: unknown) => active && setLine({ status: "error", failure: loadFailure(error) }),
-    );
+    loadLineState(lineId, loadLine).then((state) => active && setLine(state));
     return () => {
       active = false;
     };

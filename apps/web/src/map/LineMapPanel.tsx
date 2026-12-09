@@ -177,7 +177,7 @@ export function MapPanelView({
     );
   }
   if (state.status === "unavailable") {
-    return <EmptyState>La carte de cette ligne est indisponible.</EmptyState>;
+    return <EmptyState announce>La carte de cette ligne est indisponible.</EmptyState>;
   }
   if (state.status === "error") return <ErrorState failure={state.failure} onRetry={onRetry} />;
   return (

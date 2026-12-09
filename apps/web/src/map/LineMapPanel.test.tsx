@@ -71,11 +71,12 @@ describe("MapPanelView", () => {
     expect(html).not.toContain("<button");
   });
 
-  it("dit la carte indisponible, sans réessai voué à l'échec, quand la ligne n'a pas de fichier", () => {
+  it("annonce la carte indisponible, sans réessai voué à l'échec, quand la ligne n'a pas de fichier", () => {
     const html = view({ status: "unavailable" });
-    expect(html).toContain("La carte de cette ligne est indisponible.");
+    expect(html).toMatch(
+      /<div role="status"[^>]*><p[^>]*>La carte de cette ligne est indisponible.<\/p><\/div>/,
+    );
     expect(html).not.toContain("Réessayer");
-    expect(html).not.toContain('role="alert"');
     expect(html).not.toContain("<canvas>");
   });
 

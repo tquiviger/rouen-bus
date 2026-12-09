@@ -46,10 +46,21 @@ export function ErrorState({
   );
 }
 
-/** Rien à montrer : la raison, et au besoin un lien pour aller plus loin. */
-export function EmptyState({ children, action }: { children: ReactNode; action?: ReactNode }) {
+/**
+ * Rien à montrer : la raison, et au besoin un lien pour aller plus loin. `announce` : il remplace
+ * un chargement en cours, et s'annonce à son apparition.
+ */
+export function EmptyState({
+  children,
+  action,
+  announce = false,
+}: {
+  children: ReactNode;
+  action?: ReactNode;
+  announce?: boolean;
+}) {
   return (
-    <div className={styles.empty}>
+    <div role={announce ? "status" : undefined} className={styles.empty}>
       <p className={styles.message}>{children}</p>
       {action}
     </div>
