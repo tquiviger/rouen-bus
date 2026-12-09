@@ -148,4 +148,31 @@ describe("StopBoardView avec le temps réel", () => {
     expect(renderBoard(board, now, "line", status)).toContain(notice);
     expect(renderBoard(board, now, "hour", status)).toContain(notice);
   });
+
+  it.each(["line", "hour"] as const)(
+    "ne place aucun passage dans une zone live en vue « %s » : un rafraîchissement ne relit rien",
+    (view) => {
+      const markup = (at: Date) =>
+        renderToStaticMarkup(
+          <StopBoardView
+            board={boardAt(at, createPredictions(realtime, departures))}
+            now={at}
+            view={view}
+            realtime="live"
+            onViewChange={() => {}}
+          />,
+        );
+      const liveRegions = (html: string) =>
+        html.match(
+          /<[^>]+(role="(status|alert|log)"|aria-live="(polite|assertive)")[^>]*>.*?<\/p>/g,
+        );
+      const before = markup(now);
+      const after = markup(new Date(now.getTime() + 30_000));
+
+      expect(liveRegions(before)).toHaveLength(1);
+      expect(liveRegions(before)?.[0]).not.toMatch(/\d+ min/);
+      expect(liveRegions(after)).toEqual(liveRegions(before));
+      expect(after).not.toBe(before);
+    },
+  );
 });

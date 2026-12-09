@@ -156,9 +156,22 @@ describe("page ligne", () => {
     expect(html).toMatch(/Vers<\/dt><dd[^>]*>Technopôle ou Georges Braque</);
     expect(html).toContain("Inverser le sens");
     const hrefs = links(html);
-    expect(hrefs[0]).toBe("/arret/tcar-st-bouli");
+    expect(hrefs.find((href) => href?.startsWith("/"))).toBe("/arret/tcar-st-bouli");
     expect(hrefs).toContain("/ligne/tcar-91");
     expect(hrefs.filter((href) => href?.startsWith("/arret/"))).toHaveLength(31);
+  });
+
+  it("permet de sauter la liste des arrêts au clavier, vers la fin du panneau", () => {
+    const html = withRouter(
+      <LineView details={metro as unknown as LineDetails} linesById={linesById} />,
+    );
+    const panel = html.slice(html.indexOf('role="tabpanel"'));
+    const skip = panel.match(/<a href="#([^"]+)"[^>]*>Passer la liste des arrêts<\/a>/);
+    expect(skip).not.toBeNull();
+    expect(panel.indexOf(skip?.[0] ?? "")).toBeLessThan(panel.indexOf("/arret/"));
+    const target = panel.match(new RegExp(`<[^>]*id="${skip?.[1]}"[^>]*>`))?.[0];
+    expect(target).toContain('tabindex="-1"');
+    expect(panel.indexOf(target ?? "")).toBeGreaterThan(panel.lastIndexOf("/arret/"));
   });
 
   it("propose les onglets Arrêts et Horaires, Arrêts d'abord", () => {

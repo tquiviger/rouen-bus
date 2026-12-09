@@ -5,6 +5,8 @@ import { type LoadFailure, loadFailure } from "../components/loadFailure.ts";
 import { LineSkeleton, TimetableSkeleton } from "../components/Skeleton.tsx";
 import { ErrorState } from "../components/States.tsx";
 import { Tabs } from "../components/Tabs.tsx";
+import { documentTitle } from "../layout/documentTitle.ts";
+import { useDocumentTitle } from "../layout/useDocumentTitle.ts";
 import { DirectionBox } from "../line/DirectionBox.tsx";
 import { LineStopList } from "../line/LineStopList.tsx";
 import {
@@ -92,6 +94,7 @@ export function LineView({
   );
   const next = nextDirection(details, directionIndex);
   const { from, to } = directionEnds(details, directionIndex);
+  useDocumentTitle(documentTitle({ name: "line", lineId: line.id }, line.shortName));
 
   return (
     <Page

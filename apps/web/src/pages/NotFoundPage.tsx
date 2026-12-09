@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { markNotFound } from "../layout/documentTitle.ts";
+import { documentTitle, markNotFound } from "../layout/documentTitle.ts";
+import { useDocumentTitle } from "../layout/useDocumentTitle.ts";
 import { Link } from "../router/Router.tsx";
 import styles from "./Page.module.css";
 import { Page } from "./Page.tsx";
@@ -16,6 +17,7 @@ export type NotFoundKind = keyof typeof COPY;
 export function NotFoundPage({ kind = "page" }: { kind?: NotFoundKind }) {
   const { title, text } = COPY[kind];
   useEffect(() => markNotFound(document), []);
+  useDocumentTitle(documentTitle({ name: "notFound" }));
   return (
     <Page title={title} subtitle={text}>
       <ul className={styles.links}>

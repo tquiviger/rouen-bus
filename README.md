@@ -65,10 +65,11 @@ Sur Vercel, le build rend l'URL de l'image Open Graph absolue avec `VERCEL_PROJE
 
 ## Budget de performance
 
-Chaque pull request et chaque push sur `main` lancent le job « Budget de performance » de la CI, en parallèle des tests. Il télécharge le GTFS du jour (trois tentatives), génère les données et construit le front, puis vérifie deux seuils :
+Chaque pull request et chaque push sur `main` lancent le job « Budget de performance » de la CI, en parallèle des tests. Il télécharge le GTFS du jour (trois tentatives), génère les données et construit le front, puis vérifie trois seuils :
 
 - JS initial de chaque page inférieur à 150 Ko gzip (`pnpm perf:js`). Le script lit le manifeste de Vite et compte l'entrée, la page chargée à la demande et leurs imports statiques. L'accueil compte la section des favoris. Un module chargé par `lazy` absent de `PAGES` (`apps/web/scripts/check-initial-js.ts`) fait échouer le script.
 - Score performance Lighthouse mobile d'au moins 95 sur l'accueil, la page arrêt Théâtre des Arts (`/arret/tcar-st-tarts`) et la page du Métro (`/ligne/tcar-90`), en médiane de 5 passages (`pnpm perf:lighthouse`, configuration dans `apps/web/lighthouserc.json`). Avant Lighthouse, le script vérifie que les données de cet arrêt et de cette ligne existent : s'il échoue, l'identifiant a disparu du GTFS et se remplace dans `lighthouserc.json`.
+- Score accessibilité Lighthouse d'au moins 95 sur les mêmes pages (règles axe-core, issue #26).
 
 `vite preview` n'a pas d'API temps réel : la page arrêt est mesurée en horaires théoriques. Les rapports Lighthouse sont publiés en artefact `lighthouse` du job. En CI, Chrome tourne avec `--no-sandbox` (bac à sable indisponible sur Ubuntu 24.04).
 

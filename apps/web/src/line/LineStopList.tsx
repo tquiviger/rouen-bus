@@ -1,5 +1,6 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, useId } from "react";
 import { LineBadge } from "../components/LineBadge.tsx";
+import { SkipLink } from "../components/SkipLink.tsx";
 import { Link } from "../router/Router.tsx";
 import styles from "./LineStopList.module.css";
 import type { StopRow } from "./lineStops.ts";
@@ -12,6 +13,20 @@ export type LineStopListProps = {
 
 /** Arrêts d'un sens le long du tracé de la ligne, avec leurs correspondances. */
 export function LineStopList({ rows, color }: LineStopListProps) {
+  // Chaque arrêt et chaque correspondance est un lien : une centaine de tabulations sur le Métro.
+  const endId = useId();
+  return (
+    <>
+      <SkipLink targetId={endId}>Passer la liste des arrêts</SkipLink>
+      <StopRows rows={rows} color={color} />
+      <p id={endId} tabIndex={-1} className="visually-hidden">
+        Fin de la liste des arrêts
+      </p>
+    </>
+  );
+}
+
+function StopRows({ rows, color }: LineStopListProps) {
   return (
     <ol className={styles.list} style={{ "--line-color": color } as CSSProperties}>
       {rows.map((row, index) => (
