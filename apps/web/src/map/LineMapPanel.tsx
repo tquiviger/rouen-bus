@@ -16,6 +16,7 @@ import type { LineMapProps, MapOutcome } from "./LineMap.tsx";
 import styles from "./LineMapPanel.module.css";
 import { lineMapData } from "./lineMapData.ts";
 import { createModuleLoader, hasWebgl2, type ModuleLoader } from "./moduleLoader.ts";
+import type { VehicleSummary } from "./vehicleDisplay.ts";
 
 export type LineMapModule = { default: ComponentType<LineMapProps> };
 
@@ -54,7 +55,7 @@ export function LineMapPanel({
   const [module, setModule] = useState<LineMapModule | null>(null);
   // Change la clé de la carte : un nouvel essai la recrée et recharge le fond de carte.
   const [attempt, setAttempt] = useState(0);
-  const [vehicleSummary, setVehicleSummary] = useState("");
+  const [vehicleSummary, setVehicleSummary] = useState<VehicleSummary>(NO_SUMMARY);
   const data = useMemo(() => lineMapData(details, directionIndex), [details, directionIndex]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: attempt relance le chargement.
@@ -107,6 +108,8 @@ export function LineMapPanel({
   );
 }
 
+const NO_SUMMARY: VehicleSummary = { status: "", age: "" };
+
 /** Nom de la région de la carte pour les lecteurs d'écran. */
 export function mapLabel(details: LineDetails, directionIndex: number): string {
   const direction = details.directions[directionIndex];
@@ -118,7 +121,7 @@ export type MapPanelViewProps = {
   state: MapPanelState;
   label: string;
   /** Texte sous la carte, vide tant que les véhicules n'ont rien à dire. */
-  vehicleSummary: string;
+  vehicleSummary: VehicleSummary;
   onRetry: () => void;
   onShowStops: () => void;
   /** La carte, absente tant que son module n'est pas là. */
@@ -165,9 +168,10 @@ export function MapPanelView({
 }
 
 /**
- * Région qui occupe la hauteur d'écran restant sous les onglets, résumé compris. Le résumé est
- * une zone live rendue en permanence : il ne change, et ne s'annonce, qu'avec le nombre de
- * véhicules ou leur état, pas à chaque relevé.
+ * Région qui occupe la hauteur d'écran restant sous les onglets, résumé compris. Seul l'état du
+ * résumé est une zone live, rendue en permanence : il ne change, et ne s'annonce, qu'avec le
+ * nombre de véhicules ou leur état. L'âge du relevé, hors de la zone, se lit sans s'annoncer à
+ * chaque battement.
  */
 function MapFrame({
   label,
@@ -175,7 +179,7 @@ function MapFrame({
   children,
 }: {
   label: string;
-  summary: string;
+  summary: VehicleSummary;
   children: ReactNode;
 }) {
   const frame = useRef<HTMLElement>(null);
@@ -203,8 +207,9 @@ function MapFrame({
       style={top === null ? undefined : ({ "--map-top": `${top}px` } as CSSProperties)}
     >
       <div className={styles.map}>{children}</div>
-      <p role="status" className={styles.summary}>
-        {summary}
+      <p className={styles.summary}>
+        <span role="status">{summary.status}</span>
+        {summary.age && ` ${summary.age}`}
       </p>
     </section>
   );
