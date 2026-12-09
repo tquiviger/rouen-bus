@@ -13,6 +13,14 @@ describe("initialCamera", () => {
     expect(initialCamera(null)).toEqual({ center: ROUEN, zoom: 11 });
   });
 
+  it("s'ouvre centrée sur la zone d'arrêt mise au point, assez près pour lire les rues", () => {
+    const focus = {
+      stopArea: { id: "tcar-st-tarts", name: "Théâtre des Arts", lon: 1.09, lat: 49.44 },
+    };
+    expect(initialCamera([1, 49.3, 1.2, 49.5], focus)).toEqual({ center: [1.09, 49.44], zoom: 15 });
+    expect(initialCamera(null, focus)).toEqual({ center: [1.09, 49.44], zoom: 15 });
+  });
+
   it("plafonne le zoom du cadrage, pour une emprise réduite à un point", () => {
     expect(FIT_OPTIONS.maxZoom).toBe(16);
   });

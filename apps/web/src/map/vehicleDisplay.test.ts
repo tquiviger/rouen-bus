@@ -1,6 +1,7 @@
 import type { LineVehicles } from "@rouen-bus/core";
 import { describe, expect, it } from "vitest";
 import type { RealtimeSnapshot } from "../stop/realtimeDisplay.ts";
+import type { MapFocus } from "./mapFocus.ts";
 import metroVehicles from "./metroVehicles.fixture.json" with { type: "json" };
 import { readingAge, vehicleDisplay } from "./vehicleDisplay.ts";
 
@@ -162,6 +163,42 @@ describe("vehicleDisplay", () => {
     const failed = vehicleDisplay(snapshot(null, true), RECEIVED_AT, 0);
     expect(failed.state).toBe("removed");
     expect(failed.summary.status).toBe("Positions des véhicules indisponibles.");
+  });
+});
+
+describe("vehicleDisplay avec une mise au point", () => {
+  const focus: MapFocus = {
+    stopArea: { id: "tcar-st-tarts", name: "Théâtre des Arts", lon: 1.09333, lat: 49.4431 },
+  };
+  const focused = (response: LineVehicles | null) =>
+    vehicleDisplay(snapshot(response), RECEIVED_AT, 0, focus);
+
+  it("ne dessine aucun véhicule ni ne les compte : aucun n'est suivi", () => {
+    const shown = focused(metro);
+    expect(shown.state).toBe("shown");
+    expect(shown.vehicles.features).toEqual([]);
+    expect(shown.summary).toEqual({ status: "", age: "" });
+  });
+
+  it("dit que l'exploitant ne publie pas la position de ses véhicules", () => {
+    const uncovered = focused({
+      generated_at: metro.generated_at,
+      covered: false,
+      status: "unavailable",
+      feed: null,
+      vehicles: [],
+    });
+    expect(uncovered.state).toBe("uncovered");
+    expect(uncovered.summary).toEqual({
+      status: "Cet exploitant ne publie pas la position de ses véhicules.",
+      age: "",
+    });
+  });
+
+  it("dit que les positions sont indisponibles", () => {
+    const down = focused({ ...metro, status: "unavailable", feed: null, vehicles: [] });
+    expect(down.summary).toEqual({ status: "Positions des véhicules indisponibles.", age: "" });
+    expect(vehicleDisplay(snapshot(null, false), RECEIVED_AT, 0, focus).summary.status).toBe("");
   });
 });
 

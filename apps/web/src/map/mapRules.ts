@@ -1,4 +1,5 @@
 import type { Bounds } from "./lineMapData.ts";
+import type { MapFocus } from "./mapFocus.ts";
 
 /** Hôtel de ville de Rouen, [longitude, latitude]. */
 export const ROUEN: readonly [number, number] = [1.0993, 49.4431];
@@ -16,8 +17,15 @@ export type InitialCamera =
   | { bounds: Bounds; fitBoundsOptions: typeof FIT_OPTIONS }
   | { center: readonly [number, number]; zoom: number };
 
-/** Vue d'ouverture de la carte. Sans tracé, MapLibre montrerait le monde entier. */
-export function initialCamera(bounds: Bounds | null): InitialCamera {
+/** Zoom d'une carte mise au point : un peu plus d'un kilomètre de large sur un téléphone. */
+const FOCUS_ZOOM = 15;
+
+/**
+ * Vue d'ouverture de la carte : la zone d'arrêt mise au point, sinon le tracé. Sans l'un ni
+ * l'autre, Rouen : MapLibre montrerait le monde entier.
+ */
+export function initialCamera(bounds: Bounds | null, focus?: MapFocus): InitialCamera {
+  if (focus) return { center: [focus.stopArea.lon, focus.stopArea.lat], zoom: FOCUS_ZOOM };
   return bounds ? { bounds, fitBoundsOptions: FIT_OPTIONS } : { center: ROUEN, zoom: 11 };
 }
 

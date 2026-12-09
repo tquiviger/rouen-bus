@@ -19,6 +19,7 @@ import { useColorScheme } from "./colorScheme.ts";
 import { nearestFeature, TOUCH_RADIUS } from "./hitTest.ts";
 import styles from "./LineMap.module.css";
 import type { Bounds, LineMapData } from "./lineMapData.ts";
+import { focusStopOverlay, type MapFocus } from "./mapFocus.ts";
 import { FIT_OPTIONS, initialCamera, isFatalMapError } from "./mapRules.ts";
 import { basemapStyleUrl, type MapOverlay, traceOverlay } from "./mapStyle.ts";
 import { stopsOverlay } from "./stopsOverlay.tsx";
@@ -46,6 +47,8 @@ export type LineMapProps = {
   onOutcome: (outcome: MapOutcome) => void;
   /** Résumé des véhicules, à chaque changement de texte. */
   onVehicleSummary: (summary: VehicleSummary) => void;
+  /** Zone d'arrêt d'où la carte est ouverte (page arrêt). Sans elle, la carte de la page ligne. */
+  focus?: MapFocus | undefined;
 };
 
 const LOCALE: Record<string, string> = {
@@ -69,16 +72,22 @@ export default function LineMap({
   direction,
   onOutcome,
   onVehicleSummary,
+  focus,
 }: LineMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   // Faux jusqu'au style.load de chaque style : le premier, puis celui de chaque changement de thème.
   const styleLoaded = useRef(false);
   const scheme = useColorScheme();
-  const vehicles = useLineVehicles(lineId, direction);
+  const vehicles = useLineVehicles(lineId, direction, focus);
+  const focusStopArea = focus?.stopArea;
   const lineOverlays = useMemo(
-    () => [traceOverlay(data.trace, color, scheme), stopsOverlay(data.stops, color, scheme)],
-    [data.trace, data.stops, color, scheme],
+    () => [
+      traceOverlay(data.trace, color, scheme),
+      stopsOverlay(data.stops, color, scheme),
+      ...(focusStopArea ? [focusStopOverlay(focusStopArea, color, scheme)] : []),
+    ],
+    [data.trace, data.stops, color, scheme, focusStopArea],
   );
   const allOverlays = useMemo(
     () => [...lineOverlays, vehiclesOverlay(vehicles.vehicles, color, scheme, data.termini)],
@@ -90,13 +99,13 @@ export default function LineMap({
   const { status, age } = vehicles.summary;
   useEffect(() => summaryListener.current({ status, age }), [status, age]);
   // Lus par les écouteurs de MapLibre, posés une fois à la création.
-  const latest = useRef({ overlays: allOverlays, onOutcome, scheme, bounds: data.bounds });
-  latest.current = { overlays: allOverlays, onOutcome, scheme, bounds: data.bounds };
+  const latest = useRef({ overlays: allOverlays, onOutcome, scheme, bounds: data.bounds, focus });
+  latest.current = { overlays: allOverlays, onOutcome, scheme, bounds: data.bounds, focus };
 
   useEffect(() => {
     const element = container.current;
     if (!element) return;
-    const camera = initialCamera(latest.current.bounds);
+    const camera = initialCamera(latest.current.bounds, latest.current.focus);
     let created: MapLibreMap;
     try {
       created = new MapLibreMap({
@@ -157,12 +166,16 @@ export default function LineMap({
     if (map.current && styleLoaded.current) syncOverlays(map.current, allOverlays);
   }, [allOverlays]);
 
+  // Une carte mise au point garde le cadrage sur sa zone d'arrêt.
+  const framesTrace = focus === undefined;
   const shownBounds = useRef(data.bounds);
   useEffect(() => {
-    if (!map.current || !data.bounds || shownBounds.current === data.bounds) return;
+    if (!framesTrace || !map.current || !data.bounds || shownBounds.current === data.bounds) {
+      return;
+    }
     shownBounds.current = data.bounds;
     map.current.fitBounds(asBounds(data.bounds), FIT_OPTIONS);
-  }, [data.bounds]);
+  }, [framesTrace, data.bounds]);
 
   const popup = useOverlayPopup(map, allOverlays);
 

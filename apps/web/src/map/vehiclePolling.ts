@@ -10,6 +10,7 @@ import {
   type Visibility,
 } from "../stop/livePolling.ts";
 import type { RealtimeSnapshot } from "../stop/realtimeDisplay.ts";
+import type { MapFocus } from "./mapFocus.ts";
 import { type VehicleCollection, type VehicleDisplay, vehicleDisplay } from "./vehicleDisplay.ts";
 
 /** Le flux source change toutes les 60 s environ : plus souvent n'apporterait rien (#30). */
@@ -89,7 +90,11 @@ const NO_VEHICLES: RealtimeSnapshot<LineVehicles> = {
  * Véhicules du sens affiché, suivis tant que la carte est montée : l'onglet Carte ne rend son
  * panneau que sélectionné. Un changement de ligne repart de zéro.
  */
-export function useLineVehicles(lineId: string, direction: 0 | 1 | null): VehicleDisplay {
+export function useLineVehicles(
+  lineId: string,
+  direction: 0 | 1 | null,
+  focus?: MapFocus,
+): VehicleDisplay {
   const [live, setLive] = useState({ snapshot: NO_VEHICLES, nowMs: 0 });
   useEffect(() => {
     setLive({ snapshot: NO_VEHICLES, nowMs: 0 });
@@ -103,10 +108,10 @@ export function useLineVehicles(lineId: string, direction: 0 | 1 | null): Vehicl
   return useMemo(() => {
     shown.current = keepUnchangedVehicles(
       shown.current,
-      vehicleDisplay(live.snapshot, live.nowMs, direction),
+      vehicleDisplay(live.snapshot, live.nowMs, direction, focus),
     );
     return shown.current;
-  }, [live, direction]);
+  }, [live, direction, focus]);
 }
 
 /**

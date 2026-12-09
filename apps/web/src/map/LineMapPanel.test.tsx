@@ -58,6 +58,19 @@ describe("MapPanelView", () => {
     expect(html).not.toContain("<canvas>");
   });
 
+  it("dit seulement que la carte ne s'affiche pas sans WebGL, faute de liste où renvoyer", () => {
+    const html = renderToString(
+      <MapPanelView
+        state={{ status: "noWebgl" }}
+        label="Carte"
+        vehicleSummary={{ status: "", age: "" }}
+        onRetry={noop}
+      />,
+    );
+    expect(html).toContain("La carte ne peut pas s&#x27;afficher sur cet appareil.");
+    expect(html).not.toContain("<button");
+  });
+
   it("résume les véhicules sous la carte, dans une zone live présente dès le chargement", () => {
     expect(view({ status: "loading" })).toMatch(
       /<canvas><\/canvas>.*<p[^>]*><span role="status"><\/span><\/p>/,

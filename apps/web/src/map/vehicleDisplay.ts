@@ -1,5 +1,6 @@
 import { feedStatus, type LineVehicles, STALE_AFTER_SECONDS } from "@rouen-bus/core";
 import type { RealtimeSnapshot } from "../stop/realtimeDisplay.ts";
+import type { MapFocus } from "./mapFocus.ts";
 
 export type VehicleFeature = {
   type: "Feature";
@@ -55,8 +56,32 @@ const NONE: VehicleCollection = { type: "FeatureCollection", features: [] };
  * sens inconnu dans le GTFS, tous les véhicules de la ligne.
  * La réponse vieillit entre deux relevés : une position de plus de 2 min disparaît, et le flux
  * passe à `stale` comme le temps réel d'une zone d'arrêt.
+ * Avec une mise au point, le résumé ne dit que l'état des positions, sans compter les véhicules.
  */
 export function vehicleDisplay(
+  snapshot: RealtimeSnapshot<LineVehicles>,
+  nowMs: number,
+  direction: 0 | 1 | null,
+  focus?: MapFocus,
+): VehicleDisplay {
+  const display = lineVehicleDisplay(snapshot, nowMs, direction);
+  if (!focus) return display;
+  // La mise au point ne porte pas encore les passages : aucun véhicule n'est suivi.
+  return { state: display.state, vehicles: NONE, summary: focusSummary(display.state) };
+}
+
+function focusSummary(state: VehicleState): VehicleSummary {
+  switch (state) {
+    case "removed":
+      return REMOVED.summary;
+    case "uncovered":
+      return { status: "Cet exploitant ne publie pas la position de ses véhicules.", age: "" };
+    default:
+      return NO_SUMMARY;
+  }
+}
+
+function lineVehicleDisplay(
   { response, receivedAtMs, settled }: RealtimeSnapshot<LineVehicles>,
   nowMs: number,
   direction: 0 | 1 | null,
