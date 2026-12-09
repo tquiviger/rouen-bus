@@ -61,7 +61,12 @@ export type VehicleSummary = {
  * sans position, ou de plus de 2 min, et pour tous quand l'état n'est ni `shown` ni `dimmed` :
  * lire `state` pour dire pourquoi, pas la longueur de la liste.
  */
-export type FollowedDeparture = { departure: FocusDeparture; vehicle: LineVehicle | null };
+export type FollowedDeparture = {
+  departure: FocusDeparture;
+  vehicle: LineVehicle | null;
+  /** Passage dont l'attente étiquette le véhicule sur la carte : le premier de son trajet (boucle). */
+  labelled: boolean;
+};
 
 export type VehicleDisplay = {
   state: VehicleState;
@@ -163,9 +168,9 @@ function lineDisplay(reading: Reading, direction: 0 | 1 | null): VehicleDisplay 
 /**
  * Véhicules des passages listés, joints par trajet quel que soit le temps réel du passage. Les
  * autres véhicules de la ligne sont masqués. Le flux ne date pas les trajets, et un trajet
- * revient chaque jour de son service : le véhicule va au premier passage listé de son trajet qui
- * n'est pas supprimé et tombe à moins de 12 h. Un véhicule en route passe bien avant ; deux
- * courses d'un même trajet sont à 24 h l'une de l'autre.
+ * revient chaque jour de son service : le véhicule va aux passages listés de son trajet qui ne
+ * sont pas supprimés et tombent à moins de 12 h, et le premier d'entre eux porte l'étiquette. Un
+ * véhicule en route passe bien avant ; deux courses d'un même trajet sont à 24 h l'une de l'autre.
  */
 function focusDisplay(
   reading: Reading,
@@ -177,7 +182,7 @@ function focusDisplay(
       state: reading.state,
       vehicles: NONE,
       summary: FOCUS_SUMMARIES[reading.state],
-      followed: departures.map((departure) => ({ departure, vehicle: null })),
+      followed: departures.map((departure) => ({ departure, vehicle: null, labelled: false })),
     };
   }
   const byTrip = new Map<string, LineVehicle>();
@@ -188,17 +193,15 @@ function focusDisplay(
     departure.kind !== "cancelled" &&
     Math.abs(departure.scheduledAt.getTime() - nowMs) < SAME_SERVICE_DAY_MS;
   const followed = departures.map((departure): FollowedDeparture => {
+    const vehicle = eligible(departure) ? (byTrip.get(departure.tripId) ?? null) : null;
     const first = departures.find((other) => other.tripId === departure.tripId && eligible(other));
-    return {
-      departure,
-      vehicle: first === departure ? (byTrip.get(departure.tripId) ?? null) : null,
-    };
+    return { departure, vehicle, labelled: vehicle !== null && first === departure };
   });
 
   const dimmed = reading.state === "dimmed";
   const features: VehicleFeature[] = [];
-  for (const { departure, vehicle } of followed) {
-    if (vehicle === null) continue;
+  for (const { departure, vehicle, labelled } of followed) {
+    if (vehicle === null || !labelled) continue;
     const feature = vehicleFeature(vehicle, dimmed, reading.clockOffsetMs);
     features.push({ ...feature, properties: { ...feature.properties, wait: departure.wait } });
   }
@@ -208,13 +211,8 @@ function focusDisplay(
     summary: {
       status: dimmed ? staleMessage(reading.age) : "",
       age: ageText(reading.age),
-      // Le second passage d'une boucle n'a pas d'étiquette, mais son véhicule est sur la carte.
-      followed: departures.map((departure) =>
-        followedSentence(
-          departure,
-          eligible(departure) ? (byTrip.get(departure.tripId) ?? null) : null,
-          stopAreaNames,
-        ),
+      followed: followed.map(({ departure, vehicle }) =>
+        followedSentence(departure, vehicle, stopAreaNames),
       ),
     },
     followed,

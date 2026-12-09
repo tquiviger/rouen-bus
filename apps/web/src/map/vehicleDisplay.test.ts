@@ -291,15 +291,17 @@ describe("vehicleDisplay avec une mise au point", () => {
     expect(shown.followed[0]?.vehicle).toBeNull();
   });
 
-  it("ne donne le véhicule qu'au premier passage d'un trajet listé deux fois", () => {
+  it("n'étiquette que le premier passage d'un trajet listé deux fois, fait par le même véhicule", () => {
     const loop = focused(metro, [
       listedAt("TCAR:2759", "3 min", "realtime"),
       listedAt("TCAR:2759", "25 min", "theoretical"),
     ]);
     expect(drawn(loop)).toEqual([["TCAR:Vehicle::832:LOC", "3 min"]]);
-    expect(loop.followed.map(({ vehicle }) => vehicle?.vehicle_id ?? null)).toEqual([
-      "TCAR:Vehicle::832:LOC",
-      null,
+    expect(
+      loop.followed.map(({ vehicle, labelled }) => [vehicle?.vehicle_id ?? null, labelled]),
+    ).toEqual([
+      ["TCAR:Vehicle::832:LOC", true],
+      ["TCAR:Vehicle::832:LOC", false],
     ]);
     // Le même véhicule fera le second passage : le texte ne le dit pas absent de la carte.
     expect(loop.summary.followed).toEqual([
@@ -314,9 +316,11 @@ describe("vehicleDisplay avec une mise au point", () => {
       listedAt("TCAR:2759", "25 min", "theoretical", "2026-12-11T07:25:00Z"),
     ]);
     expect(drawn(loop)).toEqual([["TCAR:Vehicle::832:LOC", "25 min"]]);
-    expect(loop.followed.map(({ vehicle }) => vehicle?.vehicle_id ?? null)).toEqual([
-      null,
-      "TCAR:Vehicle::832:LOC",
+    expect(
+      loop.followed.map(({ vehicle, labelled }) => [vehicle?.vehicle_id ?? null, labelled]),
+    ).toEqual([
+      [null, false],
+      ["TCAR:Vehicle::832:LOC", true],
     ]);
   });
 
@@ -360,9 +364,14 @@ describe("vehicleDisplay avec une mise au point", () => {
   });
 
   it("n'annonce rien quand les positions sont à jour, mais donne l'âge du relevé", () => {
-    expect(focused(metro, departures, 40_000).summary).toMatchObject({
+    expect(focused(metro, departures, 40_000).summary).toEqual({
       status: "",
       age: "Dernier relevé il y a 40 s.",
+      followed: [
+        "3 min, véhicule localisé",
+        "8 min, véhicule non localisé",
+        "14 min, véhicule localisé",
+      ],
     });
   });
 
@@ -386,9 +395,14 @@ describe("vehicleDisplay avec une mise au point", () => {
   });
 
   it("signale des positions incomplètes, comme la carte de la page ligne", () => {
-    expect(focused({ ...metro, status: "stale" }, departures, 30_000).summary).toMatchObject({
+    expect(focused({ ...metro, status: "stale" }, departures, 30_000).summary).toEqual({
       status: "Positions incomplètes, des véhicules peuvent manquer.",
       age: "Dernier relevé il y a 30 s.",
+      followed: [
+        "3 min, véhicule localisé",
+        "8 min, véhicule non localisé",
+        "14 min, véhicule localisé",
+      ],
     });
   });
 
