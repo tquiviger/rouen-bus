@@ -7,7 +7,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "perf:js": "node scripts/check-initial-js.ts",
+    "perf:lighthouse": "node scripts/check-lighthouse-pages.ts && lhci autorun"
   },
   "dependencies": {
     "@fontsource-variable/inter-tight": "^5.3.1",
@@ -16,6 +18,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@lhci/cli": "^0.16.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
