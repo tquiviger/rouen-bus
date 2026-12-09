@@ -14,6 +14,8 @@ export interface LineVehiclesDependencies {
   reader: VehicleReader;
   /** Exploitant et route_id d'une ligne, undefined si elle n'existe pas. */
   lineRoutesOf: (lineId: string) => LineRoutes | undefined;
+  /** Zone d'arrêt (StopArea.id) d'un quai (stop_id), undefined s'il est inconnu. */
+  stopAreaOfPlatform: (stopId: string) => string | undefined;
   /** Horloge en millisecondes. */
   now: () => number;
 }
@@ -52,7 +54,7 @@ function round5(value: number): number {
 /** `GET /api/lines/{lineId}/vehicles`, indépendant du format des Vercel Functions. */
 export async function handleLineVehiclesRequest(
   request: Request,
-  { reader, lineRoutesOf, now }: LineVehiclesDependencies,
+  { reader, lineRoutesOf, stopAreaOfPlatform, now }: LineVehiclesDependencies,
 ): Promise<Response> {
   const lineId = lineIdOf(request);
   const line = lineId === null ? undefined : lineRoutesOf(lineId);
@@ -96,6 +98,7 @@ export async function handleLineVehiclesRequest(
     if (!reported) continue;
     const timestamp = Math.min(reported, nowSeconds);
     if (nowSeconds - timestamp > STALE_AFTER_SECONDS) continue;
+    const stopAreaId = vehicle.stopId === null ? undefined : stopAreaOfPlatform(vehicle.stopId);
     vehicles.push({
       vehicle_id: vehicle.vehicleId,
       trip_id: vehicle.tripId,
@@ -104,6 +107,10 @@ export async function handleLineVehiclesRequest(
       lon: round5(vehicle.lon),
       bearing: vehicle.bearing === null ? null : Math.round(vehicle.bearing),
       timestamp,
+      current_stop:
+        stopAreaId === undefined
+          ? null
+          : { stop_area_id: stopAreaId, status: vehicle.currentStatus },
     });
   }
 
@@ -148,31 +155,53 @@ export interface LineVehiclesHandlerOptions {
   reader: VehicleReader;
   /** Correspondance ligne vers exploitant et route_id, chargée une fois par instance. */
   loadLineRoutes: () => Promise<ReadonlyMap<string, LineRoutes>>;
+  /** Quais par zone d'arrêt (`stop-platforms.json`), chargés une fois par instance. */
+  loadPlatforms: () => Promise<ReadonlyMap<string, readonly string[]>>;
   now: () => number;
 }
 
-/** Handler de la fonction : charge la correspondance des lignes à la première requête. */
+/** Zone d'arrêt de chaque quai. Le pipeline range chaque quai dans une seule zone. */
+function stopAreaByPlatform(
+  platforms: ReadonlyMap<string, readonly string[]>,
+): ReadonlyMap<string, string> {
+  const byPlatform = new Map<string, string>();
+  for (const [stopAreaId, platformIds] of platforms) {
+    for (const platformId of platformIds) byPlatform.set(platformId, stopAreaId);
+  }
+  return byPlatform;
+}
+
+const NO_PLATFORMS: ReadonlyMap<string, string> = new Map();
+
+/**
+ * Handler de la fonction : charge les correspondances des lignes et des quais à la première
+ * requête. Sans la seconde, les véhicules restent servis, sans zone d'arrêt courante.
+ */
 export function createLineVehiclesHandler({
   reader,
   loadLineRoutes,
+  loadPlatforms,
   now,
 }: LineVehiclesHandlerOptions): (request: Request) => Promise<Response> {
   const lineRoutes = loadOnce(loadLineRoutes);
+  const platforms = loadOnce(async () => stopAreaByPlatform(await loadPlatforms()));
 
   return async (request) => {
-    let loaded: ReadonlyMap<string, LineRoutes>;
-    try {
-      loaded = await lineRoutes();
-    } catch (error) {
-      console.error("Correspondance des lignes illisible", error);
+    const [routesResult, platformsResult] = await Promise.allSettled([lineRoutes(), platforms()]);
+    if (routesResult.status === "rejected") {
+      console.error("Correspondance des lignes illisible", routesResult.reason);
       return Response.json(
         { error: "Données des lignes indisponibles" },
         { status: 503, headers: { "Cache-Control": "no-store" } },
       );
     }
+    let byPlatform = NO_PLATFORMS;
+    if (platformsResult.status === "fulfilled") byPlatform = platformsResult.value;
+    else console.error("Correspondance des quais illisible", platformsResult.reason);
     return handleLineVehiclesRequest(request, {
       reader,
-      lineRoutesOf: (lineId) => loaded.get(lineId),
+      lineRoutesOf: (lineId) => routesResult.value.get(lineId),
+      stopAreaOfPlatform: (stopId) => byPlatform.get(stopId),
       now,
     });
   };

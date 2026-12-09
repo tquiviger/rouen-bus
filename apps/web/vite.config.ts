@@ -22,6 +22,7 @@ type RealtimeModule = {
   createLineVehiclesHandler(options: {
     reader: unknown;
     loadLineRoutes: () => Promise<ReadonlyMap<string, unknown>>;
+    loadPlatforms: () => Promise<ReadonlyMap<string, readonly string[]>>;
     now: () => number;
   }): RealtimeHandler;
 };
@@ -31,15 +32,19 @@ async function createDevRealtimeHandler(server: ViteDevServer): Promise<Realtime
     resolve(server.config.root, "../../packages/realtime/src/index.ts"),
   )) as RealtimeModule;
   const readData = (file: string) => readFile(join(server.config.publicDir, "data", file), "utf8");
+  const loadPlatforms = async () =>
+    new Map<string, readonly string[]>(
+      Object.entries(JSON.parse(await readData("stop-platforms.json"))),
+    );
   const stopRealtime = realtime.createStopRealtimeHandler({
     reader: realtime.createRealtimeReader(),
-    loadPlatforms: async () =>
-      new Map(Object.entries(JSON.parse(await readData("stop-platforms.json")))),
+    loadPlatforms,
     now: Date.now,
   });
   const lineVehicles = realtime.createLineVehiclesHandler({
     reader: realtime.createVehicleReader(),
     loadLineRoutes: async () => realtime.parseLineRoutes(await readData("line-routes.json")),
+    loadPlatforms,
     now: Date.now,
   });
   // Les handlers répondent 404 hors de leur route : l'aiguillage n'a pas à être exact.

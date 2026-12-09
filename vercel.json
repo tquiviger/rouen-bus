@@ -20,7 +20,7 @@
       "includeFiles": "apps/web/public/data/stop-platforms.json"
     },
     "api/lines/**/vehicles.ts": {
-      "includeFiles": "apps/web/public/data/line-routes.json"
+      "includeFiles": "apps/web/public/data/{line-routes,stop-platforms}.json"
     }
   },
   "git": {

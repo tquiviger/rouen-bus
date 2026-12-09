@@ -35,6 +35,14 @@ const lineRoutes = new Map<string, LineRoutes>([
   ["tae-f9", { operator: "TAE", routeIds: ["TAE:F9"] }],
 ]);
 
+/** Extrait de stop-platforms.json : les autres quais du flux y sont inconnus. */
+const platforms = new Map<string, readonly string[]>([
+  ["tcar-st-hfrev", ["TCAR:HFREV"]],
+  ["tcar-st-ribou", ["TCAR:RIBOU0", "TCAR:RIBOU3"]],
+]);
+const stopAreaOfPlatform = (stopId: string) =>
+  [...platforms].find(([, platformIds]) => platformIds.includes(stopId))?.[0];
+
 async function respond(
   lineId: string,
   {
@@ -47,6 +55,7 @@ async function respond(
   return handleLineVehiclesRequest(new Request(url), {
     reader: createVehicleReader({ fetch: fixtureFetch(calls, failing) }),
     lineRoutesOf: (id) => lineRoutes.get(id),
+    stopAreaOfPlatform,
     now: () => nowSeconds * 1000,
   });
 }
@@ -61,6 +70,9 @@ function vehicle(overrides: Partial<VehiclePosition> = {}): VehiclePosition {
     lon: 1.1,
     bearing: 90,
     timestamp: TCAR_FEED_TIME,
+    stopId: "TCAR:HFREV",
+    currentStopSequence: 4,
+    currentStatus: "IN_TRANSIT_TO",
     ...overrides,
   };
 }
@@ -76,6 +88,7 @@ async function respondWithFeed(
   return handleLineVehiclesRequest(new Request(url), {
     reader,
     lineRoutesOf: (id) => lineRoutes.get(id),
+    stopAreaOfPlatform,
     now: () => TCAR_FEED_TIME * 1000,
   });
 }
@@ -149,7 +162,48 @@ describe("handleLineVehiclesRequest", () => {
       lon: 1.0476,
       bearing: 144,
       timestamp: 1796755866,
+      current_stop: { stop_area_id: "tcar-st-hfrev", status: "IN_TRANSIT_TO" },
     });
+  });
+
+  it("donne la zone d'arrêt courante de chaque véhicule, null pour un quai inconnu", async () => {
+    const body = (await (await respond("tcar-04")).json()) as LineVehicles;
+    expect(
+      Object.fromEntries(
+        body.vehicles.map((vehicle) => [vehicle.vehicle_id, vehicle.current_stop]),
+      ),
+    ).toEqual({
+      "TCAR:Vehicle::5212:LOC": { stop_area_id: "tcar-st-hfrev", status: "IN_TRANSIT_TO" },
+      "TCAR:Vehicle::3146:LOC": { stop_area_id: "tcar-st-ribou", status: "IN_TRANSIT_TO" },
+      "TCAR:Vehicle::5209:LOC": { stop_area_id: "tcar-st-ribou", status: "STOPPED_AT" },
+      // Quais absents de l'extrait de la correspondance.
+      "TCAR:Vehicle::5301:LOC": null,
+      "TCAR:Vehicle::5313:LOC": null,
+      "TCAR:Vehicle::704:LOC": null,
+    });
+  });
+
+  it("garde le statut « sur le point d'arriver » du flux", async () => {
+    const response = await respondWithFeed({
+      timestamp: TCAR_FEED_TIME,
+      vehicles: [vehicle({ currentStatus: "INCOMING_AT", stopId: "TCAR:RIBOU0" })],
+    });
+
+    const body = (await response.json()) as LineVehicles;
+    expect(body.vehicles[0]?.current_stop).toEqual({
+      stop_area_id: "tcar-st-ribou",
+      status: "INCOMING_AT",
+    });
+  });
+
+  it("donne une zone d'arrêt courante null quand le flux ne publie pas de quai", async () => {
+    const response = await respondWithFeed({
+      timestamp: TCAR_FEED_TIME,
+      vehicles: [vehicle({ stopId: null, currentStopSequence: null })],
+    });
+
+    const body = (await response.json()) as LineVehicles;
+    expect(body.vehicles[0]?.current_stop).toBeNull();
   });
 
   it("retire les positions trop anciennes même quand le flux est encore à jour", async () => {
@@ -240,6 +294,7 @@ describe("createLineVehiclesHandler", () => {
         if (attempts === 1) throw new Error("ENOENT");
         return lineRoutes;
       },
+      loadPlatforms: async () => platforms,
       now: () => TCAR_FEED_TIME * 1000,
     });
     const request = () => new Request("https://rouen-bus.test/api/lines/tcar-90/vehicles");
@@ -253,6 +308,59 @@ describe("createLineVehiclesHandler", () => {
       expect(failed.status).toBe(503);
       expect(failed.headers.get("cache-control")).toBe("no-store");
       expect(recovered.status).toBe(200);
+    } finally {
+      console.error = error;
+    }
+  });
+
+  it("traduit le quai courant en zone d'arrêt par la correspondance des quais", async () => {
+    const handle = createLineVehiclesHandler({
+      reader: createVehicleReader({ fetch: fixtureFetch() }),
+      loadLineRoutes: async () => lineRoutes,
+      loadPlatforms: async () => platforms,
+      now: () => TCAR_FEED_TIME * 1000,
+    });
+
+    const response = await handle(new Request("https://rouen-bus.test/api/lines/tcar-04/vehicles"));
+
+    const body = (await response.json()) as LineVehicles;
+    expect(body.vehicles[0]?.current_stop).toEqual({
+      stop_area_id: "tcar-st-hfrev",
+      status: "IN_TRANSIT_TO",
+    });
+  });
+
+  it("garde les véhicules, sans zone d'arrêt courante, tant que la correspondance des quais est illisible", async () => {
+    let attempts = 0;
+    const logged: unknown[] = [];
+    const handle = createLineVehiclesHandler({
+      reader: createVehicleReader({ fetch: fixtureFetch() }),
+      loadLineRoutes: async () => lineRoutes,
+      loadPlatforms: async () => {
+        attempts += 1;
+        if (attempts === 1) throw new Error("ENOENT");
+        return platforms;
+      },
+      now: () => TCAR_FEED_TIME * 1000,
+    });
+    const request = () => new Request("https://rouen-bus.test/api/lines/tcar-04/vehicles");
+    const error = console.error;
+    console.error = (...args: unknown[]) => logged.push(args);
+
+    try {
+      const degraded = await handle(request());
+      const recovered = (await (await handle(request())).json()) as LineVehicles;
+
+      expect(degraded.status).toBe(200);
+      expect(degraded.headers.get("cache-control")).toBe(
+        "public, s-maxage=20, stale-while-revalidate=40",
+      );
+      const body = (await degraded.json()) as LineVehicles;
+      expect(body.status).toBe("live");
+      expect(body.vehicles).toHaveLength(6);
+      expect(body.vehicles.every((vehicle) => vehicle.current_stop === null)).toBe(true);
+      expect(logged).toHaveLength(1);
+      expect(recovered.vehicles[0]?.current_stop).not.toBeNull();
     } finally {
       console.error = error;
     }

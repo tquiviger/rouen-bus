@@ -1,3 +1,4 @@
+import type { VehicleStopStatus } from "@rouen-bus/core";
 import { PbfReader } from "pbf";
 
 /** Position d'un véhicule, telle que publiée par un flux GTFS-RT VehiclePositions. */
@@ -14,6 +15,12 @@ export interface VehiclePosition {
   readonly bearing: number | null;
   /** Heure du relevé, en secondes POSIX. null si le flux ne la publie pas. */
   readonly timestamp: number | null;
+  /** Quai courant (stop_id), null si le flux ne le publie pas. */
+  readonly stopId: string | null;
+  /** Rang du quai courant dans le trajet, null si le flux ne le publie pas. */
+  readonly currentStopSequence: number | null;
+  /** Statut par rapport au quai courant. */
+  readonly currentStatus: VehicleStopStatus;
 }
 
 export interface DecodedVehicleFeed {
@@ -41,6 +48,9 @@ interface RawVehicle {
   directionId: 0 | 1;
   position: RawPosition | null;
   timestamp: number | null;
+  stopId: string | null;
+  currentStopSequence: number | null;
+  currentStatus: VehicleStopStatus;
 }
 
 // Numéros de champs de gtfs-realtime.proto, limités à ce que l'app utilise.
@@ -51,7 +61,10 @@ const ENTITY_ID = 1;
 const ENTITY_VEHICLE = 4;
 const VEHICLE_TRIP = 1;
 const VEHICLE_POSITION = 2;
+const VEHICLE_CURRENT_STOP_SEQUENCE = 3;
+const VEHICLE_CURRENT_STATUS = 4;
 const VEHICLE_TIMESTAMP = 5;
+const VEHICLE_STOP_ID = 7;
 const VEHICLE_DESCRIPTOR = 8;
 const TRIP_TRIP_ID = 1;
 const TRIP_ROUTE_ID = 5;
@@ -60,6 +73,8 @@ const POSITION_LATITUDE = 1;
 const POSITION_LONGITUDE = 2;
 const POSITION_BEARING = 3;
 const DESCRIPTOR_ID = 1;
+// Valeurs de VehicleStopStatus, dans l'ordre de l'énumération du proto.
+const STOP_STATUSES: readonly VehicleStopStatus[] = ["INCOMING_AT", "STOPPED_AT", "IN_TRANSIT_TO"];
 
 export function decodeVehiclePositions(buffer: Uint8Array): DecodedVehicleFeed {
   const feed: MutableFeed = { timestamp: null, vehicles: [] };
@@ -86,6 +101,9 @@ function readFeedMessage(tag: number, feed: MutableFeed, pbf: PbfReader): void {
         lon,
         bearing: vehicle.position?.bearing ?? null,
         timestamp: vehicle.timestamp,
+        stopId: vehicle.stopId,
+        currentStopSequence: vehicle.currentStopSequence,
+        currentStatus: vehicle.currentStatus,
       });
     }
   }
@@ -111,6 +129,10 @@ function readEntity(tag: number, entity: RawEntity, pbf: PbfReader): void {
       directionId: 0,
       position: null,
       timestamp: null,
+      stopId: null,
+      currentStopSequence: null,
+      // Valeur par défaut du protobuf, que le flux omet comme direction_id à 0.
+      currentStatus: "IN_TRANSIT_TO",
     });
   }
 }
@@ -119,7 +141,12 @@ function readVehicle(tag: number, vehicle: RawVehicle, pbf: PbfReader): void {
   if (tag === VEHICLE_TRIP) pbf.readMessage(readTrip, vehicle);
   else if (tag === VEHICLE_POSITION) {
     vehicle.position = pbf.readMessage(readPosition, { lat: null, lon: null, bearing: null });
+  } else if (tag === VEHICLE_CURRENT_STOP_SEQUENCE) vehicle.currentStopSequence = pbf.readVarint();
+  else if (tag === VEHICLE_CURRENT_STATUS) {
+    // Une valeur hors de l'énumération (version future du proto) garde le statut par défaut.
+    vehicle.currentStatus = STOP_STATUSES[pbf.readVarint()] ?? vehicle.currentStatus;
   } else if (tag === VEHICLE_TIMESTAMP) vehicle.timestamp = pbf.readVarint();
+  else if (tag === VEHICLE_STOP_ID) vehicle.stopId = pbf.readString() || null;
   else if (tag === VEHICLE_DESCRIPTOR) pbf.readMessage(readDescriptor, vehicle);
 }
 
