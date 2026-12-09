@@ -4,11 +4,13 @@ import type {
   LineDirection,
   LineStopArea,
   LineTrip,
+  LonLat,
   StopArea,
   StopTime,
   Terminus,
   Trip,
 } from "@rouen-bus/core";
+import { simplifyPolyline } from "./simplify-polyline.ts";
 
 export interface LineDetailsSources {
   /** Lignes indexées par route_id, dans l'ordre du réseau (buildLines). */
@@ -16,6 +18,10 @@ export interface LineDetailsSources {
   stopAreas: readonly StopArea[];
   trips: readonly Trip[];
   stopTimes: Iterable<StopTime> | AsyncIterable<StopTime>;
+  /** Points de chaque shape par rang croissant, indexés par shape_id (loadShapes). */
+  shapes?: ReadonlyMap<string, readonly LonLat[]>;
+  /** Reçoit le nombre de trajets sans shape, à shape absente de shapes ou de moins de deux points. */
+  counter?: { shapeless: number };
 }
 
 /**
@@ -24,10 +30,18 @@ export interface LineDetailsSources {
  */
 const MAIN_TERMINUS_SHARE = 0.1;
 
+/** Écart maximal du tracé simplifié au chemin publié. */
+const TRACE_TOLERANCE_METERS = 2;
+
+/** 5 décimales : environ 1 m. */
+function roundCoordinate(value: number): number {
+  return Math.round(value * 1e5) / 1e5;
+}
+
 /** Variante : suite de zones d'arrêt desservies, avec ses trajets. */
 interface Variant {
   areaIds: string[];
-  trips: { serviceId: string; minutes: number[] }[];
+  trips: { serviceId: string; shapeId: string | null; minutes: number[] }[];
 }
 
 /**
@@ -39,6 +53,8 @@ export async function buildLineDetails({
   stopAreas,
   trips,
   stopTimes,
+  shapes = new Map(),
+  counter = { shapeless: 0 },
 }: LineDetailsSources): Promise<LineDetails[]> {
   const tripById = new Map(trips.map((trip) => [trip.tripId, trip]));
   const areaById = new Map(stopAreas.map((area) => [area.id, area]));
@@ -80,7 +96,11 @@ export async function buildLineDetails({
     const key = areaIds.join("\n");
     const variant = variants.get(key) ?? { areaIds, trips: [] };
     variants.set(key, variant);
-    variant.trips.push({ serviceId: trip.serviceId, minutes: calls.map((call) => call.minutes) });
+    variant.trips.push({
+      serviceId: trip.serviceId,
+      shapeId: trip.shapeId,
+      minutes: calls.map((call) => call.minutes),
+    });
   }
 
   const lineRank = new Map([...lines.keys()].map((routeId, rank) => [routeId, rank]));
@@ -99,6 +119,35 @@ export async function buildLineDetails({
           : t.name,
       ),
     );
+
+  // Une shape sert à de nombreux trajets, souvent de plusieurs lignes : simplifiée une fois.
+  const simplifiedShapes = new Map<string, LonLat[]>();
+  const traceOf = (variants: readonly Variant[]): LonLat[][] => {
+    const polylines = new Map<string, LonLat[]>();
+    for (const variant of variants) {
+      let stopToStop: LonLat[] | undefined;
+      for (const { shapeId } of variant.trips) {
+        let polyline: LonLat[] = [];
+        if (shapeId !== null) {
+          const shape = shapes.get(shapeId);
+          polyline = simplifiedShapes.get(shapeId) ?? (shape ? tracePolyline(shape) : []);
+          simplifiedShapes.set(shapeId, polyline);
+        }
+        if (polyline.length < 2) {
+          counter.shapeless++;
+          stopToStop ??= tracePolyline(
+            variant.areaIds.flatMap((areaId) => {
+              const area = areaById.get(areaId);
+              return area ? [[area.lon, area.lat] as const] : [];
+            }),
+          );
+          polyline = stopToStop;
+        }
+        if (polyline.length >= 2) polylines.set(JSON.stringify(polyline), polyline);
+      }
+    }
+    return [...polylines.values()];
+  };
 
   return [...lines].map(([routeId, line]) => {
     const directionVariants = [
@@ -161,6 +210,7 @@ export async function buildLineDetails({
         stops,
         variants: rows,
         trips: lineTrips,
+        trace: traceOf(variants),
       };
     });
 
@@ -168,12 +218,15 @@ export async function buildLineDetails({
     const lineStopAreas = Object.fromEntries(
       served.map((areaId): [string, LineStopArea] => {
         const area = areaById.get(areaId);
+        if (!area) throw new Error(`Zone d'arrêt ${areaId} desservie par ${line.id} mais absente`);
         return [
           areaId,
           {
-            name: area?.name ?? areaId,
-            commune: area?.commune?.name ?? null,
-            connections: (area?.routeIds ?? [])
+            name: area.name,
+            commune: area.commune?.name ?? null,
+            lat: roundCoordinate(area.lat),
+            lon: roundCoordinate(area.lon),
+            connections: area.routeIds
               .filter((other) => other !== routeId && lines.has(other))
               .sort((a, b) => (lineRank.get(a) ?? 0) - (lineRank.get(b) ?? 0))
               .map((other) => lines.get(other)?.id ?? other),
@@ -184,6 +237,17 @@ export async function buildLineDetails({
 
     return { line, services, stopAreas: lineStopAreas, directions };
   });
+}
+
+/** Polyligne simplifiée puis arrondie, sans point répété après arrondi. */
+function tracePolyline(points: readonly LonLat[]): LonLat[] {
+  const rounded: LonLat[] = [];
+  for (const [lon, lat] of simplifyPolyline(points, TRACE_TOLERANCE_METERS)) {
+    const point = [roundCoordinate(lon), roundCoordinate(lat)] as const;
+    const previous = rounded.at(-1);
+    if (previous?.[0] !== point[0] || previous[1] !== point[1]) rounded.push(point);
+  }
+  return rounded;
 }
 
 /**

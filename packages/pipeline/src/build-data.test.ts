@@ -36,9 +36,16 @@ const GTFS: Record<string, string> = {
     "TCAR:BOULI1,Boulingrin,49.4467,1.1037,0,TCAR:ST:BOULI",
   ].join("\n"),
   "trips.txt": [
-    "route_id,service_id,trip_id,trip_headsign,direction_id",
-    "TCAR:90,S1,M1,Boulingrin ROUEN,0",
-    "TCAR:01,S1,F1,Stade Diochon PETIT-QUEVILLY,1",
+    "route_id,service_id,trip_id,trip_headsign,direction_id,shape_id",
+    "TCAR:90,S1,M1,Boulingrin ROUEN,0,TCAR:AUTO_M1",
+    "TCAR:01,S1,F1,Stade Diochon PETIT-QUEVILLY,1,TCAR:AUTO_F1",
+  ].join("\n"),
+  "shapes.txt": [
+    "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence",
+    "TCAR:AUTO_M1,49.4467,1.1037,3",
+    "TCAR:AUTO_M1,49.4395,1.0898,1",
+    "TCAR:AUTO_M1,49.443,1.1,2",
+    "TCAR:AUTO_F1,49.4395,1.0898,1",
   ].join("\n"),
   "feed_info.txt": [
     "feed_publisher_name,feed_start_date,feed_end_date",
@@ -176,9 +183,22 @@ describe("buildData", () => {
         stops: ["tcar-st-tarts", "tcar-st-bouli"],
         variants: [[0, 1]],
         trips: [[0, 0, 8 * 60, 5]],
+        trace: [
+          [
+            [1.0898, 49.4395],
+            [1.1, 49.443],
+            [1.1037, 49.4467],
+          ],
+        ],
       },
     ]);
-    expect(metro.stopAreas["tcar-st-tarts"]?.connections).toEqual(["tcar-01"]);
+    expect(metro.stopAreas["tcar-st-tarts"]).toEqual({
+      name: "Théâtre des Arts",
+      commune: "Rouen",
+      lat: 49.4395,
+      lon: 1.0898,
+      connections: ["tcar-01"],
+    });
   });
 
   it("signale les horaires sans heure, ignorés par les départs", async () => {
@@ -195,6 +215,33 @@ describe("buildData", () => {
       expect(warn).toHaveBeenCalledWith(
         "2 horaire(s) sans heure dans stop_times.txt : absents des fichiers de lignes",
       );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("signale les trajets sans shape, tracés d'arrêt à arrêt", async () => {
+    await writeFile(
+      join(dir, "gtfs", "trips.txt"),
+      (GTFS["trips.txt"] ?? "").replace("TCAR:AUTO_M1", "INCONNUE").replace("TCAR:AUTO_F1", ""),
+    );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    try {
+      await build();
+
+      expect(warn).toHaveBeenCalledWith(
+        "2 trajet(s) sans shape dans shapes.txt : tracé d'arrêt à arrêt",
+      );
+      const metro = JSON.parse(
+        await readFile(join(dir, "data", lineDetailsFile("tcar-90")), "utf8"),
+      ) as LineDetails;
+      expect(metro.directions[0]?.trace).toEqual([
+        [
+          [1.0898, 49.4395],
+          [1.1037, 49.4467],
+        ],
+      ]);
     } finally {
       warn.mockRestore();
     }

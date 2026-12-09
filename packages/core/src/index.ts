@@ -9,6 +9,7 @@ export type {
   GtfsRows,
   GtfsTable,
   Route,
+  ShapePoint,
   Stop,
   StopTime,
   Trip,
@@ -21,6 +22,7 @@ export type {
   LineDirection,
   LineStopArea,
   LineTrip,
+  LonLat,
   Terminus,
   TripPassage,
 } from "./line-details.ts";

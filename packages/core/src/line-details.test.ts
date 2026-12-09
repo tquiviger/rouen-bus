@@ -12,6 +12,7 @@ const DIRECTION: LineDirection = {
     [0, 1, 3],
   ],
   trips: [],
+  trace: [],
 };
 
 describe("tripPassages", () => {

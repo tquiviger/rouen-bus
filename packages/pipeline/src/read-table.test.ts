@@ -55,6 +55,7 @@ describe("readTable", () => {
     expect(await collect(readTable(dir, "calendar"))).toEqual([]);
     expect(await collect(readTable(dir, "calendar_dates"))).toEqual([]);
     expect(await collect(readTable(dir, "feed_info"))).toEqual([]);
+    expect(await collect(readTable(dir, "shapes"))).toEqual([]);
   });
 
   it("échoue pour un fichier obligatoire absent", async () => {

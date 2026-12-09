@@ -25,153 +25,225 @@
     "tcar-st-ander": {
       "name": "Parc Andersen",
       "commune": "Bois-Guillaume",
+      "lat": 49.46717,
+      "lon": 1.11724,
       "connections": ["tcar-01", "tcar-305"]
     },
     "tcar-st-bguil": {
       "name": "Mairie de Bois-Guillaume",
       "commune": "Bois-Guillaume",
+      "lat": 49.46995,
+      "lon": 1.11951,
       "connections": ["tcar-01", "tcar-10", "tcar-305"]
     },
-    "tcar-st-bocqu": { "name": "Les Bocquets", "commune": "Bois-Guillaume", "connections": [] },
+    "tcar-st-bocqu": {
+      "name": "Les Bocquets",
+      "commune": "Bois-Guillaume",
+      "lat": 49.47484,
+      "lon": 1.10809,
+      "connections": []
+    },
     "tcar-st-caill": {
       "name": "Lycée du Cailly",
       "commune": "Déville-lès-Rouen",
+      "lat": 49.46237,
+      "lon": 1.04422,
       "connections": ["tcar-04", "tcar-44", "tcar-214", "tcar-363", "tcar-364"]
     },
     "tcar-st-ccomm": {
       "name": "La Vatine - Centre Commercial",
       "commune": "Mont-Saint-Aignan",
+      "lat": 49.47066,
+      "lon": 1.09139,
       "connections": ["tcar-02", "tcar-22", "tcar-43"]
     },
     "tcar-st-cimeb": {
       "name": "Cimetière de Bihorel",
       "commune": "Bihorel",
+      "lat": 49.46336,
+      "lon": 1.12989,
       "connections": ["tcar-10", "tcar-20", "tcar-303"]
     },
     "tcar-st-colbe": {
       "name": "Place Colbert",
       "commune": "Mont-Saint-Aignan",
+      "lat": 49.46169,
+      "lon": 1.07106,
       "connections": ["tcar-91", "tcar-95", "tcar-02", "tcar-07", "tcar-10", "tcar-43", "tcar-98"]
     },
     "tcar-st-coque": {
       "name": "Les Coquets",
       "commune": "Mont-Saint-Aignan",
+      "lat": 49.46206,
+      "lon": 1.07627,
       "connections": ["tcar-91", "tcar-95", "tcar-02", "tcar-07", "tcar-10", "tcar-43", "tcar-98"]
     },
     "tcar-st-croix": {
       "name": "Croix Vaubois",
       "commune": "Mont-Saint-Aignan",
+      "lat": 49.46799,
+      "lon": 1.06802,
       "connections": ["tcar-10"]
     },
     "tcar-st-deboi": {
       "name": "Deux Bois",
       "commune": "Mont-Saint-Aignan",
+      "lat": 49.47113,
+      "lon": 1.06343,
       "connections": ["tcar-43"]
     },
     "tcar-st-dlune": {
       "name": "Demi-Lune",
       "commune": "Maromme",
+      "lat": 49.48007,
+      "lon": 1.04729,
       "connections": ["tcar-92", "tcar-10", "tcar-43", "tcar-364", "tcar-529"]
     },
     "tcar-st-dvill": {
       "name": "Mairie de Déville",
       "commune": "Déville-lès-Rouen",
+      "lat": 49.46984,
+      "lon": 1.04974,
       "connections": ["tcar-92", "tcar-529"]
     },
-    "tcar-st-exupe": { "name": "Saint-Exupéry", "commune": "Mont-Saint-Aignan", "connections": [] },
+    "tcar-st-exupe": {
+      "name": "Saint-Exupéry",
+      "commune": "Mont-Saint-Aignan",
+      "lat": 49.4774,
+      "lon": 1.10082,
+      "connections": []
+    },
     "tcar-st-frech": {
       "name": "Fréchon",
       "commune": "Mont-Saint-Aignan",
+      "lat": 49.46888,
+      "lon": 1.08929,
       "connections": ["tcar-02", "tcar-10", "tcar-43"]
     },
     "tcar-st-fresn": {
       "name": "Place Fresnel",
       "commune": "Déville-lès-Rouen",
+      "lat": 49.4638,
+      "lon": 1.04688,
       "connections": ["tcar-04", "tcar-35", "tcar-363", "tcar-364", "tcar-529"]
     },
     "tcar-st-galli": {
       "name": "Galliéni",
       "commune": "Mont-Saint-Aignan",
+      "lat": 49.46553,
+      "lon": 1.08747,
       "connections": ["tcar-10", "tcar-43"]
     },
     "tcar-st-garma": {
       "name": "Gare de Maromme",
       "commune": "Notre-Dame-de-Bondeville",
+      "lat": 49.48072,
+      "lon": 1.05116,
       "connections": ["tcar-10", "tcar-43"]
     },
     "tcar-st-hdvbe": {
       "name": "Hôtel de Ville - Belvédère",
       "commune": "Mont-Saint-Aignan",
+      "lat": 49.46152,
+      "lon": 1.08108,
       "connections": ["tcar-02", "tcar-07", "tcar-10", "tcar-43", "tcar-98"]
     },
     "tcar-st-jferr": {
       "name": "Jules Ferry",
       "commune": "Déville-lès-Rouen",
+      "lat": 49.46834,
+      "lon": 1.04472,
       "connections": ["tcar-04", "tcar-35", "tcar-363", "tcar-364", "tcar-529"]
     },
     "tcar-st-jvern": {
       "name": "Collège Jules Verne",
       "commune": "Déville-lès-Rouen",
+      "lat": 49.47298,
+      "lon": 1.0604,
       "connections": ["tcar-15", "tcar-43"]
     },
     "tcar-st-maxpo": {
       "name": "Max Pouchet",
       "commune": "Bois-Guillaume",
+      "lat": 49.47048,
+      "lon": 1.11673,
       "connections": ["tcar-10"]
     },
     "tcar-st-mirel": {
       "name": "Mont-Mirel",
       "commune": "Déville-lès-Rouen",
+      "lat": 49.47611,
+      "lon": 1.04845,
       "connections": ["tcar-43"]
     },
     "tcar-st-mtmal": {
       "name": "Mont aux Malades",
       "commune": "Mont-Saint-Aignan",
+      "lat": 49.46549,
+      "lon": 1.07099,
       "connections": ["tcar-91", "tcar-95", "tcar-02", "tcar-10", "tcar-43"]
     },
     "tcar-st-muret": {
       "name": "Murets",
       "commune": "Mont-Saint-Aignan",
+      "lat": 49.46326,
+      "lon": 1.08451,
       "connections": ["tcar-10", "tcar-43"]
     },
     "tcar-st-palis": {
       "name": "Bernard Palissy",
       "commune": "Maromme",
+      "lat": 49.47367,
+      "lon": 1.04887,
       "connections": ["tcar-92", "tcar-529"]
     },
     "tcar-st-reedu": {
       "name": "Centre de Rééducation",
       "commune": "Bihorel",
+      "lat": 49.46211,
+      "lon": 1.12258,
       "connections": ["tcar-305"]
     },
     "tcar-st-sakha": {
       "name": "Andreï Sakharov",
       "commune": "Mont-Saint-Aignan",
+      "lat": 49.47521,
+      "lon": 1.09258,
       "connections": ["tcar-43"]
     },
     "tcar-st-spaul": {
       "name": "Chapelle Saint-Paul",
       "commune": "Déville-lès-Rouen",
+      "lat": 49.4762,
+      "lon": 1.05364,
       "connections": ["tcar-15", "tcar-43"]
     },
     "tcar-st-tamar": {
       "name": "Tamarelle",
       "commune": "Rouen",
+      "lat": 49.46195,
+      "lon": 1.13134,
       "connections": ["tcar-92", "tcar-02", "tcar-10", "tcar-20", "tcar-302", "tcar-303"]
     },
     "tcar-st-varen": {
       "name": "La Varenne",
       "commune": "Mont-Saint-Aignan",
+      "lat": 49.46285,
+      "lon": 1.06745,
       "connections": ["tcar-02", "tcar-07", "tcar-10", "tcar-43", "tcar-98"]
     },
     "tcar-st-venis": {
       "name": "Sainte-Venise - CHU",
       "commune": "Bois-Guillaume",
+      "lat": 49.46391,
+      "lon": 1.11623,
       "connections": ["tcar-305"]
     },
     "tcar-st-viell": {
       "name": "La Vielle",
       "commune": "Bois-Guillaume",
+      "lat": 49.47256,
+      "lon": 1.11188,
       "connections": ["tcar-10", "tcar-11"]
     }
   },
@@ -180,9 +252,19 @@
       "direction": 0,
       "label": "Tamarelle",
       "from": [
-        { "stopAreaId": "tcar-st-caill", "name": "Lycée du Cailly", "commune": "Déville-lès-Rouen" }
+        {
+          "stopAreaId": "tcar-st-caill",
+          "name": "Lycée du Cailly",
+          "commune": "Déville-lès-Rouen"
+        }
       ],
-      "to": [{ "stopAreaId": "tcar-st-tamar", "name": "Tamarelle", "commune": "Rouen" }],
+      "to": [
+        {
+          "stopAreaId": "tcar-st-tamar",
+          "name": "Tamarelle",
+          "commune": "Rouen"
+        }
+      ],
       "stops": [
         "tcar-st-caill",
         "tcar-st-fresn",
@@ -388,14 +470,180 @@
           5, 3, 1436, 0, 1, 2, 1, 0, 0, 0, 2, 1, 1, 2, 2, 1, 1, 0, 0, 0, 1, 0, 1, 1, 1, 2, 0, 1, 1,
           0, 2, 0, 1, 1
         ]
+      ],
+      "trace": [
+        [
+          [1.04443, 49.46252],
+          [1.04705, 49.464],
+          [1.04466, 49.46851],
+          [1.04932, 49.4702],
+          [1.04895, 49.47614],
+          [1.05362, 49.47615],
+          [1.05808, 49.47375],
+          [1.06373, 49.47086],
+          [1.06809, 49.46786],
+          [1.06997, 49.46566],
+          [1.06774, 49.46272],
+          [1.07078, 49.46193],
+          [1.07626, 49.4617],
+          [1.08067, 49.46159],
+          [1.08498, 49.46338],
+          [1.08761, 49.46555],
+          [1.08981, 49.46826],
+          [1.09152, 49.47061],
+          [1.09269, 49.47534],
+          [1.10088, 49.47717],
+          [1.10861, 49.47451],
+          [1.11163, 49.47286],
+          [1.11695, 49.47036],
+          [1.11892, 49.46998],
+          [1.11698, 49.46702],
+          [1.11667, 49.46362],
+          [1.12307, 49.46202],
+          [1.12992, 49.4633],
+          [1.13132, 49.46288],
+          [1.1316, 49.46248]
+        ],
+        [
+          [1.04443, 49.46252],
+          [1.04705, 49.464],
+          [1.04466, 49.46851],
+          [1.04932, 49.4702],
+          [1.04913, 49.47326],
+          [1.0482, 49.47601],
+          [1.0474, 49.47984],
+          [1.05018, 49.48048],
+          [1.06315, 49.47141],
+          [1.06183, 49.47232],
+          [1.06373, 49.47086],
+          [1.06809, 49.46786],
+          [1.06997, 49.46566],
+          [1.06774, 49.46272],
+          [1.07078, 49.46193],
+          [1.07626, 49.4617],
+          [1.08067, 49.46159],
+          [1.08498, 49.46338],
+          [1.08761, 49.46555],
+          [1.08981, 49.46826],
+          [1.09152, 49.47061],
+          [1.09269, 49.47534],
+          [1.10088, 49.47717],
+          [1.10861, 49.47451],
+          [1.11163, 49.47286],
+          [1.11695, 49.47036],
+          [1.11892, 49.46998],
+          [1.11698, 49.46702],
+          [1.11667, 49.46362],
+          [1.12307, 49.46202],
+          [1.12992, 49.4633],
+          [1.13132, 49.46288],
+          [1.1316, 49.46248]
+        ],
+        [
+          [1.04443, 49.46252],
+          [1.04705, 49.464],
+          [1.04466, 49.46851],
+          [1.04932, 49.4702],
+          [1.04895, 49.47614],
+          [1.05362, 49.47615],
+          [1.05808, 49.47375],
+          [1.06373, 49.47086],
+          [1.06809, 49.46786],
+          [1.06997, 49.46566],
+          [1.06774, 49.46272],
+          [1.07078, 49.46193],
+          [1.07626, 49.4617],
+          [1.08067, 49.46159],
+          [1.08498, 49.46338],
+          [1.08761, 49.46555],
+          [1.08981, 49.46826],
+          [1.09152, 49.47061],
+          [1.09269, 49.47534],
+          [1.10088, 49.47717],
+          [1.10861, 49.47451],
+          [1.11163, 49.47286],
+          [1.11695, 49.47036],
+          [1.11892, 49.46998],
+          [1.11698, 49.46702],
+          [1.11667, 49.46362],
+          [1.12307, 49.46202],
+          [1.12992, 49.4633],
+          [1.13132, 49.46288]
+        ],
+        [
+          [1.04443, 49.46252],
+          [1.04705, 49.464],
+          [1.04466, 49.46851],
+          [1.04932, 49.4702],
+          [1.04913, 49.47326],
+          [1.0482, 49.47601],
+          [1.0474, 49.47984],
+          [1.05018, 49.48048],
+          [1.06315, 49.47141],
+          [1.06183, 49.47232],
+          [1.06373, 49.47086],
+          [1.06809, 49.46786],
+          [1.06997, 49.46566],
+          [1.06774, 49.46272],
+          [1.07078, 49.46193],
+          [1.07626, 49.4617],
+          [1.08067, 49.46159],
+          [1.08498, 49.46338],
+          [1.08761, 49.46555],
+          [1.08981, 49.46826],
+          [1.09152, 49.47061],
+          [1.09269, 49.47534],
+          [1.10088, 49.47717],
+          [1.10861, 49.47451],
+          [1.11163, 49.47286],
+          [1.11695, 49.47036],
+          [1.11892, 49.46998],
+          [1.11698, 49.46702],
+          [1.11667, 49.46362],
+          [1.12307, 49.46202],
+          [1.12992, 49.4633],
+          [1.13132, 49.46288]
+        ],
+        [
+          [1.06774, 49.46272],
+          [1.07078, 49.46193],
+          [1.07626, 49.4617],
+          [1.08067, 49.46159],
+          [1.08498, 49.46338],
+          [1.08761, 49.46555],
+          [1.08981, 49.46826],
+          [1.09152, 49.47061],
+          [1.09269, 49.47534],
+          [1.10088, 49.47717],
+          [1.10861, 49.47451],
+          [1.11163, 49.47286],
+          [1.11695, 49.47036],
+          [1.11892, 49.46998],
+          [1.11698, 49.46702],
+          [1.11667, 49.46362],
+          [1.12307, 49.46202],
+          [1.12992, 49.4633],
+          [1.13132, 49.46288],
+          [1.1316, 49.46248]
+        ]
       ]
     },
     {
       "direction": 1,
       "label": "Lycée du Cailly",
-      "from": [{ "stopAreaId": "tcar-st-tamar", "name": "Tamarelle", "commune": "Rouen" }],
+      "from": [
+        {
+          "stopAreaId": "tcar-st-tamar",
+          "name": "Tamarelle",
+          "commune": "Rouen"
+        }
+      ],
       "to": [
-        { "stopAreaId": "tcar-st-caill", "name": "Lycée du Cailly", "commune": "Déville-lès-Rouen" }
+        {
+          "stopAreaId": "tcar-st-caill",
+          "name": "Lycée du Cailly",
+          "commune": "Déville-lès-Rouen"
+        }
       ],
       "stops": [
         "tcar-st-tamar",
@@ -586,6 +834,73 @@
         [
           8, 0, 1313, 0, 1, 2, 1, 1, 0, 2, 0, 1, 2, 1, 0, 2, 0, 1, 2, 1, 1, 2, 0, 1, 2, 1, 1, 1, 1,
           1, 2, 2
+        ]
+      ],
+      "trace": [
+        [
+          [1.1316, 49.46248],
+          [1.12985, 49.46342],
+          [1.12209, 49.46221],
+          [1.11578, 49.4642],
+          [1.1175, 49.46732],
+          [1.11915, 49.47006],
+          [1.11651, 49.47059],
+          [1.11176, 49.47293],
+          [1.10758, 49.47516],
+          [1.10075, 49.47762],
+          [1.09247, 49.47507],
+          [1.0912, 49.47045],
+          [1.08957, 49.46815],
+          [1.08733, 49.46552],
+          [1.08404, 49.46314],
+          [1.08115, 49.46163],
+          [1.07554, 49.46167],
+          [1.0711, 49.46197],
+          [1.06715, 49.46297],
+          [1.07022, 49.46563],
+          [1.06796, 49.46812],
+          [1.06315, 49.47141],
+          [1.05366, 49.47625],
+          [1.04872, 49.47621],
+          [1.04891, 49.47326],
+          [1.04888, 49.47019],
+          [1.04478, 49.46817],
+          [1.04672, 49.46361],
+          [1.04443, 49.46252]
+        ],
+        [
+          [1.1316, 49.46248],
+          [1.12985, 49.46342],
+          [1.12209, 49.46221],
+          [1.11578, 49.4642],
+          [1.1175, 49.46732],
+          [1.11915, 49.47006],
+          [1.11651, 49.47059],
+          [1.11176, 49.47293],
+          [1.10758, 49.47516],
+          [1.10075, 49.47762],
+          [1.09247, 49.47507],
+          [1.0912, 49.47045],
+          [1.08957, 49.46815],
+          [1.08733, 49.46552],
+          [1.08404, 49.46314],
+          [1.08115, 49.46163],
+          [1.07554, 49.46167],
+          [1.0711, 49.46197],
+          [1.06715, 49.46297],
+          [1.07022, 49.46563],
+          [1.06796, 49.46812],
+          [1.06315, 49.47141],
+          [1.06204, 49.47244],
+          [1.06373, 49.47086],
+          [1.05088, 49.48066],
+          [1.04713, 49.47967],
+          [1.04793, 49.47609],
+          [1.04891, 49.47326],
+          [1.04888, 49.47019],
+          [1.04478, 49.46817],
+          [1.04672, 49.46361],
+          [1.04443, 49.46252]
         ]
       ]
     }
