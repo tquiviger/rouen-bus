@@ -15,11 +15,12 @@
     "data:build": "pnpm --filter @rouen-bus/pipeline data:build",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm -r typecheck && tsc --noEmit -p api",
     "test": "pnpm -r test"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
+    "@types/node": "^26.6.11",
     "typescript": "^7.0.2"
   }
 }

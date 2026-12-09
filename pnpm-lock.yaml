@@ -188,6 +188,9 @@ importers:
       '@biomejs/biome':
         specifier: ^2.6.10
         version: 2.6.10
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -256,6 +259,9 @@ importers:
 
   packages/realtime:
     dependencies:
+      '@rouen-bus/core':
+        specifier: workspace:*
+        version: link:../core
       pbf:
         specifier: ^5.2.1
         version: 5.2.1
