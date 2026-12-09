@@ -1,8 +1,8 @@
 import type { AddLayerObject } from "maplibre-gl";
 import { Link } from "../router/Router.tsx";
 import type { StopCollection, StopFeature } from "./lineMapData.ts";
+import styles from "./MapPopup.module.css";
 import { CASING_COLOR, type ColorScheme, type MapOverlay } from "./mapStyle.ts";
-import styles from "./StopPopup.module.css";
 
 export const STOPS_OVERLAY_ID = "stops";
 
@@ -71,8 +71,8 @@ export function stopsOverlay(
 function StopPopup({ stop }: { stop: StopFeature["properties"] }) {
   return (
     <div className={styles.popup}>
-      <p className={styles.name}>{stop.name}</p>
-      {stop.commune && <p className={styles.commune}>{stop.commune}</p>}
+      <p className={styles.title}>{stop.name}</p>
+      {stop.commune && <p className={styles.detail}>{stop.commune}</p>}
       <Link to={{ name: "stop", stopAreaId: stop.id }} className={styles.link}>
         Voir l'arrêt
       </Link>

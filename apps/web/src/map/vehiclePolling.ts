@@ -132,6 +132,8 @@ function sameFeatures(a: VehicleCollection, b: VehicleCollection): boolean {
         feature.properties.heading === other.properties.heading &&
         feature.properties.bearing === other.properties.bearing &&
         feature.properties.dimmed === other.properties.dimmed &&
+        feature.properties.direction === other.properties.direction &&
+        feature.properties.timestamp === other.properties.timestamp &&
         feature.geometry.coordinates[0] === other.geometry.coordinates[0] &&
         feature.geometry.coordinates[1] === other.geometry.coordinates[1]
       );

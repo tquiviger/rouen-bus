@@ -11,6 +11,15 @@ export type VehicleFeature = {
     /** Cap en degrés, 0 sans cap. */
     bearing: number;
     dimmed: boolean;
+    /** direction_id du trajet : la bulle en tire le terminus. */
+    direction: 0 | 1;
+    /** Heure du relevé de la position, en secondes POSIX sur l'horloge du serveur. */
+    timestamp: number;
+    /**
+     * Horloge du client moins celle du serveur, en ms, pour la réponse qui a apporté la position.
+     * Varie de quelques centaines de ms d'une réponse à l'autre avec le réseau : jamais comparé.
+     */
+    clockOffsetMs: number;
   };
   geometry: { type: "Point"; coordinates: readonly [lon: number, lat: number] };
 };
@@ -80,6 +89,9 @@ export function vehicleDisplay(
           heading: vehicle.bearing !== null,
           bearing: vehicle.bearing ?? 0,
           dimmed,
+          direction: vehicle.direction_id,
+          timestamp: vehicle.timestamp,
+          clockOffsetMs: receivedAtMs - response.generated_at * 1000,
         },
         geometry: { type: "Point", coordinates: [vehicle.lon, vehicle.lat] },
       }),

@@ -113,7 +113,7 @@ describe("pollLineVehicles", () => {
 });
 
 describe("keepUnchangedVehicles", () => {
-  const display = (bearing: number): VehicleDisplay => ({
+  const display = (bearing: number, timestamp = 1000, clockOffsetMs = 0): VehicleDisplay => ({
     state: "shown",
     summary: { status: "1 véhicule en circulation dans ce sens.", age: "" },
     vehicles: {
@@ -121,7 +121,15 @@ describe("keepUnchangedVehicles", () => {
       features: [
         {
           type: "Feature",
-          properties: { id: "V1", heading: true, bearing, dimmed: false },
+          properties: {
+            id: "V1",
+            heading: true,
+            bearing,
+            dimmed: false,
+            direction: 0,
+            timestamp,
+            clockOffsetMs,
+          },
           geometry: { type: "Point", coordinates: [1.05, 49.4] },
         },
       ],
@@ -131,6 +139,18 @@ describe("keepUnchangedVehicles", () => {
   it("garde la collection précédente quand les véhicules n'ont pas changé", () => {
     const previous = display(90);
     expect(keepUnchangedVehicles(previous, display(90)).vehicles).toBe(previous.vehicles);
+  });
+
+  it("ignore l'écart d'horloge d'une réponse à l'autre, qui varie avec le réseau", () => {
+    const previous = display(90, 1000, 0);
+    expect(keepUnchangedVehicles(previous, display(90, 1000, 230)).vehicles).toBe(
+      previous.vehicles,
+    );
+  });
+
+  it("prend la nouvelle collection pour un nouveau relevé au même endroit", () => {
+    const next = display(90, 1030);
+    expect(keepUnchangedVehicles(display(90, 1000), next).vehicles).toBe(next.vehicles);
   });
 
   it("prend la nouvelle collection dès qu'un véhicule change", () => {

@@ -36,8 +36,12 @@ export type OverlayImage = {
 export type OverlayPopup = {
   /** Calques sensibles à l'appui, sous-ensemble de `layers`. */
   layers: readonly string[];
-  /** Contenu de la bulle, null pour ne rien ouvrir. */
+  /** Contenu de la bulle, null pour ne rien ouvrir. Devenu null, il ferme la bulle ouverte. */
   content: (featureId: string) => ReactNode;
+  /** Dans la zone de toucher, le calque le plus prioritaire l'emporte sur le plus proche. 0 par défaut. */
+  priority?: number;
+  /** Position actuelle d'un élément qui bouge : la bulle ouverte la suit. */
+  locate?: (featureId: string) => readonly [lon: number, lat: number] | null;
 };
 
 export const TRACE_OVERLAY_ID = "trace";

@@ -59,7 +59,7 @@ Issue #29, ADR 0006. Troisième onglet de la page ligne, après « Arrêts » et
 - Zones d'arrêt du sens : cercles blancs cerclés de la couleur de la ligne, sur un liseré de la couleur du texte principal. Rayon de 3,5 à 6 px, de 6 à 9 px pour les terminus principaux, dessinés au-dessus. Un appui dans un carré de 44 px autour d'une zone d'arrêt ouvre une bulle : nom, commune, lien « Voir l'arrêt ». La bulle suit le thème (fond et filet de l'app, sans ombre ni pointe), son bouton de fermeture fait 44 px. Un appui ailleurs la ferme. Les zones d'arrêt ne sont pas atteignables au clavier : l'onglet Arrêts en est l'équivalent.
 - Cadrage sur tout le tracé du sens à l'ouverture, avec une marge qui dégage les contrôles. L'inversion du sens redessine le tracé et recadre.
 - Cadre : hauteur restante de l'écran sous les onglets (20 rem au moins), filet fin, pas d'ombre. Nord toujours en haut : la rotation est désactivée.
-- Contrôles MapLibre : zoom en haut à droite, boutons de 44 px, filet au lieu de l'ombre. Attribution compacte en bas à droite (OpenFreeMap, OpenMapTiles, OpenStreetMap).
+- Contrôles MapLibre : zoom en bas à droite, au-dessus de l'attribution, pour ne pas couvrir les bulles sur mobile (#83). Boutons de 44 px, filet au lieu de l'ombre. Attribution compacte en bas à droite (OpenFreeMap, OpenMapTiles, OpenStreetMap).
 - États : silhouette pleine pendant le chargement de MapLibre et du style. Erreur et « Réessayer » si le module ou le fond de carte ne répond pas. Sans WebGL 2 : « La carte ne peut pas s'afficher sur cet appareil » et un lien vers la liste des arrêts.
 
 ## Attente avant un passage

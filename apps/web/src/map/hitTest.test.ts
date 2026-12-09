@@ -17,4 +17,16 @@ describe("nearestFeature", () => {
     expect(nearestFeature([candidate("loin", 30, 0)], { x: 0, y: 0 }, 22)).toBeNull();
     expect(nearestFeature([], { x: 0, y: 0 }, 22)).toBeNull();
   });
+
+  it("préfère un élément prioritaire à un élément plus proche dans la zone", () => {
+    const stop = { id: "arrêt", point: { x: 2, y: 0 }, priority: 0 };
+    const vehicle = { id: "véhicule", point: { x: 15, y: 15 }, priority: 1 };
+    expect(nearestFeature([stop, vehicle], { x: 0, y: 0 }, 22)?.id).toBe("véhicule");
+  });
+
+  it("ne retient pas un élément prioritaire hors de la zone", () => {
+    const stop = { id: "arrêt", point: { x: 2, y: 0 }, priority: 0 };
+    const vehicle = { id: "véhicule", point: { x: 30, y: 0 }, priority: 1 };
+    expect(nearestFeature([stop, vehicle], { x: 0, y: 0 }, 22)?.id).toBe("arrêt");
+  });
 });
