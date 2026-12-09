@@ -65,15 +65,20 @@ Sur Vercel, le build rend l'URL de l'image Open Graph absolue avec `VERCEL_PROJE
 
 ## Budget de performance
 
-Chaque pull request et chaque push sur `main` lancent le job « Budget de performance » de la CI, en parallèle des tests. Il télécharge le GTFS du jour (trois tentatives), génère les données et construit le front, puis vérifie trois seuils :
+Le budget vérifie trois seuils, en deux jobs de CI :
+
+- Le job « Budget de JS initial » (workflow `ci.yml`) tourne sur chaque pull request et chaque push sur `main`, en parallèle des tests. Il construit le front sans données ni appel réseau, puis lance `pnpm perf:js`. Il dure environ une minute.
+- Le job « Lighthouse » (workflow `lighthouse.yml`) tourne sur chaque push sur `main`. Sur une pull request, il ne tourne que si elle porte le label `lighthouse` : poser le label le lance, chaque nouveau commit le relance tant que le label reste. Il télécharge le GTFS du jour (trois tentatives), génère les données, construit le front et lance `pnpm perf:lighthouse`. Le GTFS téléchargé est mis en cache pour la journée (clé `gtfs-AAAA-MM-JJ`, date UTC) : les exécutions suivantes du même jour sautent le téléchargement.
+
+Poser le label `lighthouse` sur une PR qui touche au rendu, au chargement des pages ou à l'accessibilité. Les seuils :
 
 - JS initial de chaque page inférieur à 150 Ko gzip (`pnpm perf:js`). Le script lit le manifeste de Vite et compte l'entrée, la page chargée à la demande et leurs imports statiques. L'accueil compte la section des favoris. Un module chargé par `lazy` absent de `PAGES` (`apps/web/scripts/check-initial-js.ts`) fait échouer le script.
 - Score performance Lighthouse mobile d'au moins 95 sur l'accueil, la page arrêt Théâtre des Arts (`/arret/tcar-st-tarts`) et la page du Métro (`/ligne/tcar-90`), en médiane de 5 passages (`pnpm perf:lighthouse`, configuration dans `apps/web/lighthouserc.json`). Avant Lighthouse, le script vérifie que les données de cet arrêt et de cette ligne existent : s'il échoue, l'identifiant a disparu du GTFS et se remplace dans `lighthouserc.json`.
 - Score accessibilité Lighthouse d'au moins 95 sur les mêmes pages (règles axe-core, issue #26).
 
-`vite preview` n'a pas d'API temps réel : la page arrêt est mesurée en horaires théoriques. Les rapports Lighthouse sont publiés en artefact `lighthouse` du job. En CI, Chrome tourne avec `--no-sandbox` (bac à sable indisponible sur Ubuntu 24.04).
+`vite preview` n'a pas d'API temps réel : la page arrêt est mesurée en horaires théoriques. Les rapports Lighthouse sont publiés en artefact `lighthouse` du job « Lighthouse ». En CI, Chrome tourne avec `--no-sandbox` (bac à sable indisponible sur Ubuntu 24.04).
 
-Ce job dépend du portail open data et de runners partagés aux performances variables. Il reste hors des contrôles requis de la protection de branche tant que sa stabilité n'est pas établie.
+Le job « Lighthouse » dépend du portail open data et de runners partagés aux performances variables, et il est sauté sur la plupart des PR. Les deux jobs restent hors des contrôles requis de la protection de branche.
 
 En local, avec Chrome installé :
 
@@ -86,7 +91,7 @@ Les rapports HTML sont dans `apps/web/.lighthouseci/` (ignoré par Git).
 
 ## Rafraîchissement quotidien
 
-Vercel construit la production avec `pnpm build:prod` : chaque déploiement télécharge le GTFS du jour et régénère les données. Le job principal de la CI lance seulement `pnpm build`, sans appel réseau. Seul le job « Budget de performance » télécharge le GTFS (voir plus haut).
+Vercel construit la production avec `pnpm build:prod` : chaque déploiement télécharge le GTFS du jour et régénère les données. Le job principal de la CI lance seulement `pnpm build`, sans appel réseau. Seul le job « Lighthouse » télécharge le GTFS (voir plus haut).
 
 Conséquence assumée : tout déploiement de `main`, correctif du front compris, dépend du portail open data. Si le GTFS est indisponible, le déploiement échoue et la version précédente reste en ligne. Il suffit de redéployer plus tard, depuis le tableau de bord Vercel ou par un lancement manuel du workflow.
 
