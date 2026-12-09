@@ -75,4 +75,16 @@ describe("App", () => {
     const main = html.slice(html.indexOf("<main"));
     expect(main).toMatch(/<a[^>]*href="\/recherche"[^>]*>Rechercher un arrêt<\/a>/);
   });
+
+  it.each(["/", "/recherche", "/ligne/tcar-91", "/arret/tcar-st-tarts", "/inconnu"])(
+    "commence %s par un lien d'évitement vers le contenu principal",
+    (path) => {
+      const html = renderAt(path);
+      const firstFocusable = html.match(/<(a|button|input)\b[^>]*>[^<]*/)?.[0];
+      expect(firstFocusable).toMatch(/^<a[^>]*href="#contenu"[^>]*>Aller au contenu$/);
+      expect(html).toMatch(
+        /<main[^>]*id="contenu"[^>]*tabindex="-1"|<main[^>]*tabindex="-1"[^>]*id="contenu"/,
+      );
+    },
+  );
 });

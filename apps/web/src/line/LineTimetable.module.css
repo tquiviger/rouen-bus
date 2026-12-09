@@ -29,6 +29,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Le bouton du calendrier, atteint à la tabulation dans Chrome, ne rend le champ ni :focus ni
+   :focus-visible, seulement :focus-within ; :has() ne voit pas ce bouton, interne au navigateur
+   (vérifié avec Chrome 155). Les segments de la date gardent la règle globale :focus-visible. */
+.dateInput:focus-within:not(:focus) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
 .empty {
   margin: 0;
   color: var(--color-text-secondary);
@@ -53,6 +61,9 @@
  * horizontal seul capte aussi le collage vertical, qui ne se déclencherait jamais.
  */
 .scroller {
+  /* Bloc conteneur des textes masqués (.visually-hidden, en absolute) de la grille : sans lui,
+     ils débordent de la zone défilante et toute la page défile en largeur. */
+  position: relative;
   max-height: 70dvh;
   overflow: auto;
   overscroll-behavior-x: contain;

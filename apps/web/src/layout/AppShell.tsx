@@ -1,8 +1,10 @@
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { SkipLink } from "../components/SkipLink.tsx";
 import { Link, useRoute } from "../router/Router.tsx";
 import styles from "./AppShell.module.css";
-import { documentTitle } from "./documentTitle.ts";
+import { type ReportedTitle, shownTitle } from "./documentTitle.ts";
 import { SiteFooter } from "./SiteFooter.tsx";
+import { ReportTitleContext } from "./useDocumentTitle.ts";
 
 /**
  * En-tête commun (nom de l'app, accès à la recherche), zone de contenu de chaque écran et pied
@@ -15,8 +17,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   // suffit, et le double effet de StrictMode au montage ne déplace pas le focus.
   const shownRoute = useRef(route);
 
+  const [reportedTitle, setReportedTitle] = useState<ReportedTitle | null>(null);
+  const reportTitle = useCallback((title: string) => setReportedTitle({ route, title }), [route]);
+
   useEffect(() => {
-    document.title = documentTitle(route);
+    document.title = shownTitle(route, reportedTitle);
+  }, [route, reportedTitle]);
+
+  useEffect(() => {
     if (shownRoute.current === route) return;
     shownRoute.current = route;
     // Le lecteur d'écran repart du début du nouvel écran et non du lien cliqué. Sauf si l'écran
@@ -27,6 +35,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <>
+      <SkipLink targetId="contenu">Aller au contenu</SkipLink>
       <header className={styles.header}>
         <div className={styles.bar}>
           <Link to={{ name: "home" }} className={styles.brand}>
@@ -38,8 +47,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
         </div>
       </header>
-      <main ref={main} tabIndex={-1} className={styles.main}>
-        {children}
+      <main ref={main} id="contenu" tabIndex={-1} className={styles.main}>
+        <ReportTitleContext value={reportTitle}>{children}</ReportTitleContext>
       </main>
       <SiteFooter meta={__DATA_META__} />
     </>

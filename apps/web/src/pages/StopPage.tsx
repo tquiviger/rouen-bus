@@ -5,6 +5,8 @@ import { ErrorState } from "../components/States.tsx";
 import { FavouriteToggle } from "../favourites/FavouriteToggle.tsx";
 import { type Favourite, favouritesStore, useFavourites } from "../favourites/favouritesStore.ts";
 import { StorageNotice } from "../favourites/StorageNotice.tsx";
+import { documentTitle } from "../layout/documentTitle.ts";
+import { useDocumentTitle } from "../layout/useDocumentTitle.ts";
 import { type SearchIndexState, searchIndexLoader } from "../search/searchIndexLoader.ts";
 import {
   createRealtimePoller,
@@ -162,6 +164,11 @@ export default function StopPage({ stopAreaId }: { stopAreaId: string }) {
   const board = useMemo(() => boardAt?.(now, predict) ?? null, [boardAt, now, predict]);
 
   const screen = stopScreen(indexState, dataState, stopAreaId);
+  useDocumentTitle(
+    screen.status === "ready" && stopArea
+      ? documentTitle({ name: "stop", stopAreaId }, stopArea.name)
+      : null,
+  );
   if (screen.status !== "ready" || !stopArea || !board) {
     return (
       <StopScreenState
