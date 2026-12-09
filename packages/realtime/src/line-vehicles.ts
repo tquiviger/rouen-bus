@@ -188,6 +188,9 @@ export function createLineVehiclesHandler({
 
   return async (request) => {
     const [routesResult, platformsResult] = await Promise.allSettled([lineRoutes(), platforms()]);
+    if (platformsResult.status === "rejected") {
+      console.error("Correspondance des quais illisible", platformsResult.reason);
+    }
     if (routesResult.status === "rejected") {
       console.error("Correspondance des lignes illisible", routesResult.reason);
       return Response.json(
@@ -195,17 +198,20 @@ export function createLineVehiclesHandler({
         { status: 503, headers: { "Cache-Control": "no-store" } },
       );
     }
-    let byPlatform = NO_PLATFORMS;
-    if (platformsResult.status === "fulfilled") byPlatform = platformsResult.value;
-    else console.error("Correspondance des quais illisible", platformsResult.reason);
+    const byPlatform =
+      platformsResult.status === "fulfilled" ? platformsResult.value : NO_PLATFORMS;
     const response = await handleLineVehiclesRequest(request, {
       reader,
       lineRoutesOf: (lineId) => routesResult.value.get(lineId),
       stopAreaOfPlatform: (stopId) => byPlatform.get(stopId),
       now,
     });
-    // Cache court : le CDN ne doit pas prolonger les zones d'arrêt courantes manquantes.
-    if (platformsResult.status === "rejected" && response.ok) {
+    // Seul le cache d'un flux à jour est raccourci, pour que le CDN ne prolonge pas les zones
+    // d'arrêt courantes manquantes : une ligne non couverte ou inconnue garde le sien.
+    if (
+      platformsResult.status === "rejected" &&
+      response.headers.get("Cache-Control") === LIVE_CACHE_CONTROL
+    ) {
       response.headers.set("Cache-Control", DEGRADED_CACHE_CONTROL);
     }
     return response;

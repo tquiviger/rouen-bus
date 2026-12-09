@@ -365,6 +365,59 @@ describe("createLineVehiclesHandler", () => {
       console.error = error;
     }
   });
+
+  it("garde le cache d'une heure d'une ligne non couverte quand la correspondance des quais est illisible", async () => {
+    const handle = createLineVehiclesHandler({
+      reader: createVehicleReader({ fetch: fixtureFetch() }),
+      loadLineRoutes: async () => lineRoutes,
+      loadPlatforms: async () => {
+        throw new Error("ENOENT");
+      },
+      now: () => TCAR_FEED_TIME * 1000,
+    });
+    const error = console.error;
+    console.error = () => {};
+
+    try {
+      const response = await handle(
+        new Request("https://rouen-bus.test/api/lines/tae-f9/vehicles"),
+      );
+
+      expect(response.headers.get("cache-control")).toBe("public, s-maxage=3600");
+    } finally {
+      console.error = error;
+    }
+  });
+
+  it("journalise les deux échecs quand aucune correspondance n'est lisible", async () => {
+    const logged: unknown[][] = [];
+    const handle = createLineVehiclesHandler({
+      reader: createVehicleReader({ fetch: fixtureFetch() }),
+      loadLineRoutes: async () => {
+        throw new Error("line-routes ENOENT");
+      },
+      loadPlatforms: async () => {
+        throw new Error("stop-platforms ENOENT");
+      },
+      now: () => TCAR_FEED_TIME * 1000,
+    });
+    const error = console.error;
+    console.error = (...args: unknown[]) => logged.push(args);
+
+    try {
+      const response = await handle(
+        new Request("https://rouen-bus.test/api/lines/tcar-04/vehicles"),
+      );
+
+      expect(response.status).toBe(503);
+      expect(logged.map(([, reason]) => (reason as Error).message).sort()).toEqual([
+        "line-routes ENOENT",
+        "stop-platforms ENOENT",
+      ]);
+    } finally {
+      console.error = error;
+    }
+  });
 });
 
 describe("parseStopPlatforms", () => {

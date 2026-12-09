@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { LINE_ROUTES_FILE, STOP_PLATFORMS_FILE } from "@rouen-bus/core";
 import react from "@vitejs/plugin-react";
 import type { Plugin, ViteDevServer } from "vite";
 import { defineConfig } from "vitest/config";
@@ -34,7 +35,7 @@ async function createDevRealtimeHandler(server: ViteDevServer): Promise<Realtime
   )) as RealtimeModule;
   const readData = (file: string) => readFile(join(server.config.publicDir, "data", file), "utf8");
   const loadPlatforms = async () =>
-    realtime.parseStopPlatforms(await readData("stop-platforms.json"));
+    realtime.parseStopPlatforms(await readData(STOP_PLATFORMS_FILE));
   const stopRealtime = realtime.createStopRealtimeHandler({
     reader: realtime.createRealtimeReader(),
     loadPlatforms,
@@ -42,7 +43,7 @@ async function createDevRealtimeHandler(server: ViteDevServer): Promise<Realtime
   });
   const lineVehicles = realtime.createLineVehiclesHandler({
     reader: realtime.createVehicleReader(),
-    loadLineRoutes: async () => realtime.parseLineRoutes(await readData("line-routes.json")),
+    loadLineRoutes: async () => realtime.parseLineRoutes(await readData(LINE_ROUTES_FILE)),
     loadPlatforms,
     now: Date.now,
   });
