@@ -19,6 +19,32 @@
   font-size: var(--text-sm);
 }
 
+.outside {
+  padding-top: var(--space-3);
+}
+
+.approximate {
+  margin: var(--space-2) 0 0;
+  font-weight: var(--font-weight-bold);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+
+.help {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  color: var(--color-text-secondary);
+}
+
+.help > li + li {
+  margin-top: var(--space-2);
+}
+
 .button {
   min-height: 2.75rem;
   padding-inline: var(--space-4);
