@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { FavouriteToggle } from "../favourites/FavouriteToggle.tsx";
+import { type Favourite, favouritesStore, useFavourites } from "../favourites/favouritesStore.ts";
+import { StorageNotice } from "../favourites/StorageNotice.tsx";
 import { Link } from "../router/Router.tsx";
 import { searchIndexLoader } from "../search/searchIndexLoader.ts";
 import {
@@ -66,6 +69,8 @@ export default function StopPage({ stopAreaId }: { stopAreaId: string }) {
   const [attempt, setAttempt] = useState(0);
   const [view, setView] = useState(() => readStopView(browserStorage()));
   const { now, snapshot } = useLiveStop(stopAreaId);
+  // Abonnement : les étoiles se redessinent à chaque ajout ou retrait.
+  const favourites = useFavourites();
 
   useEffect(() => searchIndexLoader.load(), []);
 
@@ -145,8 +150,20 @@ export default function StopPage({ stopAreaId }: { stopAreaId: string }) {
     );
   }
 
+  const stopFavourite: Favourite = { kind: "stop", stopAreaId, stopName: stopArea.name };
   return (
-    <Page title={stopArea.name} subtitle={stopArea.commune ?? undefined}>
+    <Page
+      title={stopArea.name}
+      subtitle={stopArea.commune ?? undefined}
+      action={
+        <FavouriteToggle
+          active={favouritesStore.has(stopFavourite)}
+          label={stopArea.name}
+          onToggle={() => favouritesStore.toggle(stopFavourite)}
+        />
+      }
+    >
+      <StorageNotice state={favourites} />
       <StopBoardView
         board={board}
         now={now}
@@ -155,6 +172,24 @@ export default function StopPage({ stopAreaId }: { stopAreaId: string }) {
         onViewChange={(next) => {
           setView(next);
           writeStopView(browserStorage(), next);
+        }}
+        rowAction={(line, row) => {
+          const favourite: Favourite = {
+            kind: "direction",
+            stopAreaId,
+            stopName: stopArea.name,
+            lineId: line.id,
+            lineName: line.shortName,
+            direction: row.direction,
+            label: row.label,
+          };
+          return (
+            <FavouriteToggle
+              active={favouritesStore.has(favourite)}
+              label={`${line.shortName} vers ${row.label}`}
+              onToggle={() => favouritesStore.toggle(favourite)}
+            />
+          );
         }}
       />
     </Page>

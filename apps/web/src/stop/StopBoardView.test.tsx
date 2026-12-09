@@ -77,6 +77,27 @@ describe("StopBoardView", () => {
       "Aucun passage prévu à cet arrêt dans les 7 prochains jours.",
     );
   });
+
+  it("place l'action de chaque sens dans sa ligne, avec la ligne et le sens visés", () => {
+    const now = new Date("2026-12-11T07:00:00Z");
+    const html = renderToStaticMarkup(
+      <StopBoardView
+        board={createStopBoard(input(theatre))(now)}
+        now={now}
+        view="line"
+        realtime="pending"
+        onViewChange={() => {}}
+        rowAction={(line, row) => <button type="button">{`${line.id}/${row.direction}`}</button>}
+      />,
+    );
+
+    const actions = [...html.matchAll(/<button type="button">([^<]+)</g)].map(([, label]) => label);
+    expect(actions).toEqual(
+      expect.arrayContaining(["tcar-90/0", "tcar-90/1", "tcar-91/0", "tcar-33/1"]),
+    );
+    // Une action par sens affiché, et seulement dans la vue « Par ligne ».
+    expect(actions).toHaveLength(html.match(/Vers <\/span>/g)?.length ?? 0);
+  });
 });
 
 describe("StopBoardView avec le temps réel", () => {

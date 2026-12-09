@@ -41,6 +41,10 @@ describe("App", () => {
     expect(renderAt("/")).toContain("Horaires du réseau Astuce");
   });
 
+  it("explique sur l'accueil comment ajouter un favori tant qu'il n'y en a aucun", () => {
+    expect(renderAt("/")).toContain("Ajoutez un arrêt ou un sens en favori avec l&#x27;étoile");
+  });
+
   it("affiche sur l'écran de recherche un champ dans un repère de recherche et annonce le chargement", () => {
     const html = renderAt("/recherche");
     expect(html).toMatch(/<search>.*<input[^>]*type="search"/s);
