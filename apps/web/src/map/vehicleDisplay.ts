@@ -47,16 +47,26 @@ export type VehicleState = "pending" | "shown" | "dimmed" | "removed" | "uncover
 /**
  * Résumé sous la carte. `status` est lu par les lecteurs d'écran à chaque changement : il ne
  * change qu'avec l'état ou le nombre de véhicules. `age` vieillit à chaque battement, sans
- * annonce.
+ * annonce, comme `followed`.
  */
-export type VehicleSummary = { status: string; age: string };
+export type VehicleSummary = {
+  status: string;
+  age: string;
+  /** Mise au point : une phrase par passage, dans l'ordre de la liste. Absent sans elle. */
+  followed?: readonly string[];
+};
 
 /**
  * Passage de la mise au point et son véhicule suivi : null pour un passage supprimé, un trajet
  * sans position, ou de plus de 2 min, et pour tous quand l'état n'est ni `shown` ni `dimmed` :
  * lire `state` pour dire pourquoi, pas la longueur de la liste.
  */
-export type FollowedDeparture = { departure: FocusDeparture; vehicle: LineVehicle | null };
+export type FollowedDeparture = {
+  departure: FocusDeparture;
+  vehicle: LineVehicle | null;
+  /** Passage dont l'attente étiquette le véhicule sur la carte : le premier de son trajet (boucle). */
+  labelled: boolean;
+};
 
 export type VehicleDisplay = {
   state: VehicleState;
@@ -81,7 +91,7 @@ export function vehicleDisplay(
   focus?: MapFocus,
 ): VehicleDisplay {
   const reading = readVehicles(snapshot, nowMs);
-  return focus ? focusDisplay(reading, focus.departures, nowMs) : lineDisplay(reading, direction);
+  return focus ? focusDisplay(reading, focus, nowMs) : lineDisplay(reading, direction);
 }
 
 /** Réponse lue à l'instant du client : positions de moins de 2 min, état et âge du flux. */
@@ -158,13 +168,13 @@ function lineDisplay(reading: Reading, direction: 0 | 1 | null): VehicleDisplay 
 /**
  * Véhicules des passages listés, joints par trajet quel que soit le temps réel du passage. Les
  * autres véhicules de la ligne sont masqués. Le flux ne date pas les trajets, et un trajet
- * revient chaque jour de son service : le véhicule va au premier passage listé de son trajet qui
- * n'est pas supprimé et tombe à moins de 12 h. Un véhicule en route passe bien avant ; deux
- * courses d'un même trajet sont à 24 h l'une de l'autre.
+ * revient chaque jour de son service : le véhicule va aux passages listés de son trajet qui ne
+ * sont pas supprimés et tombent à moins de 12 h, et le premier d'entre eux porte l'étiquette. Un
+ * véhicule en route passe bien avant ; deux courses d'un même trajet sont à 24 h l'une de l'autre.
  */
 function focusDisplay(
   reading: Reading,
-  departures: readonly FocusDeparture[],
+  { departures, stopAreaNames }: MapFocus,
   nowMs: number,
 ): VehicleDisplay {
   if (!("vehicles" in reading)) {
@@ -172,7 +182,7 @@ function focusDisplay(
       state: reading.state,
       vehicles: NONE,
       summary: FOCUS_SUMMARIES[reading.state],
-      followed: departures.map((departure) => ({ departure, vehicle: null })),
+      followed: departures.map((departure) => ({ departure, vehicle: null, labelled: false })),
     };
   }
   const byTrip = new Map<string, LineVehicle>();
@@ -183,26 +193,56 @@ function focusDisplay(
     departure.kind !== "cancelled" &&
     Math.abs(departure.scheduledAt.getTime() - nowMs) < SAME_SERVICE_DAY_MS;
   const followed = departures.map((departure): FollowedDeparture => {
+    const vehicle = eligible(departure) ? (byTrip.get(departure.tripId) ?? null) : null;
     const first = departures.find((other) => other.tripId === departure.tripId && eligible(other));
-    return {
-      departure,
-      vehicle: first === departure ? (byTrip.get(departure.tripId) ?? null) : null,
-    };
+    return { departure, vehicle, labelled: vehicle !== null && first === departure };
   });
 
   const dimmed = reading.state === "dimmed";
   const features: VehicleFeature[] = [];
-  for (const { departure, vehicle } of followed) {
-    if (vehicle === null) continue;
+  for (const { departure, vehicle, labelled } of followed) {
+    if (vehicle === null || !labelled) continue;
     const feature = vehicleFeature(vehicle, dimmed, reading.clockOffsetMs);
     features.push({ ...feature, properties: { ...feature.properties, wait: departure.wait } });
   }
   return {
     state: reading.state,
     vehicles: { type: "FeatureCollection", features },
-    summary: { status: dimmed ? staleMessage(reading.age) : "", age: ageText(reading.age) },
+    summary: {
+      status: dimmed ? staleMessage(reading.age) : "",
+      age: ageText(reading.age),
+      followed: followed.map(({ departure, vehicle }) =>
+        followedSentence(departure, vehicle, stopAreaNames),
+      ),
+    },
     followed,
   };
+}
+
+/** « 3 min, à Boulingrin » : où en est le véhicule d'un passage, équivalent texte de la carte. */
+function followedSentence(
+  departure: FocusDeparture,
+  vehicle: LineVehicle | null,
+  stopAreaNames: ReadonlyMap<string, string>,
+): string {
+  return `${departure.wait}, ${whereIs(departure, vehicle, stopAreaNames)}`;
+}
+
+function whereIs(
+  departure: FocusDeparture,
+  vehicle: LineVehicle | null,
+  stopAreaNames: ReadonlyMap<string, string>,
+): string {
+  if (departure.kind === "cancelled") return "supprimé";
+  if (vehicle === null) {
+    return departure.kind === "theoretical"
+      ? "horaire théorique, véhicule non localisé"
+      : "véhicule non localisé";
+  }
+  const currentStop = vehicle.current_stop;
+  const name = currentStop && stopAreaNames.get(currentStop.stop_area_id);
+  if (!name) return "véhicule localisé";
+  return `${currentStop.status === "STOPPED_AT" ? "à" : "vers"} ${name}`;
 }
 
 function vehicleFeature(
@@ -256,11 +296,18 @@ const UNCOVERED: VehicleDisplay = {
   summary: { status: "La position des véhicules n'est pas publiée pour cette ligne.", age: "" },
   followed: [],
 };
-/** Mise au point sans positions : dit pourquoi les passages de la rangée n'ont pas de véhicule. */
+/**
+ * Mise au point sans positions : dit pourquoi les passages de la rangée n'ont pas de véhicule,
+ * sans phrase par passage (la rangée donne déjà leurs attentes).
+ */
 const FOCUS_SUMMARIES: Record<"pending" | "removed" | "uncovered", VehicleSummary> = {
-  pending: NO_SUMMARY,
-  removed: REMOVED.summary,
-  uncovered: { status: "Cet exploitant ne publie pas la position de ses véhicules.", age: "" },
+  pending: { ...NO_SUMMARY, followed: [] },
+  removed: { ...REMOVED.summary, followed: [] },
+  uncovered: {
+    status: "Cet exploitant ne publie pas la position de ses véhicules.",
+    age: "",
+    followed: [],
+  },
 };
 
 /**

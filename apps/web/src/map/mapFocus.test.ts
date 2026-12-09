@@ -9,6 +9,7 @@ const BASEMAP_BACKGROUND = { light: "#f2f3f0", dark: "#0c0c0c" } as const;
 const focus: MapFocus = {
   stopArea: { id: "tcar-st-tarts", name: "Théâtre des Arts", lon: 1.09, lat: 49.44 },
   departures: [],
+  stopAreaNames: new Map(),
 };
 
 const NO_STOPS = { type: "FeatureCollection", features: [] } as const;

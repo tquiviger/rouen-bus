@@ -11,7 +11,12 @@ import {
 } from "../stop/livePolling.ts";
 import type { RealtimeSnapshot } from "../stop/realtimeDisplay.ts";
 import type { MapFocus } from "./mapFocus.ts";
-import { type VehicleCollection, type VehicleDisplay, vehicleDisplay } from "./vehicleDisplay.ts";
+import {
+  type VehicleCollection,
+  type VehicleDisplay,
+  type VehicleSummary,
+  vehicleDisplay,
+} from "./vehicleDisplay.ts";
 
 /** Le flux source change toutes les 60 s environ : plus souvent n'apporterait rien (#30). */
 export const VEHICLES_INTERVAL_MS = 30_000;
@@ -115,15 +120,29 @@ export function useLineVehicles(
 }
 
 /**
- * `next`, avec la collection de `previous` si les véhicules sont les mêmes : la carte ne
- * renvoie à MapLibre que des données qui ont changé, pas une copie à chaque battement.
+ * `next`, avec la collection et le résumé de `previous` s'ils n'ont pas changé : la carte ne
+ * renvoie à MapLibre et au panneau que des données qui ont changé, pas une copie à chaque
+ * battement.
  */
 export function keepUnchangedVehicles(
   previous: VehicleDisplay | null,
   next: VehicleDisplay,
 ): VehicleDisplay {
-  if (previous === null || !sameFeatures(previous.vehicles, next.vehicles)) return next;
-  return { ...next, vehicles: previous.vehicles };
+  if (previous === null) return next;
+  return {
+    ...next,
+    vehicles: sameFeatures(previous.vehicles, next.vehicles) ? previous.vehicles : next.vehicles,
+    summary: sameSummary(previous.summary, next.summary) ? previous.summary : next.summary,
+  };
+}
+
+function sameSummary(a: VehicleSummary, b: VehicleSummary): boolean {
+  return (
+    a.status === b.status &&
+    a.age === b.age &&
+    a.followed?.length === b.followed?.length &&
+    (a.followed ?? []).every((sentence, index) => sentence === b.followed?.[index])
+  );
 }
 
 function sameFeatures(a: VehicleCollection, b: VehicleCollection): boolean {

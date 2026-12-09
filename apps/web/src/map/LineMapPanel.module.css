@@ -9,7 +9,11 @@
   height: max(20rem, calc(100svh - var(--map-top, 12rem) - var(--space-4)));
 }
 
-/* Sous une rangée de la page arrêt : lisible sans repousser toute la page hors de l'écran. */
+/*
+ * Sous une rangée de la page arrêt : lisible sans repousser toute la page hors de l'écran. Les
+ * phrases des passages réduisent la carte à leur arrivée : le recentrage de MapLibre garde le
+ * cadrage dans les marges de FOCUS_FIT_OPTIONS.
+ */
 .fixed {
   height: clamp(16rem, 45svh, 24rem);
 }
@@ -27,6 +31,15 @@
   min-height: calc(var(--text-sm) * var(--leading-normal));
   margin: 0;
   color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.followed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text);
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
 }

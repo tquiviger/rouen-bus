@@ -106,8 +106,9 @@ export default function LineMap({
 
   const summaryListener = useRef(onVehicleSummary);
   summaryListener.current = onVehicleSummary;
-  const { status, age } = vehicles.summary;
-  useEffect(() => summaryListener.current({ status, age }), [status, age]);
+  // Même objet tant que ses textes ne changent pas (keepUnchangedVehicles).
+  const summary = vehicles.summary;
+  useEffect(() => summaryListener.current(summary), [summary]);
   // Lus par les écouteurs de MapLibre, posés une fois à la création.
   const latest = useRef({ overlays: allOverlays, onOutcome, scheme, bounds: data.bounds, focus });
   latest.current = { overlays: allOverlays, onOutcome, scheme, bounds: data.bounds, focus };

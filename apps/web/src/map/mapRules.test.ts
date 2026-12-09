@@ -21,6 +21,7 @@ describe("initialCamera", () => {
     const focus = {
       stopArea: { id: "tcar-st-tarts", name: "Théâtre des Arts", lon: 1.09, lat: 49.44 },
       departures: [],
+      stopAreaNames: new Map(),
     };
     expect(initialCamera([1, 49.3, 1.2, 49.5], focus)).toEqual({ center: [1.09, 49.44], zoom: 15 });
     expect(initialCamera(null, focus)).toEqual({ center: [1.09, 49.44], zoom: 15 });
@@ -45,15 +46,17 @@ describe("focusFrame", () => {
   it("englobe la zone d'arrêt et le véhicule du premier passage qui en a un", () => {
     expect(
       focusFrame(stopArea, [
-        { departure: departure("A"), vehicle: null },
-        { departure: departure("B"), vehicle: vehicle(1.05824, 49.41616) },
-        { departure: departure("C"), vehicle: vehicle(1.2, 49.5) },
+        { departure: departure("A"), vehicle: null, labelled: false },
+        { departure: departure("B"), vehicle: vehicle(1.05824, 49.41616), labelled: true },
+        { departure: departure("C"), vehicle: vehicle(1.2, 49.5), labelled: true },
       ]),
     ).toEqual([1.05824, 49.41616, 1.09333, 49.4431]);
   });
 
   it("ne cadre rien tant qu'aucun passage n'a de véhicule", () => {
-    expect(focusFrame(stopArea, [{ departure: departure("A"), vehicle: null }])).toBeNull();
+    expect(
+      focusFrame(stopArea, [{ departure: departure("A"), vehicle: null, labelled: false }]),
+    ).toBeNull();
     expect(focusFrame(stopArea, [])).toBeNull();
   });
 });

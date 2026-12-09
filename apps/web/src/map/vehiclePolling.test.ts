@@ -176,6 +176,22 @@ describe("keepUnchangedVehicles", () => {
     const next = withWait("2 min");
     expect(keepUnchangedVehicles(withWait("3 min"), next).vehicles).toBe(next.vehicles);
   });
+
+  it("garde le résumé précédent tant que ses textes sont les mêmes", () => {
+    const withSentences = (followed: string[]): VehicleDisplay => ({
+      ...display(90),
+      summary: { status: "", age: "Dernier relevé il y a 40 s.", followed },
+    });
+    const previous = withSentences(["3 min, vers Boulingrin"]);
+    expect(keepUnchangedVehicles(previous, withSentences(["3 min, vers Boulingrin"])).summary).toBe(
+      previous.summary,
+    );
+    const next = withSentences(["2 min, vers Boulingrin"]);
+    expect(keepUnchangedVehicles(previous, next).summary).toBe(next.summary);
+    // Carte de la page ligne : pas de phrase par passage.
+    const line = display(90);
+    expect(keepUnchangedVehicles(line, display(180)).summary).toBe(line.summary);
+  });
 });
 
 describe("fetchLineVehicles", () => {
