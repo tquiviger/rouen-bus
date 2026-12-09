@@ -62,6 +62,14 @@ En production, Vercel lance `pnpm build:prod` (téléchargement du GTFS, `data:b
 - États partagés (issue #25) : squelettes dans `components/Skeleton.tsx`, erreur et vide dans `components/States.tsx`, introuvable dans `pages/NotFoundPage.tsx`. Un échec de chargement garde sa cause (`loadFailure`, `components/loadFailure.ts`) : connexion ou service.
 - Accessibilité (issue #26) : un contenu rafraîchi périodiquement (passages, attentes) n'est jamais dans une zone live (`role="status"`, `alert`) ; seuls les changements d'état sont annoncés. Une zone live dont le texte change en place reste rendue en permanence (légende du temps réel, `FavouritesList`, `DirectionBox`) ; celles de `Skeleton` et `ErrorState` n'existent que si `announce` est vrai et s'annoncent à leur apparition. Les liens de saut passent par `SkipLink` (`components/`), seule exception à la règle de `Link` : ancre `#id` vers une cible en `tabIndex={-1}`, sans changement d'URL. Le titre de l'onglet précis d'un écran passe par `useDocumentTitle`, jamais par `document.title`. Toute animation se coupe sous `prefers-reduced-motion` (tokens `--duration-*` à 0, ou règle dédiée). La CI exige un score accessibilité Lighthouse d'au moins 95 (`apps/web/lighthouserc.json`), sur `main` et sur les PR qui portent le label `lighthouse`.
 
+## Service worker
+
+- Écrit à la main (ADR 0007), sans Workbox. Logique en fonctions pures dans `apps/web/src/sw/` ; `sw.ts` ne fait que brancher les événements et n'est vérifié que par `tsconfig.sw.json` (types WebWorker, exclu du tsconfig principal).
+- `build-time/serviceWorkerPlugin.ts` le compile en `/sw.js` après le build, avec la liste du précache lue dans `dist/.vite/manifest.json` : ne pas retirer `build.manifest`.
+- `/api` n'est jamais intercepté. Le service worker ne met jamais `/data` en cache lui-même : la page remplit la copie hors ligne (#89). Une réponse servie depuis la copie porte l'en-tête `X-Offline-Copy`.
+- Le précache exclut les fichiers du build dont le chemin correspond à `EXCLUDED_BUILT` (`build-time/precache.ts`, MapLibre par défaut) : une nouvelle dépendance lourde chargée à la demande s'y ajoute.
+- Les caches du shell portent le préfixe `rouen-bus-shell-` et sont les seuls supprimés à l'activation : la copie hors ligne doit en utiliser un autre.
+
 ## Recherche
 
 - Algorithme maison dans `apps/web/src/search/networkSearch.ts`, règles et classement décrits dans l'issue #19. Le régler par les tests de `networkSearch.test.ts`, pas à l'œil.

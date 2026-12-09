@@ -3,6 +3,12 @@
   "buildCommand": "pnpm build:prod",
   "outputDirectory": "apps/web/dist",
   "regions": ["cdg1"],
+  "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    }
+  ],
   "rewrites": [
     {
       "source": "/((?!(?:api|data|assets)(?:/|$))(?!.*\\.[^/]*$).*)",

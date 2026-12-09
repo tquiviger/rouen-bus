@@ -64,7 +64,11 @@ Le fond de l'onglet Carte vient d'[OpenFreeMap](https://openfreemap.org), sans c
 
 Le favicon (`apps/web/public/favicon.svg`) est écrit à la main. Les PNG de `apps/web/public` (apple-touch-icon, icônes du manifeste, image Open Graph) sont générés depuis `apps/web/icons` et versionnés. Après une modification des sources, lancer `apps/web/icons/generate.sh` (rsvg-convert, installé par `brew install librsvg`, et Google Chrome, ou un autre Chromium désigné par la variable `CHROME`), puis committer les PNG.
 
-Sur Vercel, le build rend l'URL de l'image Open Graph absolue avec `VERCEL_PROJECT_PRODUCTION_URL`. Cette variable n'existe que si l'option « Automatically expose System Environment Variables » est cochée dans les réglages du projet Vercel (Settings, Environment Variables), ce qui est le cas par défaut. Sans elle, le build passe mais affiche un avertissement et l'image reste en chemin relatif. Le manifeste ne déclare pas de service worker : l'app s'installe mais ne fonctionne pas hors ligne.
+Sur Vercel, le build rend l'URL de l'image Open Graph absolue avec `VERCEL_PROJECT_PRODUCTION_URL`. Cette variable n'existe que si l'option « Automatically expose System Environment Variables » est cochée dans les réglages du projet Vercel (Settings, Environment Variables), ce qui est le cas par défaut. Sans elle, le build passe mais affiche un avertissement et l'image reste en chemin relatif.
+
+## Hors ligne
+
+Le build écrit un service worker à `/sw.js` (`apps/web/src/sw/`, ADR 0007). Il précache le shell de l'app : `index.html`, les fichiers de `/assets` et ceux de `public/` sauf `/data` et l'image Open Graph. Hors ligne, l'app s'ouvre sur toutes ses routes. Les écrans dont les données ne sont pas dans la copie hors ligne affichent « Connexion indisponible ». `pnpm dev` n'enregistre pas de service worker ; `pnpm preview` si. Pour repartir de zéro dans le navigateur : DevTools, Application, Storage, « Clear site data ».
 
 ## Budget de performance
 

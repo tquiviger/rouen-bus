@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { browserEnv } from "./router/browserEnv.ts";
 import { createNavigator } from "./router/navigator.ts";
+import { browserRegisterEnv, registerServiceWorker } from "./sw/register.ts";
 import "./design/global.css";
 
 const root = document.getElementById("root");
@@ -15,3 +16,5 @@ createRoot(root).render(
     <App navigator={createNavigator(browserEnv())} />
   </StrictMode>,
 );
+
+registerServiceWorker(browserRegisterEnv());
