@@ -9,9 +9,13 @@
   height: max(20rem, calc(100svh - var(--map-top, 12rem) - var(--space-4)));
 }
 
-/* Sous une rangée de la page arrêt : lisible sans repousser toute la page hors de l'écran. */
+/*
+ * Sous une rangée de la page arrêt : lisible sans repousser toute la page hors de l'écran. La
+ * hauteur porte sur la carte seule : l'arrivée des phrases des passages allonge le cadre sans
+ * redimensionner la carte, qui garderait sinon un cadrage calculé pour une autre taille.
+ */
 .fixed {
-  height: clamp(16rem, 45svh, 24rem);
+  height: auto;
 }
 
 .map {
@@ -22,11 +26,25 @@
   overflow: hidden;
 }
 
+.fixed .map {
+  flex: none;
+  height: clamp(14rem, 40svh, 22rem);
+}
+
 /* Une ligne réservée même vide : l'arrivée du texte ne redimensionne pas la carte. */
 .summary {
   min-height: calc(var(--text-sm) * var(--leading-normal));
   margin: 0;
   color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.followed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text);
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
 }

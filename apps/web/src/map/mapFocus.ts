@@ -11,6 +11,8 @@ export type MapFocus = {
   stopArea: { id: string; name: string; lon: number; lat: number };
   /** Passages listés pour le sens, dans l'ordre de la liste. */
   departures: readonly FocusDeparture[];
+  /** Noms des zones d'arrêt, par StopArea.id, tirés de l'index de recherche. */
+  stopAreaNames: ReadonlyMap<string, string>;
 };
 
 export type FocusDeparture = {

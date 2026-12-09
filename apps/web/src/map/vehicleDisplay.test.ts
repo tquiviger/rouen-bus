@@ -1,4 +1,4 @@
-import type { LineVehicles } from "@rouen-bus/core";
+import type { LineVehicle, LineVehicles } from "@rouen-bus/core";
 import { describe, expect, it } from "vitest";
 import type { RealtimeSnapshot } from "../stop/realtimeDisplay.ts";
 import type { FocusDeparture, MapFocus } from "./mapFocus.ts";
@@ -183,7 +183,27 @@ describe("vehicleDisplay avec une mise au point", () => {
     listedAt("TCAR:9999", "8 min", "realtime"),
     listedAt("TCAR:2745", "14 min", "theoretical"),
   ];
-  const focusOn = (listed: MapFocus["departures"]): MapFocus => ({ stopArea, departures: listed });
+  // Noms tirés de l'index de recherche, comme ceux que passe la page arrêt.
+  const stopAreaNames = new Map([
+    ["tcar-st-tarts", "Théâtre des Arts"],
+    ["tcar-st-bouli", "Boulingrin"],
+  ]);
+  const focusOn = (listed: MapFocus["departures"]): MapFocus => ({
+    stopArea,
+    departures: listed,
+    stopAreaNames,
+  });
+  /** `metro` dont les véhicules des trajets donnés ont cette zone d'arrêt courante. */
+  const withCurrentStops = (
+    currentStops: Record<string, LineVehicle["current_stop"]>,
+    response: LineVehicles = metro,
+  ): LineVehicles => ({
+    ...response,
+    vehicles: response.vehicles.map((vehicle) => ({
+      ...vehicle,
+      current_stop: currentStops[vehicle.trip_id] ?? null,
+    })),
+  });
   const focused = (
     response: LineVehicles | null,
     listed: MapFocus["departures"] = departures,
@@ -219,6 +239,50 @@ describe("vehicleDisplay avec une mise au point", () => {
     ]);
     // Réponse antérieure à #128, restée en cache : sans le champ, comme sans zone d'arrêt courante.
     expect(followed[0]?.vehicle?.current_stop).toBeNull();
+  });
+
+  it("situe le véhicule de chaque passage par sa zone d'arrêt courante, sous la carte", () => {
+    const located = focused(
+      withCurrentStops({
+        "TCAR:2759": { stop_area_id: "tcar-st-bouli", status: "STOPPED_AT" },
+        "TCAR:2745": { stop_area_id: "tcar-st-tarts", status: "IN_TRANSIT_TO" },
+      }),
+      [listedAt("TCAR:2759", "3 min", "realtime"), listedAt("TCAR:2745", "14 min", "theoretical")],
+    );
+    expect(located.summary.followed).toEqual([
+      "3 min, à Boulingrin",
+      "14 min, vers Théâtre des Arts",
+    ]);
+    const incoming = focused(
+      withCurrentStops({ "TCAR:2759": { stop_area_id: "tcar-st-bouli", status: "INCOMING_AT" } }),
+      [listedAt("TCAR:2759", "< 1 min", "realtime")],
+    );
+    expect(incoming.summary.followed).toEqual(["< 1 min, vers Boulingrin"]);
+  });
+
+  it("dit le véhicule localisé quand sa zone d'arrêt courante est inconnue, jamais son id", () => {
+    const unnamed = focused(
+      withCurrentStops({ "TCAR:2759": { stop_area_id: "tcar-st-ailleurs", status: "STOPPED_AT" } }),
+    );
+    // TCAR:2745 n'a pas de zone d'arrêt courante, TCAR:9999 n'a pas de véhicule.
+    expect(unnamed.summary.followed).toEqual([
+      "3 min, véhicule localisé",
+      "8 min, véhicule non localisé",
+      "14 min, véhicule localisé",
+    ]);
+  });
+
+  it("dit qu'un passage sans véhicule est théorique, ou supprimé", () => {
+    const unlocated = focused(metro, [
+      listedAt("TCAR:9999", "8 min", "realtime"),
+      listedAt("TCAR:9998", "25 min", "theoretical"),
+      listedAt("TCAR:2759", "14:32", "cancelled"),
+    ]);
+    expect(unlocated.summary.followed).toEqual([
+      "8 min, véhicule non localisé",
+      "25 min, horaire théorique, véhicule non localisé",
+      "14:32, supprimé",
+    ]);
   });
 
   it("ne suit pas le véhicule d'un passage supprimé", () => {
@@ -291,7 +355,7 @@ describe("vehicleDisplay avec une mise au point", () => {
   });
 
   it("n'annonce rien quand les positions sont à jour, mais donne l'âge du relevé", () => {
-    expect(focused(metro, departures, 40_000).summary).toEqual({
+    expect(focused(metro, departures, 40_000).summary).toMatchObject({
       status: "",
       age: "Dernier relevé il y a 40 s.",
     });
@@ -308,11 +372,16 @@ describe("vehicleDisplay avec une mise au point", () => {
     expect(stale.summary).toEqual({
       status: "Positions anciennes.",
       age: "Dernier relevé il y a 3 min.",
+      followed: [
+        "3 min, véhicule localisé",
+        "8 min, véhicule non localisé",
+        "14 min, véhicule localisé",
+      ],
     });
   });
 
   it("signale des positions incomplètes, comme la carte de la page ligne", () => {
-    expect(focused({ ...metro, status: "stale" }, departures, 30_000).summary).toEqual({
+    expect(focused({ ...metro, status: "stale" }, departures, 30_000).summary).toMatchObject({
       status: "Positions incomplètes, des véhicules peuvent manquer.",
       age: "Dernier relevé il y a 30 s.",
     });
@@ -330,16 +399,21 @@ describe("vehicleDisplay avec une mise au point", () => {
     expect(uncovered.summary).toEqual({
       status: "Cet exploitant ne publie pas la position de ses véhicules.",
       age: "",
+      followed: [],
     });
     expect(uncovered.followed.map(({ vehicle }) => vehicle)).toEqual([null, null, null]);
   });
 
   it("dit que les positions sont indisponibles et ne suit aucun véhicule", () => {
     const down = focused({ ...metro, status: "unavailable", feed: null, vehicles: [] });
-    expect(down.summary).toEqual({ status: "Positions des véhicules indisponibles.", age: "" });
+    expect(down.summary).toEqual({
+      status: "Positions des véhicules indisponibles.",
+      age: "",
+      followed: [],
+    });
     expect(down.followed.map(({ vehicle }) => vehicle)).toEqual([null, null, null]);
     const pending = vehicleDisplay(snapshot(null, false), RECEIVED_AT, 0, focusOn(departures));
-    expect(pending.summary.status).toBe("");
+    expect(pending.summary).toEqual({ status: "", age: "", followed: [] });
     expect(pending.followed.map(({ vehicle }) => vehicle)).toEqual([null, null, null]);
   });
 });

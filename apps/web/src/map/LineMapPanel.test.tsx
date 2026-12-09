@@ -102,6 +102,25 @@ describe("MapPanelView", () => {
     expect(html).not.toMatch(/<p[^>]*role="status"/);
   });
 
+  it("décrit chaque passage sous la carte, hors de la zone live : il change à chaque battement", () => {
+    const html = view(
+      { status: "ready" },
+      {
+        status: "Positions anciennes.",
+        age: "Dernier relevé il y a 3 min.",
+        followed: ["3 min, à Boulingrin", "14:32, supprimé"],
+      },
+    );
+    expect(html).toMatch(
+      /<span role="status">Positions anciennes.<\/span> Dernier relevé il y a 3 min.<\/p><ul[^>]*><li>3 min, à Boulingrin<\/li><li>14:32, supprimé<\/li><\/ul><\/section>$/,
+    );
+    expect(html).not.toMatch(/aria-live|role="(alert|log)"/);
+  });
+
+  it("n'ajoute pas de liste vide sans phrase à dire", () => {
+    expect(view({ status: "ready" }, { status: "", age: "", followed: [] })).not.toContain("<ul");
+  });
+
   it.each([
     "Aucun véhicule signalé dans ce sens pour le moment.",
     "Positions des véhicules indisponibles.",

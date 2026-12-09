@@ -21,6 +21,7 @@ describe("initialCamera", () => {
     const focus = {
       stopArea: { id: "tcar-st-tarts", name: "Théâtre des Arts", lon: 1.09, lat: 49.44 },
       departures: [],
+      stopAreaNames: new Map(),
     };
     expect(initialCamera([1, 49.3, 1.2, 49.5], focus)).toEqual({ center: [1.09, 49.44], zoom: 15 });
     expect(initialCamera(null, focus)).toEqual({ center: [1.09, 49.44], zoom: 15 });

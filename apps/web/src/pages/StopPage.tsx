@@ -121,6 +121,11 @@ export default function StopPage({ stopAreaId }: { stopAreaId: string }) {
         : null,
     [stopArea],
   );
+  // Zone d'arrêt courante des véhicules suivis : la carte n'importe pas l'index de recherche.
+  const stopAreaNames = useMemo<MapFocus["stopAreaNames"]>(
+    () => new Map(index?.stopAreas.map((area) => [area.id, area.name])),
+    [index],
+  );
   const screen = stopScreen(indexState, state, stopAreaId);
   useDocumentTitle(
     screen.status === "ready" && stopArea
@@ -191,7 +196,7 @@ export default function StopPage({ stopAreaId }: { stopAreaId: string }) {
               lineId={line.id}
               direction={row.direction}
               label={`Carte de la ligne ${line.shortName}, vers ${row.label}`}
-              focus={{ stopArea: focusStopArea, departures }}
+              focus={{ stopArea: focusStopArea, departures, stopAreaNames }}
             />
           ),
         }}
