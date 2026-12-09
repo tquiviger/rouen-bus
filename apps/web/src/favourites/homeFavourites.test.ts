@@ -1,14 +1,10 @@
 import type { Line, SearchIndex, ServiceDates, StopDepartures } from "@rouen-bus/core";
 import { describe, expect, it } from "vitest";
+import type { StopAreaState } from "../stop/stopAreaFeeds.ts";
 import fixture from "../stop/stopBoard.fixture.json" with { type: "json" };
 import { createStopBoard } from "../stop/stopBoard.ts";
 import type { DirectionFavourite, StopFavourite } from "./favouritesStore.ts";
-import {
-  HOME_STOP_DEPARTURES,
-  homeFavourites,
-  type StopAreaState,
-  stopAreasToLoad,
-} from "./homeFavourites.ts";
+import { HOME_STOP_DEPARTURES, homeFavourites, stopAreasToLoad } from "./homeFavourites.ts";
 
 const lines = fixture.lines as Line[];
 const theatreDepartures = fixture.stops.theatre as unknown as StopDepartures;
