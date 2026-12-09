@@ -193,8 +193,8 @@ export function MapPanelView({
 }
 
 /**
- * Région qui occupe la hauteur d'écran restant sous les onglets, résumé compris, ou carte de
- * hauteur fixe suivie du résumé. Seul l'état du résumé est une zone live, rendue en permanence : il ne change, et ne
+ * Région qui occupe la hauteur d'écran restant sous les onglets, ou une hauteur fixe, résumé
+ * compris. Seul l'état du résumé est une zone live, rendue en permanence : il ne change, et ne
  * s'annonce, qu'avec le nombre de véhicules ou leur état. L'âge du relevé et les phrases des
  * passages, hors de la zone, se lisent sans s'annoncer à chaque battement.
  */

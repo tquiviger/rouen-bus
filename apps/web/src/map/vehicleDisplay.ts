@@ -208,7 +208,14 @@ function focusDisplay(
     summary: {
       status: dimmed ? staleMessage(reading.age) : "",
       age: ageText(reading.age),
-      followed: followed.map((entry) => followedSentence(entry, stopAreaNames)),
+      // Le second passage d'une boucle n'a pas d'étiquette, mais son véhicule est sur la carte.
+      followed: departures.map((departure) =>
+        followedSentence(
+          departure,
+          eligible(departure) ? (byTrip.get(departure.tripId) ?? null) : null,
+          stopAreaNames,
+        ),
+      ),
     },
     followed,
   };
@@ -216,7 +223,8 @@ function focusDisplay(
 
 /** « 3 min, à Boulingrin » : où en est le véhicule d'un passage, équivalent texte de la carte. */
 function followedSentence(
-  { departure, vehicle }: FollowedDeparture,
+  departure: FocusDeparture,
+  vehicle: LineVehicle | null,
   stopAreaNames: ReadonlyMap<string, string>,
 ): string {
   return `${departure.wait}, ${whereIs(departure, vehicle, stopAreaNames)}`;

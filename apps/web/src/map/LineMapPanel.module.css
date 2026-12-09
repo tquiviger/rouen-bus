@@ -10,12 +10,12 @@
 }
 
 /*
- * Sous une rangée de la page arrêt : lisible sans repousser toute la page hors de l'écran. La
- * hauteur porte sur la carte seule : l'arrivée des phrases des passages allonge le cadre sans
- * redimensionner la carte, qui garderait sinon un cadrage calculé pour une autre taille.
+ * Sous une rangée de la page arrêt : lisible sans repousser toute la page hors de l'écran. Les
+ * phrases des passages réduisent la carte à leur arrivée : le recentrage de MapLibre garde le
+ * cadrage dans les marges de FOCUS_FIT_OPTIONS.
  */
 .fixed {
-  height: auto;
+  height: clamp(16rem, 45svh, 24rem);
 }
 
 .map {
@@ -24,11 +24,6 @@
   border: var(--rule-width) solid var(--color-rule);
   border-radius: var(--radius-sm);
   overflow: hidden;
-}
-
-.fixed .map {
-  flex: none;
-  height: clamp(14rem, 40svh, 22rem);
 }
 
 /* Une ligne réservée même vide : l'arrivée du texte ne redimensionne pas la carte. */

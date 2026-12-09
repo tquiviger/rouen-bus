@@ -301,6 +301,11 @@ describe("vehicleDisplay avec une mise au point", () => {
       "TCAR:Vehicle::832:LOC",
       null,
     ]);
+    // Le même véhicule fera le second passage : le texte ne le dit pas absent de la carte.
+    expect(loop.summary.followed).toEqual([
+      "3 min, véhicule localisé",
+      "25 min, véhicule localisé",
+    ]);
   });
 
   it("donne le véhicule au second passage d'une boucle dont le premier est supprimé", () => {
