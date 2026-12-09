@@ -1,9 +1,9 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { SearchIndex } from "@rouen-bus/core";
-import { SEARCH_INDEX_FILE } from "@rouen-bus/core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { SearchIndex, ServiceDates, StopDepartures } from "@rouen-bus/core";
+import { SEARCH_INDEX_FILE, SERVICE_DATES_FILE, stopDeparturesFile } from "@rouen-bus/core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildData } from "./build-data.ts";
 
 let dir: string;
@@ -21,7 +21,14 @@ const GTFS: Record<string, string> = {
     "TCAR:ST:BOULI,Boulingrin,49.4467,1.1037,1,",
     "TCAR:BOULI1,Boulingrin,49.4467,1.1037,0,TCAR:ST:BOULI",
   ].join("\n"),
-  "trips.txt": ["route_id,service_id,trip_id", "TCAR:90,S1,M1", "TCAR:01,S1,F1"].join("\n"),
+  "trips.txt": [
+    "route_id,service_id,trip_id,trip_headsign,direction_id",
+    "TCAR:90,S1,M1,Boulingrin ROUEN,0",
+    "TCAR:01,S1,F1,Stade Diochon PETIT-QUEVILLY,1",
+  ].join("\n"),
+  "calendar_dates.txt": ["service_id,date,exception_type", "S1,20261209,1", "S1,20261208,1"].join(
+    "\n",
+  ),
   "stop_times.txt": [
     "trip_id,arrival_time,departure_time,stop_id,stop_sequence",
     "M1,08:00:00,08:00:00,TCAR:TARTS1,1",
@@ -75,7 +82,7 @@ describe("buildData", () => {
       outDir,
     });
 
-    expect(written.map((file) => file.path)).toEqual([SEARCH_INDEX_FILE]);
+    expect(written.map((file) => file.path)).toContain(SEARCH_INDEX_FILE);
     const index = JSON.parse(
       await readFile(join(outDir, SEARCH_INDEX_FILE), "utf8"),
     ) as SearchIndex;
@@ -84,5 +91,61 @@ describe("buildData", () => {
       { id: "tcar-st-bouli", name: "Boulingrin", commune: "Rouen", lines: [0] },
       { id: "tcar-st-tarts", name: "Théâtre des Arts", commune: "Rouen", lines: [0, 1] },
     ]);
+  });
+
+  it("écrit les départs de chaque zone d'arrêt et les dates de chaque service", async () => {
+    const outDir = join(dir, "data");
+
+    const written = await buildData({
+      gtfsDir: join(dir, "gtfs"),
+      communesFile: join(dir, "communes.geojson"),
+      outDir,
+    });
+
+    expect(written.map((file) => file.path)).toEqual(
+      expect.arrayContaining([
+        stopDeparturesFile("tcar-st-tarts"),
+        stopDeparturesFile("tcar-st-bouli"),
+        SERVICE_DATES_FILE,
+      ]),
+    );
+    const read = async <T>(path: string) =>
+      JSON.parse(await readFile(join(outDir, path), "utf8")) as T;
+    expect(await read<StopDepartures>(stopDeparturesFile("tcar-st-tarts"))).toEqual({
+      stopAreaId: "tcar-st-tarts",
+      services: ["S1"],
+      groups: [
+        {
+          line: "tcar-90",
+          direction: 0,
+          headsign: "Boulingrin ROUEN",
+          stopId: "TCAR:TARTS1",
+          departures: [[8 * 3600, 0, "M1", 1]],
+        },
+      ],
+    });
+    expect(await read<ServiceDates>(SERVICE_DATES_FILE)).toEqual({ S1: ["20261208", "20261209"] });
+    // Un budget fait échouer le build si un fichier grossit : il déclenche aussi la mesure brotli.
+    expect(written.every((file) => file.brotliBytes !== null)).toBe(true);
+  });
+
+  it("signale les horaires sans heure, ignorés par les départs", async () => {
+    await writeFile(
+      join(dir, "gtfs", "stop_times.txt"),
+      `${GTFS["stop_times.txt"]}\nM1,,,TCAR:TARTS1,3\nM1,,,TCAR:BOULI1,4`,
+    );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    try {
+      await buildData({
+        gtfsDir: join(dir, "gtfs"),
+        communesFile: join(dir, "communes.geojson"),
+        outDir: join(dir, "data"),
+      });
+
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("2 horaire(s) sans heure"));
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

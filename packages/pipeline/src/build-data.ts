@@ -1,5 +1,6 @@
 import { type Route, SEARCH_INDEX_FILE, type StopArea } from "@rouen-bus/core";
 import { type DataFile, type WrittenFile, writeDataFiles } from "./data-files.ts";
+import { departureFiles } from "./departure-files.ts";
 import { loadStopAreas } from "./load-stop-areas.ts";
 import { COMMUNES_FILE, DATA_DIR, GTFS_DIR } from "./paths.ts";
 import { readTable } from "./read-table.ts";
@@ -7,6 +8,8 @@ import { buildSearchIndex } from "./search-index.ts";
 
 /** Données du réseau lues une seule fois et partagées par tous les générateurs. */
 export interface Network {
+  /** Pour les générateurs qui lisent d'autres tables, stop_times au fil de l'eau notamment. */
+  gtfsDir: string;
   routes: readonly Route[];
   stopAreas: readonly StopArea[];
 }
@@ -25,6 +28,7 @@ const GENERATORS: readonly Generator[] = [
       maxCompressedBytes: SEARCH_INDEX_MAX_COMPRESSED_BYTES,
     },
   ],
+  departureFiles,
 ];
 
 export interface BuildDataOptions {
@@ -36,7 +40,7 @@ export interface BuildDataOptions {
 async function loadNetwork(gtfsDir: string, communesFile: string): Promise<Network> {
   const routes: Route[] = [];
   for await (const route of readTable(gtfsDir, "routes")) routes.push(route);
-  return { routes, stopAreas: await loadStopAreas(gtfsDir, communesFile) };
+  return { gtfsDir, routes, stopAreas: await loadStopAreas(gtfsDir, communesFile) };
 }
 
 /** Génère tous les fichiers de données à partir du GTFS en cache, sans appel réseau. */

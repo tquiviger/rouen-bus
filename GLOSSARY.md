@@ -36,12 +36,20 @@ _À éviter_ : direction (pour désigner le sens)
 Dernière zone d'arrêt d'un trajet.
 _À éviter_ : destination
 
+**Girouette** :
+Texte qui annonce le terminus à l'avant du véhicule (`trip_headsign`), avec la commune en majuscules : « Boulingrin ROUEN ». Il peut différer du nom de la zone d'arrêt terminus.
+_À éviter_ : destination
+
 **Branche** :
 Partie d'un sens qui mène à un terminus donné, quand ce sens en a plusieurs.
 
 **Trajet** :
 Parcours d'un véhicule d'un terminus à l'autre, à une heure donnée.
 _À éviter_ : course, voyage
+
+**Service** :
+Ensemble des dates où circule un même groupe de trajets (`service_id`).
+_À éviter_ : calendrier (pour désigner le service)
 
 **Journée de service** :
 Période d'exploitation rattachée à une date, qui peut se prolonger après minuit. Ses horaires comptent le temps écoulé depuis midi moins 12 h, heure de Paris : minuit en temps normal, 23:00 la veille au passage à l'heure d'été, 01:00 au passage à l'heure d'hiver.
@@ -50,7 +58,10 @@ Période d'exploitation rattachée à une date, qui peut se prolonger après min
 
 **Passage** :
 Moment où un trajet dessert une zone d'arrêt.
-_À éviter_ : départ, arrivée (sauf au terminus)
+_À éviter_ : arrivée (sauf au terminus)
+
+**Départ** :
+Passage où l'usager peut monter. L'arrivée au terminus et un passage où la montée est interdite (`pickup_type` 1) ne sont pas des départs.
 
 **Passage théorique** :
 Passage tel que prévu par les horaires publiés.
