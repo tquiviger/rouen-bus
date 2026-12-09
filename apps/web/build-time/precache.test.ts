@@ -49,8 +49,6 @@ describe("precacheUrls", () => {
   it("précache index.html, chaque fichier du build et les fichiers publics, une fois chacun", () => {
     expect(urls).toEqual([
       "/index.html",
-      "/assets/LineMap-a1.js",
-      "/assets/LineMap-b2.css",
       "/assets/LinePage-q0.js",
       "/assets/Tabs-DR.js",
       "/assets/Tabs-DY.css",
@@ -63,8 +61,9 @@ describe("precacheUrls", () => {
     ]);
   });
 
-  it("exclut MapLibre et son worker, trop lourds pour chaque visiteur", () => {
+  it("exclut MapLibre, son worker et le module de carte qui l'embarque, trop lourds pour chaque visiteur", () => {
     expect(urls.some((url) => /maplibre/i.test(url))).toBe(false);
+    expect(urls.some((url) => url.includes("/LineMap-"))).toBe(false);
   });
 
   it("exclut les fichiers cachés, qui feraient échouer l'installation", () => {
