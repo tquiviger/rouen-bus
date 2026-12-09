@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { ACTIVE_POINTER_CACHE, offlineCopyCacheName } from "../offline/copyCaches.ts";
 import { cacheFirst, precacheShell, serveShell, staleShellCaches } from "./shell.ts";
 
 const ORIGIN = "https://rouen-bus.example";
@@ -21,13 +22,20 @@ function fakeCache(entries: Record<string, string>): Pick<Cache, "match"> {
 }
 
 describe("staleShellCaches", () => {
-  it("garde le shell courant et la copie hors ligne", () => {
+  it("garde le shell courant, la copie hors ligne et son pointeur", () => {
     expect(
       staleShellCaches(
-        ["rouen-bus-shell-ancien", "rouen-bus-shell-courant", "rouen-bus-data-2026-12-08", "autre"],
+        [
+          "rouen-bus-shell-ancien",
+          "rouen-bus-shell-courant",
+          "rouen-bus-shell-plus-ancien",
+          offlineCopyCacheName("2026-12-08T05:00:00.000Z"),
+          ACTIVE_POINTER_CACHE,
+          "autre",
+        ],
         "rouen-bus-shell-courant",
       ),
-    ).toEqual(["rouen-bus-shell-ancien"]);
+    ).toEqual(["rouen-bus-shell-ancien", "rouen-bus-shell-plus-ancien"]);
   });
 });
 
