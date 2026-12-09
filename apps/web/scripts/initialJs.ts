@@ -11,6 +11,7 @@ export type ViteManifest = Readonly<
       imports?: readonly string[];
       dynamicImports?: readonly string[];
       css?: readonly string[];
+      assets?: readonly string[];
     }
   >
 >;

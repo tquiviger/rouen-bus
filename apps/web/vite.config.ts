@@ -5,6 +5,7 @@ import react from "@vitejs/plugin-react";
 import type { Plugin, ViteDevServer } from "vite";
 import { defineConfig } from "vitest/config";
 import { absoluteOgImage, readDataMeta } from "./build-time/buildTime.ts";
+import { serviceWorkerPlugin } from "./build-time/serviceWorkerPlugin.ts";
 
 type RealtimeHandler = (request: Request) => Promise<Response>;
 
@@ -99,14 +100,15 @@ function absoluteOgImagePlugin(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), realtimeDevApi(), absoluteOgImagePlugin()],
+  plugins: [react(), realtimeDevApi(), absoluteOgImagePlugin(), serviceWorkerPlugin()],
   define: {
     // Écrit par `pnpm data:build`, qui précède le build du front dans `pnpm build:prod`.
     __DATA_META__: JSON.stringify(
       readDataMeta(fileURLToPath(new URL("public/data/meta.json", import.meta.url))),
     ),
   },
-  // Lu par scripts/check-initial-js.ts. Publié avec le site, sans conséquence : noms de fichiers.
+  // Lu par scripts/check-initial-js.ts et pour le précache du service worker. Publié avec le
+  // site, sans conséquence : noms de fichiers.
   // Vite avertit à chaque build pour le chunk de MapLibre (1,1 Mo minifié), chargé à l'ouverture
   // de l'onglet Carte : le seuil reste au défaut pour signaler tout autre chunk qui grossirait.
   // Isoler MapLibre par `codeSplitting` ajoute 1,5 Ko gzip au JS initial de chaque page.

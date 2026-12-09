@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.sw.json",
     "test": "vitest run",
     "perf:js": "node scripts/check-initial-js.ts",
     "perf:lighthouse": "node scripts/check-lighthouse-pages.ts && lhci autorun"
