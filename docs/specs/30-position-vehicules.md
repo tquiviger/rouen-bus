@@ -35,7 +35,7 @@ Les flux existent pour les exploitants TCAR et TNI. Les lignes TAE n'ont pas de 
 
 - Deux flux GTFS-RT VehiclePositions : TCAR (chemin `vehicle-tc-tr`) et TNI (chemin `vehicule-tc-tr`, orthographe différente). Pas de flux TAE : l'API répond 204.
 - Lecture par la même fonction serverless que le temps réel des zones d'arrêt (ADR 0001), et non depuis le navigateur. L'API renvoie l'origine reçue dans `Access-Control-Allow-Origin`, contrairement à ce que dit l'ADR 0001. Le proxy reste retenu : il mutualise les appels par un cache, garde le décodage protobuf hors du front (ADR 0004) et ne dépend pas d'un comportement CORS non documenté.
-- Le décodage vit dans `packages/realtime`, avec `pbf` et un lecteur écrit à la main limité aux champs utiles (ADR 0004) : `header.timestamp`, `trip.trip_id`, `trip.route_id`, `trip.direction_id`, `position.latitude`, `position.longitude`, `position.bearing`, `timestamp`, `vehicle.id`.
+- Le décodage vit dans `packages/realtime`, avec `pbf` et un lecteur écrit à la main limité aux champs utiles (ADR 0004) : `header.timestamp`, `trip.trip_id`, `trip.route_id`, `trip.direction_id`, `position.latitude`, `position.longitude`, `position.bearing`, `timestamp`, `vehicle.id`. #126 y ajoute `stop_id`, `current_stop_sequence` et `current_status`.
 - `direction_id` est omis du flux quand il vaut 0 : le lecteur le lit comme 0 par défaut. Ce défaut correspond au GTFS statique pour les 150 véhicules mesurés.
 
 ### Lecteur de flux
@@ -69,6 +69,8 @@ Les flux existent pour les exploitants TCAR et TNI. Les lignes TAE n'ont pas de 
     }[];
   };
   ```
+
+  #126 ajoute à chaque véhicule `current_stop`, sa zone d'arrêt courante (`docs/specs/126-carte-vehicules-arret.md`).
 
 - Cache HTTP aligné sur l'endpoint des zones d'arrêt : `s-maxage=20, stale-while-revalidate=40` si `live`, `s-maxage=10` sinon, `s-maxage=300` pour une ligne inconnue (404). Une ligne non couverte répond 200 avec `s-maxage=3600`.
 

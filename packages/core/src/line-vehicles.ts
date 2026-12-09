@@ -22,6 +22,9 @@ export function lineVehiclesUrl(lineId: string): string {
   return `/api/lines/${encodeURIComponent(lineId)}/vehicles`;
 }
 
+/** `VehicleStopStatus` de GTFS-RT : arrêté au quai, sur le point d'y arriver, ou en route. */
+export type VehicleStopStatus = "STOPPED_AT" | "INCOMING_AT" | "IN_TRANSIT_TO";
+
 /** Véhicule en circulation sur la ligne, à sa dernière position connue. */
 export interface LineVehicle {
   vehicle_id: string;
@@ -38,6 +41,19 @@ export interface LineVehicle {
    * le futur est ramenée à celle du serveur.
    */
   timestamp: number;
+  /**
+   * Zone d'arrêt courante. null : le flux ne publie pas de quai, ce quai est inconnu, ou la
+   * correspondance des quais est illisible. Champ ajouté après coup : un client mis en cache
+   * avant lui l'ignore.
+   */
+  current_stop: CurrentStopArea | null;
+}
+
+/** Zone d'arrêt où le véhicule est arrêté, ou vers laquelle il roule. */
+export interface CurrentStopArea {
+  /** StopArea.id, le même que dans l'index de recherche. */
+  stop_area_id: string;
+  status: VehicleStopStatus;
 }
 
 /** État du flux VehiclePositions de l'exploitant de la ligne. */

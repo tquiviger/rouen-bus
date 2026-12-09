@@ -14,6 +14,9 @@ interface WrittenVehicle {
   directionId?: number;
   position?: { lat?: number; lon?: number; bearing?: number };
   timestamp?: number;
+  currentStopSequence?: number;
+  currentStatus?: number;
+  stopId?: string;
 }
 
 /** Flux VehiclePositions écrit à la main, champs omis comme le fait le protobuf. */
@@ -55,7 +58,12 @@ function writeVehicle(vehicle: WrittenVehicle, pbf: PbfWriter): void {
       null,
     );
   }
+  if (vehicle.currentStopSequence !== undefined) {
+    pbf.writeVarintField(3, vehicle.currentStopSequence);
+  }
+  if (vehicle.currentStatus !== undefined) pbf.writeVarintField(4, vehicle.currentStatus);
   if (vehicle.timestamp !== undefined) pbf.writeVarintField(5, vehicle.timestamp);
+  if (vehicle.stopId !== undefined) pbf.writeStringField(7, vehicle.stopId);
   if (vehicle.vehicleId !== undefined) {
     const id = vehicle.vehicleId;
     pbf.writeMessage(8, (_: null, w: PbfWriter) => w.writeStringField(1, id), null);
@@ -77,8 +85,28 @@ describe("decodeVehiclePositions", () => {
       lon: expect.closeTo(1.0476, 4),
       bearing: 144,
       timestamp: 1796755866,
+      stopId: "TCAR:HFREV",
+      currentStopSequence: 31,
+      currentStatus: "IN_TRANSIT_TO",
     });
     expect(feed.vehicles.filter((vehicle) => vehicle.routeId === "TCAR:90")).toHaveLength(22);
+  });
+
+  it("lit le quai courant de chaque véhicule TCAR, statut absent lu « en route vers »", () => {
+    const { vehicles } = decodeVehiclePositions(fixture("tcar-vehicles"));
+
+    expect(vehicles.every((vehicle) => vehicle.stopId !== null)).toBe(true);
+    // Seuls 13 véhicules publient un statut, tous STOPPED_AT.
+    expect(vehicles.filter((vehicle) => vehicle.currentStatus === "STOPPED_AT")).toHaveLength(13);
+    expect(vehicles.filter((vehicle) => vehicle.currentStatus === "IN_TRANSIT_TO")).toHaveLength(
+      138,
+    );
+    expect(vehicles[2]).toMatchObject({
+      tripId: "TCAR:10693",
+      stopId: "TCAR:TART8",
+      currentStopSequence: 1,
+      currentStatus: "STOPPED_AT",
+    });
   });
 
   it("lit un sens absent comme 0", () => {
@@ -121,6 +149,10 @@ describe("decodeVehiclePositions", () => {
           directionId: 1,
           position: { lat: 49.375, lon: 1.0, bearing: 270 },
           timestamp: 1796755830,
+          currentStopSequence: 12,
+          // INCOMING_AT, absent des relevés TCAR.
+          currentStatus: 0,
+          stopId: "TNI:ELB12",
         },
         { tripId: "TNI:4402", routeId: "TNI:F6", timestamp: 1796755830 },
       ]),
@@ -136,6 +168,9 @@ describe("decodeVehiclePositions", () => {
         lon: 1,
         bearing: 270,
         timestamp: 1796755830,
+        stopId: "TNI:ELB12",
+        currentStopSequence: 12,
+        currentStatus: "INCOMING_AT",
       },
     ]);
   });
@@ -160,6 +195,18 @@ describe("decodeVehiclePositions", () => {
     );
 
     expect(feed.vehicles.map((vehicle) => vehicle.vehicleId)).toEqual(["E-T1", "E-T2"]);
+  });
+
+  it("donne un quai null à un véhicule sans quai courant", () => {
+    const [vehicle] = decodeVehiclePositions(
+      vehicleFeed(1796755840, [{ tripId: "T1", routeId: "R1", position: { lat: 49.4, lon: 1.1 } }]),
+    ).vehicles;
+
+    expect(vehicle).toMatchObject({
+      stopId: null,
+      currentStopSequence: null,
+      currentStatus: "IN_TRANSIT_TO",
+    });
   });
 
   it("lit un flux vide", () => {
