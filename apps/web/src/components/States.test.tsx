@@ -13,6 +13,15 @@ describe("ErrorState", () => {
     expect(html).toMatch(/<button type="button"[^>]*>Réessayer<\/button>/);
   });
 
+  it("complète le message d'une piste propre à l'écran, annoncée avec lui", () => {
+    const html = renderToStaticMarkup(
+      <ErrorState failure="network" hint="Ajoutez cet arrêt." onRetry={() => {}} />,
+    );
+    expect(html).toMatch(
+      /role="alert".*Connexion indisponible\..*<p[^>]*>Ajoutez cet arrêt\.<\/p>/,
+    );
+  });
+
   it("parle du service quand la réponse est inexploitable", () => {
     const html = renderToStaticMarkup(<ErrorState failure="server" onRetry={() => {}} />);
     expect(text(html)).toContain("Le service ne répond pas.");

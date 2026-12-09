@@ -52,6 +52,15 @@ describe("displayedRealtime", () => {
     });
   });
 
+  it("signale l'état hors ligne plutôt qu'une panne", () => {
+    expect(
+      displayedRealtime(
+        { response: null, receivedAtMs: null, settled: true, offline: true },
+        1_000,
+      ),
+    ).toEqual({ status: "offline", response: null });
+  });
+
   it("annonce l'indisponibilité quand la première requête échoue", () => {
     expect(displayedRealtime({ response: null, receivedAtMs: null, settled: true }, 0)).toEqual({
       status: "unavailable",

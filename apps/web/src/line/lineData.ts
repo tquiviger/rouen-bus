@@ -6,6 +6,7 @@ import {
   type SearchIndex,
 } from "@rouen-bus/core";
 import { FailedLoad } from "../components/loadFailure.ts";
+import { fetchDataFile } from "../offline/connectivity.ts";
 import { type SearchIndexLoader, searchIndexLoader } from "../search/searchIndexLoader.ts";
 
 export type LineData =
@@ -19,7 +20,7 @@ export type LineDataSources = {
 };
 
 const defaultSources: LineDataSources = {
-  fetchData: (url) => fetch(url),
+  fetchData: fetchDataFile,
   getIndex: () => indexFromLoader(searchIndexLoader),
 };
 
