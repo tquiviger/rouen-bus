@@ -9,7 +9,7 @@ const ICON_LAYER = "vehicles-icon";
 const LABEL_LAYER = "vehicles-label";
 
 /** Fond de tokens.css, autour du texte principal (CASING_COLOR) : contraste maximal. */
-const LABEL_HALO: Record<ColorScheme, string> = { light: "#F4F3EF", dark: "#121211" };
+export const LABEL_HALO: Record<ColorScheme, string> = { light: "#F4F3EF", dark: "#121211" };
 
 /** Opacité d'un véhicule d'un flux ancien. */
 export const DIMMED_OPACITY = 0.4;
@@ -74,11 +74,14 @@ export function vehiclesOverlay(
       },
       ...(labels ? [labelLayer(scheme)] : []),
     ],
-    popup: vehiclePopup(vehicles, termini, labels ? [ICON_LAYER, LABEL_LAYER] : [ICON_LAYER]),
+    popup: vehiclePopup(vehicles, termini, [ICON_LAYER]),
   };
 }
 
-/** Attente au-dessus de l'icône, hors de portée de sa pointe, toujours affichée. */
+/**
+ * Attente au-dessus de l'icône, hors de portée de sa pointe, toujours affichée. Jamais estompée :
+ * elle vient de la liste, pas du flux des positions. Hors de la zone de toucher du véhicule.
+ */
 function labelLayer(scheme: ColorScheme): AddLayerObject {
   return {
     id: LABEL_LAYER,
@@ -97,7 +100,6 @@ function labelLayer(scheme: ColorScheme): AddLayerObject {
       "text-color": CASING_COLOR[scheme],
       "text-halo-color": LABEL_HALO[scheme],
       "text-halo-width": 2,
-      "text-opacity": ["case", ["get", "dimmed"], DIMMED_OPACITY, 1],
     },
   };
 }

@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { parseHex, ratio } from "../design/contrast.ts";
+import tokens from "../design/tokens.css?raw";
 import { CASING_COLOR } from "./mapStyle.ts";
 import type { VehicleCollection } from "./vehicleDisplay.ts";
 import {
   DIMMED_OPACITY,
   iconPixelRatio,
+  LABEL_HALO,
   VEHICLES_OVERLAY_ID,
   vehiclesOverlay,
 } from "./vehiclesOverlay.ts";
@@ -63,10 +65,15 @@ describe("vehiclesOverlay", () => {
         "text-allow-overlap": true,
         "text-ignore-placement": true,
       },
-      paint: { "text-opacity": ["case", ["get", "dimmed"], DIMMED_OPACITY, 1] },
     });
-    // Toucher l'étiquette ouvre la bulle du véhicule.
-    expect(labelled.popup?.layers).toEqual([layer?.id, label?.id]);
+    // La zone de toucher se mesure depuis le véhicule : l'étiquette, au-dessus, est hors de portée.
+    expect(labelled.popup?.layers).toEqual([layer?.id]);
+  });
+
+  it("garde l'étiquette lisible sur un flux ancien : l'attente vient de la liste", () => {
+    const labelled = vehiclesOverlay(vehicles, "#123E8B", "light", {}, { labels: true });
+    const paint = (labelled.layers[1] as { paint?: Record<string, unknown> }).paint ?? {};
+    expect(paint["text-opacity"] ?? 1).toBe(1);
   });
 
   it.each(["light", "dark"] as const)(
@@ -124,4 +131,20 @@ describe("vehiclesOverlay", () => {
     }
     expect(paints).toEqual([`trait ${CASING_COLOR.dark}`, "trait #FFFFFF", "fond #123E8B"]);
   });
+});
+
+describe("couleurs de la carte copiées des tokens", () => {
+  // MapLibre ne lit pas les variables CSS : ces copies doivent suivre tokens.css.
+  const token = (name: string, scheme: "light" | "dark") => {
+    const match = new RegExp(`--${name}:\\s*light-dark\\(([^,]+),\\s*([^)]+)\\)`).exec(tokens);
+    return (scheme === "light" ? match?.[1] : match?.[2])?.trim().toUpperCase();
+  };
+
+  it.each(["light", "dark"] as const)(
+    "reprennent en %s le texte et le fond de la page",
+    (scheme) => {
+      expect(CASING_COLOR[scheme].toUpperCase()).toBe(token("color-text", scheme));
+      expect(LABEL_HALO[scheme].toUpperCase()).toBe(token("color-bg", scheme));
+    },
+  );
 });

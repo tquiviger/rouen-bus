@@ -35,7 +35,12 @@ describe("focusFrame", () => {
   const stopArea = { id: "tcar-st-tarts", name: "Théâtre des Arts", lon: 1.09333, lat: 49.4431 };
   const vehicle = (lon: number, lat: number) =>
     ({ ...(metro.vehicles[0] as LineVehicle), lon, lat }) as LineVehicle;
-  const departure = (tripId: string) => ({ tripId, wait: "3 min", kind: "realtime" as const });
+  const departure = (tripId: string) => ({
+    tripId,
+    serviceDate: "20261211",
+    wait: "3 min",
+    kind: "realtime" as const,
+  });
 
   it("englobe la zone d'arrêt et le véhicule du premier passage qui en a un", () => {
     expect(

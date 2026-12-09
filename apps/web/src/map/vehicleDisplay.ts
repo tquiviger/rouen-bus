@@ -1,8 +1,11 @@
 import {
+  addDays,
   feedStatus,
   type LineVehicle,
   type LineVehicles,
+  networkDate,
   STALE_AFTER_SECONDS,
+  serviceTimeToInstant,
 } from "@rouen-bus/core";
 import type { RealtimeSnapshot } from "../stop/realtimeDisplay.ts";
 import type { FocusDeparture, MapFocus } from "./mapFocus.ts";
@@ -80,7 +83,7 @@ export function vehicleDisplay(
   focus?: MapFocus,
 ): VehicleDisplay {
   const reading = readVehicles(snapshot, nowMs);
-  return focus ? focusDisplay(reading, focus.departures) : lineDisplay(reading, direction);
+  return focus ? focusDisplay(reading, focus.departures, nowMs) : lineDisplay(reading, direction);
 }
 
 /** Réponse lue à l'instant du client : positions de moins de 2 min, état et âge du flux. */
@@ -156,10 +159,15 @@ function lineDisplay(reading: Reading, direction: 0 | 1 | null): VehicleDisplay 
 
 /**
  * Véhicules des passages listés, joints par trajet quel que soit le temps réel du passage. Les
- * autres véhicules de la ligne sont masqués. Un trajet listé deux fois (boucle) est dessiné une
- * fois, avec la première attente.
+ * autres véhicules de la ligne sont masqués. Le flux ne date pas les trajets, et un trajet
+ * revient chaque jour de son service : dans le doute, pas de véhicule. Seul le premier passage
+ * listé d'un trajet peut recevoir le sien, s'il est d'une journée de service en cours.
  */
-function focusDisplay(reading: Reading, departures: readonly FocusDeparture[]): VehicleDisplay {
+function focusDisplay(
+  reading: Reading,
+  departures: readonly FocusDeparture[],
+  nowMs: number,
+): VehicleDisplay {
   if (!("vehicles" in reading)) {
     return {
       state: reading.state,
@@ -172,19 +180,18 @@ function focusDisplay(reading: Reading, departures: readonly FocusDeparture[]): 
   for (const vehicle of reading.vehicles) {
     if (!byTrip.has(vehicle.trip_id)) byTrip.set(vehicle.trip_id, vehicle);
   }
-  const followed = departures.map(
-    (departure): FollowedDeparture => ({
-      departure,
-      vehicle: departure.kind === "cancelled" ? null : (byTrip.get(departure.tripId) ?? null),
-    }),
-  );
+  const inProgress = servicesInProgress(nowMs);
+  const followed = departures.map((departure, index): FollowedDeparture => {
+    const first = departures.findIndex((other) => other.tripId === departure.tripId) === index;
+    const eligible =
+      first && departure.kind !== "cancelled" && inProgress.includes(departure.serviceDate);
+    return { departure, vehicle: eligible ? (byTrip.get(departure.tripId) ?? null) : null };
+  });
 
   const dimmed = reading.state === "dimmed";
-  const drawn = new Set<string>();
   const features: VehicleFeature[] = [];
   for (const { departure, vehicle } of followed) {
-    if (vehicle === null || drawn.has(vehicle.vehicle_id)) continue;
-    drawn.add(vehicle.vehicle_id);
+    if (vehicle === null) continue;
     const feature = vehicleFeature(vehicle, dimmed, reading.clockOffsetMs);
     features.push({ ...feature, properties: { ...feature.properties, wait: departure.wait } });
   }
@@ -194,6 +201,19 @@ function focusDisplay(reading: Reading, departures: readonly FocusDeparture[]): 
     summary: { status: dimmed ? staleMessage(reading.age) : "", age: ageText(reading.age) },
     followed,
   };
+}
+
+/**
+ * Journée de service commencée en dernier à `nowMs`, et la précédente, dont des trajets roulent
+ * encore après minuit. Une journée ne commence pas toujours à minuit : 23:00 la veille du passage
+ * à l'heure d'été, 01:00 au passage à l'heure d'hiver.
+ */
+function servicesInProgress(nowMs: number): readonly string[] {
+  const started = (date: string) => serviceTimeToInstant(date, 0).getTime() <= nowMs;
+  const date = networkDate(new Date(nowMs));
+  const next = addDays(date, 1);
+  const current = started(next) ? next : started(date) ? date : addDays(date, -1);
+  return [current, addDays(current, -1)];
 }
 
 function vehicleFeature(

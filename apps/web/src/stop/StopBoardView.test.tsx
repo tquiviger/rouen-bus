@@ -171,14 +171,16 @@ describe("StopBoardView avec la carte d'un sens", () => {
           onToggle: () => {},
           render: (_line, _row, departures) => (
             <canvas
-              data-departures={departures.map(({ wait, kind }) => `${wait} ${kind}`).join(";")}
+              data-departures={departures
+                .map(({ serviceDate, wait, kind }) => `${serviceDate} ${wait} ${kind}`)
+                .join(";")}
             />
           ),
         }}
       />,
     );
     expect(html).toContain(
-      'data-departures="&lt; 1 min theoretical;3 min theoretical;7 min theoretical"',
+      'data-departures="20261211 &lt; 1 min theoretical;20261211 3 min theoretical;20261211 7 min theoretical"',
     );
   });
 
