@@ -14,6 +14,7 @@
   "dependencies": {
     "@fontsource-variable/inter-tight": "^5.3.1",
     "@rouen-bus/core": "workspace:*",
+    "maplibre-gl": "^6.21.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

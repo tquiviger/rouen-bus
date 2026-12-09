@@ -1,0 +1,30 @@
+import type { Bounds } from "./lineMapData.ts";
+
+/** Hôtel de ville de Rouen, [longitude, latitude]. */
+export const ROUEN: readonly [number, number] = [1.0993, 49.4431];
+
+/**
+ * Cadrage sur un tracé : à droite et en bas, de quoi dégager le zoom et l'attribution. Le zoom
+ * plafonné garde lisible une emprise réduite à un point.
+ */
+export const FIT_OPTIONS = {
+  padding: { top: 32, right: 72, bottom: 64, left: 32 },
+  maxZoom: 16,
+} as const;
+
+export type InitialCamera =
+  | { bounds: Bounds; fitBoundsOptions: typeof FIT_OPTIONS }
+  | { center: readonly [number, number]; zoom: number };
+
+/** Vue d'ouverture de la carte. Sans tracé, MapLibre montrerait le monde entier. */
+export function initialCamera(bounds: Bounds | null): InitialCamera {
+  return bounds ? { bounds, fitBoundsOptions: FIT_OPTIONS } : { center: ROUEN, zoom: 11 };
+}
+
+/**
+ * Seul l'échec du style laisse la carte vide. Une tuile, une police ou un sprite manquant
+ * n'empêche pas de lire le tracé, et MapLibre retente les tuiles seul.
+ */
+export function isFatalMapError(event: object, styleLoaded: boolean): boolean {
+  return !styleLoaded && !("sourceId" in event) && !("tile" in event);
+}

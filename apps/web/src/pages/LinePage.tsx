@@ -17,6 +17,7 @@ import {
 import { type LineData, latestOnly, loadLineData } from "../line/lineData.ts";
 import { directionEnds, nextDirection, stopRows } from "../line/lineStops.ts";
 import { fetchServiceDates } from "../line/serviceDates.ts";
+import { LineMapPanel } from "../map/LineMapPanel.tsx";
 import lineStyles from "./LinePage.module.css";
 import { NotFoundPage } from "./NotFoundPage.tsx";
 import { Page } from "./Page.tsx";
@@ -62,7 +63,7 @@ export function LineScreen({ state, onRetry }: { state: PageState; onRetry: () =
   }
 }
 
-export type LineTab = "stops" | "timetable";
+export type LineTab = "stops" | "timetable" | "map";
 
 export type LineViewProps = {
   details: LineDetails;
@@ -73,7 +74,7 @@ export type LineViewProps = {
   clock?: (() => Date) | undefined;
 };
 
-/** Ligne chargée : en-tête, sens affiché, onglets Arrêts et Horaires. */
+/** Ligne chargée : en-tête, sens affiché, onglets Arrêts, Horaires et Carte. */
 export function LineView({
   details,
   linesById,
@@ -134,6 +135,17 @@ export function LineView({
                 onDateChange={setDate}
                 scrollMemory={timetableScroll}
                 clock={clock}
+              />
+            ),
+          },
+          {
+            id: "map",
+            label: "Carte",
+            panel: (
+              <LineMapPanel
+                details={details}
+                directionIndex={directionIndex}
+                onShowStops={() => setTab("stops")}
               />
             ),
           },

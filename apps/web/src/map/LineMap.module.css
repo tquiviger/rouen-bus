@@ -1,0 +1,22 @@
+.map {
+  position: absolute;
+  inset: 0;
+}
+
+/* Contrôles de MapLibre accordés à la direction visuelle : filets, pas d'ombre. */
+.map :global(.maplibregl-ctrl-group) {
+  /* Les boutons de MapLibre restent blancs dans les deux thèmes. */
+  border: var(--rule-width) solid rgb(17 17 17 / 0.4);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+}
+
+.map :global(.maplibregl-ctrl-group button) {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.map :global(.maplibregl-ctrl-attrib) {
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+}

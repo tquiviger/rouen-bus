@@ -174,7 +174,7 @@ describe("page ligne", () => {
     expect(panel.indexOf(target ?? "")).toBeGreaterThan(panel.lastIndexOf("/arret/"));
   });
 
-  it("propose les onglets Arrêts et Horaires, Arrêts d'abord", () => {
+  it("propose les onglets Arrêts, Horaires et Carte, Arrêts d'abord", () => {
     const html = withRouter(
       <LineView details={metro as unknown as LineDetails} linesById={linesById} />,
     );
@@ -182,7 +182,21 @@ describe("page ligne", () => {
     expect(tabs.map(([, selected, label]) => [label, selected])).toEqual([
       ["Arrêts", "true"],
       ["Horaires", "false"],
+      ["Carte", "false"],
     ]);
+  });
+});
+
+describe("onglet Carte", () => {
+  it("montre une carte libellée par la ligne et le sens, en chargement à l'ouverture", () => {
+    const html = withRouter(
+      <LineView details={metro as unknown as LineDetails} linesById={linesById} initialTab="map" />,
+    );
+    const panel = html.slice(html.indexOf('role="tabpanel"'));
+    expect(panel).toMatch(
+      /<section aria-label="Carte de la ligne Métro, vers Technopôle ou Georges Braque"/,
+    );
+    expect(panel).toMatch(/role="status"[^>]*><span class="visually-hidden">Chargement…/);
   });
 });
 

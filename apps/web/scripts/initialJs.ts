@@ -38,6 +38,24 @@ export function initialJsFiles(
 }
 
 /**
+ * Modules chargés après une action de l'usager (onglet Carte) qu'une page charge pourtant à son
+ * ouverture, par un import statique ajouté par erreur. Compte le module et les chunks qu'il est
+ * seul à importer avec l'entrée exclue, comme la bibliothèque isolée dans son propre chunk.
+ */
+export function onDemandModulesIn(
+  manifest: ViteManifest,
+  initialFiles: readonly string[],
+  onDemandModules: readonly string[],
+): string[] {
+  const entryFiles = new Set(initialJsFiles(manifest, "index.html", []));
+  return onDemandModules.filter((key) =>
+    initialJsFiles(manifest, key, [])
+      .filter((file) => !entryFiles.has(file))
+      .some((file) => initialFiles.includes(file)),
+  );
+}
+
+/**
  * Modules chargés à la demande (`lazy`) absents de toutes les pages : leur JS échapperait au
  * budget sans erreur.
  */
