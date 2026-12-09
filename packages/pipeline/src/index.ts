@@ -18,6 +18,7 @@ export type { LineDetailsSources } from "./line-details.ts";
 export { buildLineDetails } from "./line-details.ts";
 export { lineFiles } from "./line-files.ts";
 export { buildLines } from "./lines.ts";
+export { loadShapes } from "./load-shapes.ts";
 export { loadStopAreas } from "./load-stop-areas.ts";
 export { DATA_DIR, GTFS_DIR, GTFS_FEED_URL } from "./paths.ts";
 export { readTable } from "./read-table.ts";

@@ -5,11 +5,17 @@ export function lineDetailsFile(lineId: string): string {
   return `lines/${lineId}.json`;
 }
 
+/** Position dans l'ordre GeoJSON : [longitude, latitude]. */
+export type LonLat = readonly [lon: number, lat: number];
+
 /** Zone d'arrêt desservie par la ligne. */
 export interface LineStopArea {
   name: string;
   /** Nom de la commune, null hors des contours communaux. */
   commune: string | null;
+  /** Position de la zone d'arrêt fusionnée, arrondie à 5 décimales. */
+  lat: number;
+  lon: number;
   /** Correspondances : identifiants (Line.id) des autres lignes de la zone, dans l'ordre du réseau. */
   connections: readonly string[];
 }
@@ -51,9 +57,14 @@ export interface LineDirection {
    * desservi par le plus de trajets. Deux trajets qui se dépassent restent inversés à un arrêt.
    */
   trips: readonly LineTrip[];
+  /**
+   * Tracé du sens : polylignes distinctes de ses variantes, simplifiées à 2 m et arrondies à
+   * 5 décimales. Celle d'un trajet sans shape relie ses zones d'arrêt en ligne droite.
+   */
+  trace: readonly (readonly LonLat[])[];
 }
 
-/** Contenu du fichier d'une ligne : parcours et grille horaire de chaque sens. */
+/** Contenu du fichier d'une ligne : parcours, grille horaire et tracé de chaque sens. */
 export interface LineDetails {
   line: Line;
   /** service_id référencés par les trajets, clés de ServiceDates. */

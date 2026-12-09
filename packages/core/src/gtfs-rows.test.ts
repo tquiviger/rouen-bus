@@ -35,6 +35,17 @@ describe("toGtfsRow", () => {
     expect(row.textColor).toBe("#000000");
   });
 
+  it("convertit un point de shape", () => {
+    const row = toGtfsRow.shapes({
+      shape_id: "TAE:4708$AAF$9",
+      shape_pt_lat: "49.2883835",
+      shape_pt_lon: "1.017749",
+      shape_pt_sequence: "1",
+      shape_dist_traveled: "0",
+    });
+    expect(row).toEqual({ shapeId: "TAE:4708$AAF$9", lat: 49.2883835, lon: 1.017749, sequence: 1 });
+  });
+
   it("distingue zone d'arrêt et quai", () => {
     const zone = toGtfsRow.stops({
       stop_id: "TCAR:ST:TARTS",

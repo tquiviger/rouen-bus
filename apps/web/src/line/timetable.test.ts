@@ -33,9 +33,12 @@ function syntheticLine(direction: {
     line: metro.line,
     services: ["S"],
     stopAreas: Object.fromEntries(
-      direction.stops.map((id) => [id, { name: id, commune: null, connections: [] }]),
+      direction.stops.map((id) => [
+        id,
+        { name: id, commune: null, lat: 49.44, lon: 1.09, connections: [] },
+      ]),
     ),
-    directions: [{ direction: 0, label: "", from: [], to: [], ...direction }],
+    directions: [{ direction: 0, label: "", from: [], to: [], trace: [], ...direction }],
   };
 }
 

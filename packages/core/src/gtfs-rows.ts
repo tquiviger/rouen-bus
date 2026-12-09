@@ -64,6 +64,14 @@ export interface StopTime {
   dropOffType: number;
 }
 
+/** Point d'une shape : le chemin d'un trajet est la suite de ses points par rang croissant. */
+export interface ShapePoint {
+  shapeId: string;
+  lat: number;
+  lon: number;
+  sequence: number;
+}
+
 export interface Calendar {
   serviceId: string;
   /** Indexé comme Date.getUTCDay() : 0 pour dimanche, 6 pour samedi. */
@@ -89,6 +97,7 @@ export interface GtfsRows {
   trips: Trip;
   stops: Stop;
   stop_times: StopTime;
+  shapes: ShapePoint;
   calendar: Calendar;
   calendar_dates: CalendarDate;
 }
@@ -252,6 +261,12 @@ export const toGtfsRow: { [T in GtfsTable]: (record: CsvRecord) => GtfsRows[T] }
     departureTime: time(r, "departure_time"),
     pickupType: integerOr(r, "pickup_type", 0),
     dropOffType: integerOr(r, "drop_off_type", 0),
+  }),
+  shapes: (r) => ({
+    shapeId: required(r, "shape_id"),
+    lat: decimal("shape_pt_lat", required(r, "shape_pt_lat")),
+    lon: decimal("shape_pt_lon", required(r, "shape_pt_lon")),
+    sequence: integer("shape_pt_sequence", required(r, "shape_pt_sequence")),
   }),
   calendar: (r) => ({
     serviceId: required(r, "service_id"),

@@ -29,7 +29,7 @@ pnpm typecheck   # tsc sur tous les packages
 pnpm test        # Vitest sur tous les packages
 ```
 
-`pnpm data:fetch` puis `pnpm data:build` génèrent les JSON du front dans `apps/web/public/data/` (ignoré par Git). Les générateurs sont listés dans `packages/pipeline/src/build-data.ts`, les formats des fichiers sont typés dans `packages/core`. Un générateur qui a besoin d'une autre table la lit depuis `network.gtfsDir` ; `stop_times` se lit au fil de l'eau avec `readTable`, jamais en tableau. Fichiers produits : `search-index.json`, `service-dates.json`, `departures/<zone d'arrêt>.json`, `lines/<ligne>.json` (arrêts ordonnés et grille horaire de chaque sens, décodée par `tripPassages`).
+`pnpm data:fetch` puis `pnpm data:build` génèrent les JSON du front dans `apps/web/public/data/` (ignoré par Git). Les générateurs sont listés dans `packages/pipeline/src/build-data.ts`, les formats des fichiers sont typés dans `packages/core`. Un générateur qui a besoin d'une autre table la lit depuis `network.gtfsDir` ; `stop_times` se lit au fil de l'eau avec `readTable`, jamais en tableau. Fichiers produits : `search-index.json`, `service-dates.json`, `departures/<zone d'arrêt>.json`, `lines/<ligne>.json` (arrêts ordonnés, grille horaire décodée par `tripPassages` et tracé de chaque sens, position des zones d'arrêt). Le tracé vient de `shapes.txt` (`loadShapes`) : les shapes TCAR et TNI n'ont qu'un point par quai, leur tracé relie donc les arrêts en ligne droite. Ce n'est pas un bug à corriger dans le pipeline.
 
 `pnpm format` corrige le formatage. Biome ignore les fichiers Markdown.
 

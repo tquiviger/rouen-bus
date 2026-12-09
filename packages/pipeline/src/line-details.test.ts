@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { LineDetails, Route, StopArea, StopTime, Trip } from "@rouen-bus/core";
+import type { LineDetails, LonLat, Route, StopArea, StopTime, Trip } from "@rouen-bus/core";
 import { tripPassages } from "@rouen-bus/core";
 import { describe, expect, it } from "vitest";
 import { buildLineDetails } from "./line-details.ts";
@@ -117,9 +117,9 @@ describe("buildLineDetails", () => {
       },
       services: ["SEM"],
       stopAreas: {
-        a: { name: "A", commune: "Rouen", connections: [] },
-        b: { name: "B", commune: "Rouen", connections: ["o"] },
-        c: { name: "C", commune: null, connections: [] },
+        a: { name: "A", commune: "Rouen", lat: 49.44, lon: 1.09, connections: [] },
+        b: { name: "B", commune: "Rouen", lat: 49.44, lon: 1.09, connections: ["o"] },
+        c: { name: "C", commune: null, lat: 49.44, lon: 1.09, connections: [] },
       },
       directions: [
         {
@@ -130,6 +130,7 @@ describe("buildLineDetails", () => {
           stops: ["a", "b", "c"],
           variants: [[0, 1, 2]],
           trips: [[0, 0, 8 * 60, 3, 4]],
+          trace: [],
         },
       ],
     });
@@ -299,6 +300,156 @@ describe("buildLineDetails", () => {
         [1, "A", [1]],
       ],
     );
+  });
+});
+
+describe("buildLineDetails, tracé", () => {
+  /** Zones d'arrêt a, b, c alignées d'ouest en est, e au nord-est de b. */
+  const POSITIONS: Record<string, LonLat> = {
+    a: [1.08, 49.44],
+    b: [1.087, 49.44],
+    c: [1.094, 49.44],
+    e: [1.09, 49.445],
+  };
+  const S1: LonLat[] = [
+    [1.08, 49.44],
+    [1.0835, 49.4400000001],
+    [1.087, 49.44],
+    [1.094, 49.443123456],
+  ];
+  const S2: LonLat[] = [
+    [1.08, 49.44],
+    [1.087, 49.44],
+    [1.09, 49.445],
+  ];
+
+  function shapeTrip(tripId: string, shapeId: string | null): Trip {
+    return { ...trip(tripId, "SEM"), shapeId };
+  }
+
+  async function traceBuild(
+    trips: Trip[],
+    times: StopTime[],
+    shapes: ReadonlyMap<string, readonly LonLat[]>,
+  ): Promise<{ details: LineDetails; shapeless: number }> {
+    const counter = { shapeless: 0 };
+    const [details] = await buildLineDetails({
+      lines: buildLines([route("R", "Métro", 1)]),
+      stopAreas: Object.entries(POSITIONS).map(([id, [lon, lat]]) => ({
+        ...stopArea(id, ["R"]),
+        lat,
+        lon,
+      })),
+      trips,
+      stopTimes: times,
+      shapes,
+      counter,
+    });
+    if (!details) throw new Error("ligne R absente");
+    return { details, shapeless: counter.shapeless };
+  }
+
+  it("dessine la shape des trajets, simplifiée et arrondie à 5 décimales", async () => {
+    const { details, shapeless } = await traceBuild(
+      [shapeTrip("T1", "S1")],
+      stopTimes("T1", ["a", "08:00"], ["b", "08:02"], ["c", "08:04"]),
+      new Map([["S1", S1]]),
+    );
+
+    expect(details.directions[0]?.trace).toEqual([
+      [
+        [1.08, 49.44],
+        [1.087, 49.44],
+        [1.094, 49.44312],
+      ],
+    ]);
+    expect(shapeless).toBe(0);
+  });
+
+  it("donne un tracé à chaque variante, la plus fréquente en premier", async () => {
+    const { details } = await traceBuild(
+      [shapeTrip("T1", "S2"), shapeTrip("T2", "S1"), shapeTrip("T3", "S1")],
+      [
+        ...stopTimes("T1", ["a", "07:00"], ["b", "07:02"], ["e", "07:05"]),
+        ...stopTimes("T2", ["a", "08:00"], ["b", "08:02"], ["c", "08:04"]),
+        ...stopTimes("T3", ["a", "09:00"], ["b", "09:02"], ["c", "09:04"]),
+      ],
+      new Map([
+        ["S1", S1],
+        ["S2", S2],
+      ]),
+    );
+
+    expect(details.directions[0]?.trace).toEqual([
+      [
+        [1.08, 49.44],
+        [1.087, 49.44],
+        [1.094, 49.44312],
+      ],
+      S2,
+    ]);
+  });
+
+  it("fusionne les tracés identiques après simplification, d'une même shape ou non", async () => {
+    const { details } = await traceBuild(
+      [shapeTrip("T1", "S1"), shapeTrip("T2", "S1-copie"), shapeTrip("T3", "S1")],
+      [
+        ...stopTimes("T1", ["a", "08:00"], ["b", "08:02"], ["c", "08:04"]),
+        ...stopTimes("T2", ["a", "09:00"], ["b", "09:02"], ["c", "09:04"]),
+        // Trajet partiel : autre variante, même shape.
+        ...stopTimes("T3", ["b", "10:02"], ["c", "10:04"]),
+      ],
+      new Map([
+        ["S1", S1],
+        ["S1-copie", [...S1.slice(0, 2), [1.0852, 49.44], ...S1.slice(2)]],
+      ]),
+    );
+
+    expect(details.directions[0]?.variants).toHaveLength(2);
+    expect(details.directions[0]?.trace).toHaveLength(1);
+  });
+
+  it("relie en ligne droite les zones d'arrêt d'un trajet sans shape ou à shape inconnue, et les compte", async () => {
+    const { details, shapeless } = await traceBuild(
+      [shapeTrip("T1", null), shapeTrip("T2", "absente"), shapeTrip("T3", null)],
+      [
+        ...stopTimes("T1", ["a", "08:00"], ["b", "08:02"], ["e", "08:05"]),
+        ...stopTimes("T2", ["a", "09:00"], ["c", "09:04"]),
+        ...stopTimes("T3", ["a", "10:00"], ["b", "10:02"], ["e", "10:05"]),
+      ],
+      new Map(),
+    );
+
+    expect(details.directions[0]?.trace).toEqual([
+      [POSITIONS.a, POSITIONS.b, POSITIONS.e],
+      [POSITIONS.a, POSITIONS.c],
+    ]);
+    expect(shapeless).toBe(3);
+  });
+
+  it("relie les zones d'arrêt d'un trajet dont la shape a moins de deux points, et le compte", async () => {
+    const { details, shapeless } = await traceBuild(
+      [shapeTrip("T1", "point")],
+      stopTimes("T1", ["a", "08:00"], ["b", "08:02"], ["e", "08:05"]),
+      new Map([["point", [POSITIONS.a as LonLat]]]),
+    );
+
+    expect(details.directions[0]?.trace).toEqual([[POSITIONS.a, POSITIONS.b, POSITIONS.e]]);
+    expect(shapeless).toBe(1);
+  });
+
+  it("donne à chaque zone d'arrêt sa position arrondie à 5 décimales", async () => {
+    const [details] = await buildLineDetails({
+      lines: buildLines([route("R", "Métro", 1)]),
+      stopAreas: [
+        { ...stopArea("a", ["R"]), lat: 49.4412345678, lon: 1.0898765432 },
+        stopArea("b", ["R"]),
+      ],
+      trips: [trip("T1", "SEM")],
+      stopTimes: stopTimes("T1", ["a", "08:00"], ["b", "08:02"]),
+    });
+
+    expect(details?.stopAreas.a).toMatchObject({ lat: 49.44123, lon: 1.08988 });
   });
 });
 
