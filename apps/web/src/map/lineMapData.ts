@@ -45,11 +45,19 @@ export type LineMapData = {
 
 export type Termini = Readonly<Partial<Record<0 | 1, string>>>;
 
-/** Données à dessiner pour le sens `directionIndex` de la ligne. */
-export function lineMapData(details: LineDetails, directionIndex: number): LineMapData {
+/**
+ * Données à dessiner pour le sens `directionIndex` de la ligne. `focusStopAreaId` : zone d'arrêt
+ * dessinée par le calque de la mise au point, absente des autres zones mais comptée dans l'emprise.
+ */
+export function lineMapData(
+  details: LineDetails,
+  directionIndex: number,
+  focusStopAreaId?: string,
+): LineMapData {
   const direction = details.directions[directionIndex];
   const polylines = (direction?.trace ?? []).filter((polyline) => polyline.length >= 2);
   const stops = direction ? stopFeatures(details, direction) : [];
+  const shownStops = stops.filter((feature) => feature.properties.id !== focusStopAreaId);
   return {
     trace: {
       type: "FeatureCollection",
@@ -59,7 +67,7 @@ export function lineMapData(details: LineDetails, directionIndex: number): LineM
         geometry: { type: "LineString", coordinates },
       })),
     },
-    stops: { type: "FeatureCollection", features: stops },
+    stops: { type: "FeatureCollection", features: shownStops },
     bounds: boundsOf([
       ...polylines.flat(),
       ...stops.map((feature) => feature.geometry.coordinates),

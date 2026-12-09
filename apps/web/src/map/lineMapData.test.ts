@@ -109,6 +109,15 @@ describe("lineMapData", () => {
     expect(ids).not.toContain("inconnue");
   });
 
+  it("laisse la zone d'arrêt mise au point à son propre calque, sans toucher à l'emprise", () => {
+    const all = lineMapData(metroDetails, 0);
+    const focused = lineMapData(metroDetails, 0, "tcar-st-tarts");
+    const ids = focused.stops.features.map((feature) => feature.properties.id);
+    expect(ids).not.toContain("tcar-st-tarts");
+    expect(ids).toHaveLength(all.stops.features.length - 1);
+    expect(focused.bounds).toEqual(all.bounds);
+  });
+
   it("n'a ni tracé, ni zone d'arrêt, ni emprise pour un sens inconnu", () => {
     expect(lineMapData(metroDetails, 5)).toMatchObject({
       trace: { type: "FeatureCollection", features: [] },

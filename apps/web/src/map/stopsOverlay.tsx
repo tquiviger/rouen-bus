@@ -7,7 +7,7 @@ import { CASING_COLOR, type ColorScheme, type MapOverlay } from "./mapStyle.ts";
 export const STOPS_OVERLAY_ID = "stops";
 
 /** Remplissage des zones d'arrêt : blanc sur les deux fonds, comme sur les plans du réseau. */
-const FILL = "#FFFFFF";
+export const STOP_FILL = "#FFFFFF";
 
 type CirclePaint = NonNullable<Extract<AddLayerObject, { type: "circle" }>["paint"]>;
 type Radius = NonNullable<CirclePaint["circle-radius"]>;
@@ -51,7 +51,7 @@ export function stopsOverlay(
         type: "circle",
         source: STOPS_OVERLAY_ID,
         paint: {
-          "circle-color": FILL,
+          "circle-color": STOP_FILL,
           "circle-radius": radius(0),
           "circle-stroke-color": color,
           "circle-stroke-width": STROKE,

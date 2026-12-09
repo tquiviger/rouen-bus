@@ -9,6 +9,11 @@
   height: max(20rem, calc(100svh - var(--map-top, 12rem) - var(--space-4)));
 }
 
+/* Sous une rangée de la page arrêt : lisible sans repousser toute la page hors de l'écran. */
+.fixed {
+  height: clamp(16rem, 45svh, 24rem);
+}
+
 .map {
   position: relative;
   flex: 1;

@@ -22,7 +22,8 @@ const PAGES: Readonly<Record<string, readonly string[]>> = {
 };
 
 // Modules chargés après une action de l'usager, hors de tout JS initial : MapLibre à l'ouverture
-// de l'onglet Carte (#77). Le script échoue si une page les charge à son ouverture.
+// de l'onglet Carte (#77) ou de la carte d'un sens de la page arrêt (#129). Le script échoue si
+// une page les charge à son ouverture.
 const ON_DEMAND: readonly string[] = ["src/map/LineMap.tsx"];
 
 // Chunks des pages que ces modules réutilisent, par nom (sans empreinte) : le suivi du temps réel
