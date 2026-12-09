@@ -43,7 +43,7 @@ export function startTicker(
 }
 
 /** Réponse de la fonction et son âge dans le cache du CDN (en-tête `Age`), en secondes. */
-export type ServedRealtime = { response: StopRealtime; ageSeconds: number };
+export type ServedRealtime<T = StopRealtime> = { response: T; ageSeconds: number };
 
 export type RealtimePoller = {
   /** Annule la requête en cours et en lance une autre. */
@@ -56,12 +56,12 @@ export type RealtimePoller = {
  * Charge le temps réel à chaque `refresh` et publie la dernière réponse reçue. Un échec garde
  * la réponse précédente : c'est son âge qui écartera ses flux, un à un.
  */
-export function createRealtimePoller(
-  load: (signal: AbortSignal) => Promise<ServedRealtime>,
-  onChange: (snapshot: RealtimeSnapshot) => void,
+export function createRealtimePoller<T = StopRealtime>(
+  load: (signal: AbortSignal) => Promise<ServedRealtime<T>>,
+  onChange: (snapshot: RealtimeSnapshot<T>) => void,
   nowMs: () => number = Date.now,
 ): RealtimePoller {
-  let snapshot: RealtimeSnapshot = { response: null, receivedAtMs: null, settled: false };
+  let snapshot: RealtimeSnapshot<T> = { response: null, receivedAtMs: null, settled: false };
   let controller: AbortController | null = null;
 
   return {
@@ -90,7 +90,7 @@ export function createRealtimePoller(
   };
 }
 
-type FetchData = (url: string, init: { signal: AbortSignal }) => Promise<Response>;
+export type FetchData = (url: string, init: { signal: AbortSignal }) => Promise<Response>;
 
 /**
  * Passages temps réel d'une zone d'arrêt. Rejette sur une erreur HTTP ou une réponse qui n'est
@@ -112,6 +112,11 @@ export async function fetchStopRealtime(
   ) {
     throw new Error("Temps réel : réponse inattendue");
   }
+  return { response: body as StopRealtime, ageSeconds: cacheAge(response) };
+}
+
+/** En-tête `Age` du CDN, en secondes : 0 s'il manque ou n'est pas un nombre. */
+export function cacheAge(response: Response): number {
   const age = Number(response.headers.get("Age"));
-  return { response: body as StopRealtime, ageSeconds: Number.isFinite(age) && age > 0 ? age : 0 };
+  return Number.isFinite(age) && age > 0 ? age : 0;
 }

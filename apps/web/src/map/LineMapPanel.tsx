@@ -54,6 +54,7 @@ export function LineMapPanel({
   const [module, setModule] = useState<LineMapModule | null>(null);
   // Change la clé de la carte : un nouvel essai la recrée et recharge le fond de carte.
   const [attempt, setAttempt] = useState(0);
+  const [vehicleSummary, setVehicleSummary] = useState("");
   const data = useMemo(() => lineMapData(details, directionIndex), [details, directionIndex]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: attempt relance le chargement.
@@ -84,6 +85,7 @@ export function LineMapPanel({
     <MapPanelView
       state={state}
       label={mapLabel(details, directionIndex)}
+      vehicleSummary={vehicleSummary}
       onRetry={() => {
         setState({ status: "loading" });
         setAttempt((count) => count + 1);
@@ -91,7 +93,15 @@ export function LineMapPanel({
       onShowStops={onShowStops}
     >
       {MapView && (
-        <MapView key={attempt} data={data} color={details.line.color} onOutcome={onOutcome} />
+        <MapView
+          key={attempt}
+          data={data}
+          color={details.line.color}
+          lineId={details.line.id}
+          direction={details.directions[directionIndex]?.direction ?? null}
+          onOutcome={onOutcome}
+          onVehicleSummary={setVehicleSummary}
+        />
       )}
     </MapPanelView>
   );
@@ -107,6 +117,8 @@ export function mapLabel(details: LineDetails, directionIndex: number): string {
 export type MapPanelViewProps = {
   state: MapPanelState;
   label: string;
+  /** Texte sous la carte, vide tant que les véhicules n'ont rien à dire. */
+  vehicleSummary: string;
   onRetry: () => void;
   onShowStops: () => void;
   /** La carte, absente tant que son module n'est pas là. */
@@ -114,7 +126,14 @@ export type MapPanelViewProps = {
 };
 
 /** Cadre de la carte, ou le message qui la remplace. */
-export function MapPanelView({ state, label, onRetry, onShowStops, children }: MapPanelViewProps) {
+export function MapPanelView({
+  state,
+  label,
+  vehicleSummary,
+  onRetry,
+  onShowStops,
+  children,
+}: MapPanelViewProps) {
   if (state.status === "noWebgl") {
     return (
       <EmptyState
@@ -134,7 +153,7 @@ export function MapPanelView({ state, label, onRetry, onShowStops, children }: M
   }
   if (state.status === "error") return <ErrorState failure={state.failure} onRetry={onRetry} />;
   return (
-    <MapFrame label={label}>
+    <MapFrame label={label} summary={vehicleSummary}>
       {children}
       {state.status === "loading" && (
         <div className={styles.overlay}>
@@ -145,8 +164,20 @@ export function MapPanelView({ state, label, onRetry, onShowStops, children }: M
   );
 }
 
-/** Région qui occupe la hauteur d'écran restant sous les onglets. */
-function MapFrame({ label, children }: { label: string; children: ReactNode }) {
+/**
+ * Région qui occupe la hauteur d'écran restant sous les onglets, résumé compris. Le résumé est
+ * une zone live rendue en permanence : il ne change, et ne s'annonce, qu'avec le nombre de
+ * véhicules ou leur état, pas à chaque relevé.
+ */
+function MapFrame({
+  label,
+  summary,
+  children,
+}: {
+  label: string;
+  summary: string;
+  children: ReactNode;
+}) {
   const frame = useRef<HTMLElement>(null);
   const [top, setTop] = useState<number | null>(null);
 
@@ -171,7 +202,10 @@ function MapFrame({ label, children }: { label: string; children: ReactNode }) {
       className={styles.frame}
       style={top === null ? undefined : ({ "--map-top": `${top}px` } as CSSProperties)}
     >
-      {children}
+      <div className={styles.map}>{children}</div>
+      <p role="status" className={styles.summary}>
+        {summary}
+      </p>
     </section>
   );
 }

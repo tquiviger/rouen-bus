@@ -2,6 +2,7 @@
 // hors du JS initial des pages (#27). Sans test unitaire, MapLibre ne tournant pas sans WebGL.
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
+  type AddLayerObject,
   type GeoJSONSource,
   type LngLatBoundsLike,
   Map as MapLibreMap,
@@ -21,6 +22,8 @@ import type { Bounds, LineMapData } from "./lineMapData.ts";
 import { FIT_OPTIONS, initialCamera, isFatalMapError } from "./mapRules.ts";
 import { basemapStyleUrl, type MapOverlay, traceOverlay } from "./mapStyle.ts";
 import { stopsOverlay } from "./stopsOverlay.tsx";
+import { useLineVehicles } from "./vehiclePolling.ts";
+import { vehiclesOverlay } from "./vehiclesOverlay.ts";
 
 // MapLibre cherche son worker à côté de son propre fichier, que Vite renomme et déplace.
 setWorkerUrl(workerUrl);
@@ -35,12 +38,14 @@ export type LineMapProps = {
   data: LineMapData;
   /** route_color brute de la ligne. */
   color: string;
-  /** Sources et calques ajoutés au-dessus du tracé et des zones d'arrêt (#81). */
-  overlays?: readonly MapOverlay[];
+  /** Line.id, celui de l'URL : la carte suit les véhicules de la ligne tant qu'elle est montée. */
+  lineId: string;
+  /** direction_id du sens affiché, null s'il n'est pas connu : tous les véhicules. */
+  direction: 0 | 1 | null;
   onOutcome: (outcome: MapOutcome) => void;
+  /** Résumé des véhicules, à chaque changement de texte. */
+  onVehicleSummary: (summary: string) => void;
 };
-
-const NO_OVERLAYS: readonly MapOverlay[] = [];
 
 const LOCALE: Record<string, string> = {
   "AttributionControl.ToggleAttribution": "Afficher ou masquer les sources",
@@ -55,21 +60,33 @@ const LOCALE: Record<string, string> = {
 const asBounds = (bounds: Bounds): LngLatBoundsLike =>
   [...bounds] as [number, number, number, number];
 
-/** Fond de carte OpenFreeMap, tracé du sens et calques supplémentaires. */
-export default function LineMap({ data, color, overlays = NO_OVERLAYS, onOutcome }: LineMapProps) {
+/** Fond de carte OpenFreeMap, tracé du sens, ses zones d'arrêt et ses véhicules. */
+export default function LineMap({
+  data,
+  color,
+  lineId,
+  direction,
+  onOutcome,
+  onVehicleSummary,
+}: LineMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   // Faux jusqu'au style.load de chaque style : le premier, puis celui de chaque changement de thème.
   const styleLoaded = useRef(false);
   const scheme = useColorScheme();
-  const allOverlays = useMemo(
-    () => [
-      traceOverlay(data.trace, color, scheme),
-      stopsOverlay(data.stops, color, scheme),
-      ...overlays,
-    ],
-    [data.trace, data.stops, color, scheme, overlays],
+  const vehicles = useLineVehicles(lineId, direction);
+  const lineOverlays = useMemo(
+    () => [traceOverlay(data.trace, color, scheme), stopsOverlay(data.stops, color, scheme)],
+    [data.trace, data.stops, color, scheme],
   );
+  const allOverlays = useMemo(
+    () => [...lineOverlays, vehiclesOverlay(vehicles.vehicles, color, scheme)],
+    [lineOverlays, vehicles.vehicles, color, scheme],
+  );
+
+  const summaryListener = useRef(onVehicleSummary);
+  summaryListener.current = onVehicleSummary;
+  useEffect(() => summaryListener.current(vehicles.summary), [vehicles.summary]);
   // Lus par les écouteurs de MapLibre, posés une fois à la création.
   const latest = useRef({ overlays: allOverlays, onOutcome, scheme, bounds: data.bounds });
   latest.current = { overlays: allOverlays, onOutcome, scheme, bounds: data.bounds };
@@ -131,8 +148,10 @@ export default function LineMap({ data, color, overlays = NO_OVERLAYS, onOutcome
     map.current.setStyle(basemapStyleUrl(scheme), { diff: false });
   }, [scheme]);
 
+  // Pas `isStyleLoaded()` : faux tant qu'une tuile charge, il perdrait les véhicules arrivés
+  // pendant ce temps. Avant style.load, celui-ci posera les calques les plus récents.
   useEffect(() => {
-    if (map.current?.isStyleLoaded()) syncOverlays(map.current, allOverlays);
+    if (map.current && styleLoaded.current) syncOverlays(map.current, allOverlays);
   }, [allOverlays]);
 
   const shownBounds = useRef(data.bounds);
@@ -269,15 +288,32 @@ function closeKeepingFocus(map: MapLibreMap, popup: Popup): void {
 
 type GeoJson = Parameters<GeoJSONSource["setData"]>[0];
 
+/** Données passées à chaque source : les véhicules changent toutes les 30 s, pas le tracé. */
+const shownData = new WeakMap<GeoJSONSource, unknown>();
+
 /**
- * Ajoute les sources et calques absents, remplace les données des sources présentes. Un calque
- * présent garde sa peinture : seul un changement de thème la modifie, et il recharge le style.
+ * Ajoute les sources, icônes et calques absents, remplace les données des sources présentes qui
+ * ont changé. Un calque présent garde sa peinture : seul un changement de thème la modifie, et il
+ * recharge le style.
  */
 function syncOverlays(map: MapLibreMap, overlays: readonly MapOverlay[]): void {
-  for (const { id, data, layers } of overlays) {
+  for (const { id, data, layers, images = [] } of overlays) {
     const source = map.getSource<GeoJSONSource>(id);
-    if (source) source.setData(data as GeoJson);
-    else map.addSource(id, { type: "geojson", data: data as GeoJson });
-    for (const layer of layers) if (!map.getLayer(layer.id)) map.addLayer(layer);
+    if (source && shownData.get(source) !== data) source.setData(data as GeoJson);
+    if (!source) map.addSource(id, { type: "geojson", data: data as GeoJson });
+    const added = source ?? map.getSource<GeoJSONSource>(id);
+    if (added) shownData.set(added, data);
+    const newImages = images.filter((image) => !map.hasImage(image.id));
+    for (const image of newImages) {
+      map.addImage(image.id, image.draw(), { pixelRatio: image.pixelRatio });
+    }
+    for (const layer of layers) {
+      if (!map.getLayer(layer.id)) map.addLayer(layer);
+      else if (newImages.length > 0 && layer.type === "symbol") {
+        // Nouvelle couleur sur une carte montée : le calque doit viser les nouvelles icônes.
+        const icon = (layer as Extract<AddLayerObject, { type: "symbol" }>).layout?.["icon-image"];
+        if (icon !== undefined) map.setLayoutProperty(layer.id, "icon-image", icon);
+      }
+    }
   }
 }

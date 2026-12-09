@@ -6,9 +6,15 @@ import { MapPanelView, type MapPanelViewProps, mapLabel } from "./LineMapPanel.t
 
 const details = metro as unknown as LineDetails;
 const noop = () => {};
-const view = (state: MapPanelViewProps["state"]) =>
+const view = (state: MapPanelViewProps["state"], vehicleSummary = "") =>
   renderToString(
-    <MapPanelView state={state} label="Carte" onRetry={noop} onShowStops={noop}>
+    <MapPanelView
+      state={state}
+      label="Carte"
+      vehicleSummary={vehicleSummary}
+      onRetry={noop}
+      onShowStops={noop}
+    >
       <canvas />
     </MapPanelView>,
   );
@@ -46,5 +52,12 @@ describe("MapPanelView", () => {
     expect(html).toContain("La carte ne peut pas s&#x27;afficher sur cet appareil.");
     expect(html).toMatch(/<button[^>]*>Voir la liste des arrêts<\/button>/);
     expect(html).not.toContain("<canvas>");
+  });
+
+  it("résume les véhicules sous la carte, dans une zone live présente dès le chargement", () => {
+    expect(view({ status: "loading" })).toMatch(/<canvas><\/canvas>.*<p role="status"[^>]*><\/p>/);
+    expect(view({ status: "ready" }, "13 véhicules en circulation dans ce sens.")).toMatch(
+      /<p role="status"[^>]*>13 véhicules en circulation dans ce sens.<\/p><\/section>$/,
+    );
   });
 });
