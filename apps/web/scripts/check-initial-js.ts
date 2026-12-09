@@ -30,15 +30,18 @@ const ON_DEMAND: readonly string[] = ["src/map/LineMap.tsx"];
 // bibliothèque propre à la carte.
 const SHARED_WITH_PAGES: readonly string[] = ["livePolling"];
 
+// Modules chargés après l'événement `load` sur toutes les pages : hors du JS initial.
+const AFTER_LOAD: readonly string[] = ["src/offline/offlineCopySync.ts"];
+
 const dist = join(import.meta.dirname, "..", "dist");
 const manifest = JSON.parse(
   readFileSync(join(dist, ".vite", "manifest.json"), "utf8"),
 ) as ViteManifest;
 
-const uncovered = uncoveredLazyModules(manifest, [...Object.values(PAGES), ON_DEMAND]);
+const uncovered = uncoveredLazyModules(manifest, [...Object.values(PAGES), ON_DEMAND, AFTER_LOAD]);
 if (uncovered.length > 0) {
   console.error(
-    `Modules chargés à la demande absents de PAGES et ON_DEMAND : ${uncovered.join(", ")}`,
+    `Modules chargés à la demande absents de PAGES, ON_DEMAND et AFTER_LOAD : ${uncovered.join(", ")}`,
   );
   process.exit(1);
 }

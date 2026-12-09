@@ -1,5 +1,6 @@
 // Point d'entrée du service worker, compilé à part en /sw.js par build-time/serviceWorkerPlugin.ts.
 // Vérifié par tsconfig.sw.json (types WebWorker) ; la logique testée est dans les modules voisins.
+import { matchOfflineCopy } from "../offline/copyCaches.ts";
 import { networkFirst } from "./networkFirst.ts";
 import { chooseStrategy } from "./routing.ts";
 import {
@@ -40,7 +41,9 @@ self.addEventListener("fetch", (event) => {
   if (strategy === "pass") return;
   const fetch = (r: Request) => self.fetch(r);
   if (strategy === "network-first") {
-    event.respondWith(networkFirst(request, { fetch, matchCopy: (r) => caches.match(r) }));
+    event.respondWith(
+      networkFirst(request, { fetch, matchCopy: (r) => matchOfflineCopy(caches, r) }),
+    );
     return;
   }
   event.respondWith(

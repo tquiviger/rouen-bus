@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
+import { browserStartEnv, startOfflineCopyWhenReady } from "./offline/startOfflineCopy.ts";
 import { browserEnv } from "./router/browserEnv.ts";
 import { createNavigator } from "./router/navigator.ts";
 import { browserRegisterEnv, registerServiceWorker } from "./sw/register.ts";
@@ -18,3 +19,4 @@ createRoot(root).render(
 );
 
 registerServiceWorker(browserRegisterEnv());
+startOfflineCopyWhenReady(browserStartEnv());
