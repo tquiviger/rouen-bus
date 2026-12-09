@@ -1,3 +1,4 @@
+import type { AddLayerObject } from "maplibre-gl";
 import type { Termini } from "./lineMapData.ts";
 import { CASING_COLOR, type ColorScheme, type MapOverlay } from "./mapStyle.ts";
 import type { VehicleCollection } from "./vehicleDisplay.ts";
@@ -5,6 +6,10 @@ import { vehiclePopup } from "./vehiclePopup.tsx";
 
 export const VEHICLES_OVERLAY_ID = "vehicles";
 const ICON_LAYER = "vehicles-icon";
+const LABEL_LAYER = "vehicles-label";
+
+/** Fond de tokens.css, autour du texte principal (CASING_COLOR) : contraste maximal. */
+const LABEL_HALO: Record<ColorScheme, string> = { light: "#F4F3EF", dark: "#121211" };
 
 /** Opacité d'un véhicule d'un flux ancien. */
 export const DIMMED_OPACITY = 0.4;
@@ -27,12 +32,14 @@ const WHITE = "#FFFFFF";
  * Véhicules du sens : disques à la couleur de la ligne, cerclés du liseré du tracé, avec une
  * pointe orientée selon le cap. Au-dessus des zones d'arrêt. Les positions sautent d'un relevé
  * au suivant, sans animation. Un appui ouvre leur bulle, avant celle d'une zone d'arrêt voisine.
+ * `labels` (mise au point) : chaque véhicule porte au-dessus de lui son attente (`wait`).
  */
 export function vehiclesOverlay(
   vehicles: VehicleCollection,
   color: string,
   scheme: ColorScheme,
   termini: Termini,
+  { labels = false }: { labels?: boolean } = {},
 ): MapOverlay {
   const casing = CASING_COLOR[scheme];
   const ratio = iconPixelRatio(globalThis.devicePixelRatio);
@@ -65,8 +72,33 @@ export function vehiclesOverlay(
         },
         paint: { "icon-opacity": ["case", ["get", "dimmed"], DIMMED_OPACITY, 1] },
       },
+      ...(labels ? [labelLayer(scheme)] : []),
     ],
-    popup: vehiclePopup(vehicles, termini, [ICON_LAYER]),
+    popup: vehiclePopup(vehicles, termini, labels ? [ICON_LAYER, LABEL_LAYER] : [ICON_LAYER]),
+  };
+}
+
+/** Attente au-dessus de l'icône, hors de portée de sa pointe, toujours affichée. */
+function labelLayer(scheme: ColorScheme): AddLayerObject {
+  return {
+    id: LABEL_LAYER,
+    type: "symbol",
+    source: VEHICLES_OVERLAY_ID,
+    layout: {
+      "text-field": ["get", "wait"],
+      "text-font": ["Noto Sans Bold"],
+      "text-size": 14,
+      "text-anchor": "bottom",
+      "text-offset": [0, -1.3],
+      "text-allow-overlap": true,
+      "text-ignore-placement": true,
+    },
+    paint: {
+      "text-color": CASING_COLOR[scheme],
+      "text-halo-color": LABEL_HALO[scheme],
+      "text-halo-width": 2,
+      "text-opacity": ["case", ["get", "dimmed"], DIMMED_OPACITY, 1],
+    },
   };
 }
 

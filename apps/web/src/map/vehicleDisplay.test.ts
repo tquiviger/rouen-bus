@@ -167,17 +167,94 @@ describe("vehicleDisplay", () => {
 });
 
 describe("vehicleDisplay avec une mise au point", () => {
-  const focus: MapFocus = {
-    stopArea: { id: "tcar-st-tarts", name: "Théâtre des Arts", lon: 1.09333, lat: 49.4431 },
-  };
-  const focused = (response: LineVehicles | null) =>
-    vehicleDisplay(snapshot(response), RECEIVED_AT, 0, focus);
+  const stopArea = { id: "tcar-st-tarts", name: "Théâtre des Arts", lon: 1.09333, lat: 49.4431 };
+  // Rames du sens 0 dans la fixture : TCAR:2759 (832), TCAR:2745 (846), TCAR:2803 (834).
+  const departures: MapFocus["departures"] = [
+    { tripId: "TCAR:2759", wait: "3 min", kind: "realtime" },
+    { tripId: "TCAR:9999", wait: "8 min", kind: "realtime" },
+    { tripId: "TCAR:2745", wait: "14 min", kind: "theoretical" },
+  ];
+  const focusOn = (listed: MapFocus["departures"]): MapFocus => ({ stopArea, departures: listed });
+  const focused = (
+    response: LineVehicles | null,
+    listed: MapFocus["departures"] = departures,
+    elapsedMs = 0,
+  ) => vehicleDisplay(snapshot(response), RECEIVED_AT + elapsedMs, 0, focusOn(listed));
+  const drawn = (shown: ReturnType<typeof focused>) =>
+    shown.vehicles.features.map(({ properties }) => [properties.id, properties.wait]);
 
-  it("ne dessine aucun véhicule ni ne les compte : aucun n'est suivi", () => {
+  it("ne dessine que les véhicules des passages listés, chacun avec l'attente de la liste", () => {
     const shown = focused(metro);
     expect(shown.state).toBe("shown");
-    expect(shown.vehicles.features).toEqual([]);
-    expect(shown.summary).toEqual({ status: "", age: "" });
+    // Les 11 autres rames du sens sont masquées ; le passage théorique a aussi son véhicule.
+    expect(drawn(shown)).toEqual([
+      ["TCAR:Vehicle::832:LOC", "3 min"],
+      ["TCAR:Vehicle::846:LOC", "14 min"],
+    ]);
+  });
+
+  it("joint chaque passage à son véhicule, dans l'ordre de la liste", () => {
+    const followed = focused(metro).followed;
+    expect(followed.map(({ departure }) => departure)).toEqual(departures);
+    expect(followed.map(({ vehicle }) => vehicle?.vehicle_id ?? null)).toEqual([
+      "TCAR:Vehicle::832:LOC",
+      null,
+      "TCAR:Vehicle::846:LOC",
+    ]);
+    // Réponse antérieure à #128, restée en cache : le véhicule n'a pas de zone d'arrêt courante.
+    expect(followed[0]?.vehicle?.current_stop).toBeUndefined();
+  });
+
+  it("ne suit pas le véhicule d'un passage supprimé", () => {
+    const shown = focused(metro, [{ tripId: "TCAR:2759", wait: "14:32", kind: "cancelled" }]);
+    expect(drawn(shown)).toEqual([]);
+    expect(shown.followed[0]?.vehicle).toBeNull();
+  });
+
+  it("dessine une fois, avec la première attente, un trajet listé deux fois", () => {
+    const loop = focused(metro, [
+      { tripId: "TCAR:2759", wait: "3 min", kind: "realtime" },
+      { tripId: "TCAR:2759", wait: "25 min", kind: "theoretical" },
+    ]);
+    expect(drawn(loop)).toEqual([["TCAR:Vehicle::832:LOC", "3 min"]]);
+    expect(loop.followed.map(({ vehicle }) => vehicle?.vehicle_id)).toEqual([
+      "TCAR:Vehicle::832:LOC",
+      "TCAR:Vehicle::832:LOC",
+    ]);
+  });
+
+  it("ne dessine ni ne suit un véhicule dont la position a plus de 2 minutes", () => {
+    const aged = focused(metro, departures, 117_000);
+    expect(drawn(aged)).toEqual([]);
+    expect(aged.followed.every(({ vehicle }) => vehicle === null)).toBe(true);
+  });
+
+  it("n'annonce rien quand les positions sont à jour, mais donne l'âge du relevé", () => {
+    expect(focused(metro, departures, 40_000).summary).toEqual({
+      status: "",
+      age: "Dernier relevé il y a 40 s.",
+    });
+  });
+
+  it("estompe les véhicules suivis et signale des positions anciennes", () => {
+    const old = { ...metro, status: "stale" as const, feed: { ...feed, age: 200 } };
+    const stale = focused(old);
+    expect(stale.state).toBe("dimmed");
+    expect(stale.vehicles.features.map(({ properties }) => properties.dimmed)).toEqual([
+      true,
+      true,
+    ]);
+    expect(stale.summary).toEqual({
+      status: "Positions anciennes.",
+      age: "Dernier relevé il y a 3 min.",
+    });
+  });
+
+  it("signale des positions incomplètes, comme la carte de la page ligne", () => {
+    expect(focused({ ...metro, status: "stale" }, departures, 30_000).summary).toEqual({
+      status: "Positions incomplètes, des véhicules peuvent manquer.",
+      age: "Dernier relevé il y a 30 s.",
+    });
   });
 
   it("dit que l'exploitant ne publie pas la position de ses véhicules", () => {
@@ -193,12 +270,16 @@ describe("vehicleDisplay avec une mise au point", () => {
       status: "Cet exploitant ne publie pas la position de ses véhicules.",
       age: "",
     });
+    expect(uncovered.followed.map(({ vehicle }) => vehicle)).toEqual([null, null, null]);
   });
 
-  it("dit que les positions sont indisponibles", () => {
+  it("dit que les positions sont indisponibles et ne suit aucun véhicule", () => {
     const down = focused({ ...metro, status: "unavailable", feed: null, vehicles: [] });
     expect(down.summary).toEqual({ status: "Positions des véhicules indisponibles.", age: "" });
-    expect(vehicleDisplay(snapshot(null, false), RECEIVED_AT, 0, focus).summary.status).toBe("");
+    expect(down.followed.map(({ vehicle }) => vehicle)).toEqual([null, null, null]);
+    const pending = vehicleDisplay(snapshot(null, false), RECEIVED_AT, 0, focusOn(departures));
+    expect(pending.summary.status).toBe("");
+    expect(pending.followed.map(({ vehicle }) => vehicle)).toEqual([null, null, null]);
   });
 });
 

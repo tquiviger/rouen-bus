@@ -6,6 +6,7 @@ import { List, ListItem } from "../components/List.tsx";
 import { EmptyState } from "../components/States.tsx";
 import { Tabs } from "../components/Tabs.tsx";
 import { formatWait } from "../design/formatWait.ts";
+import type { FocusDeparture } from "../map/mapFocus.ts";
 import type { RealtimeDisplayStatus } from "./realtimeDisplay.ts";
 import styles from "./StopBoardView.module.css";
 import {
@@ -15,6 +16,7 @@ import {
   type LineBlock,
   type SingleDirection,
   type StopBoard,
+  type UpcomingDeparture,
 } from "./stopBoard.ts";
 import type { StopView } from "./stopViewPreference.ts";
 
@@ -38,8 +40,27 @@ export type DirectionMap = {
   /** Seul sens dont la carte est ouverte sur la page. */
   open: DirectionKey | null;
   onToggle: (key: DirectionKey) => void;
-  render: (line: Line, row: DirectionRow) => ReactNode;
+  /** `departures` : ceux de la rangée, avec l'attente qu'elle affiche à cet instant. */
+  render: (line: Line, row: DirectionRow, departures: readonly FocusDeparture[]) => ReactNode;
 };
+
+/** Attente d'un passage telle que la rangée l'affiche. Un passage supprimé garde son horaire. */
+export function departureWait(departure: UpcomingDeparture, now: Date): string {
+  return formatWait(departure.cancelled ? departure.scheduledAt : departureTime(departure), now);
+}
+
+/** Passages d'une rangée pour la carte de son sens : la carte n'en recalcule pas l'attente. */
+export function mapDepartures(row: DirectionRow, now: Date): FocusDeparture[] {
+  return row.departures.map((departure) => ({
+    tripId: departure.tripId,
+    wait: departureWait(departure, now),
+    kind: departure.cancelled
+      ? "cancelled"
+      : departure.realtimeAt === null
+        ? "theoretical"
+        : "realtime",
+  }));
+}
 
 const sameDirection = (a: DirectionKey | null, b: DirectionKey): boolean =>
   a?.lineId === b.lineId && a.direction === b.direction;
@@ -226,7 +247,7 @@ function DirectionItem({
       {rowAction?.(line, row)}
       {open && (
         <div id={mapId} className={styles.map}>
-          {directionMap.render(line, row)}
+          {directionMap.render(line, row, mapDepartures(row, now))}
         </div>
       )}
     </li>
@@ -248,12 +269,12 @@ export function DirectionTimes({ row, now }: { row: DirectionRow; now: Date }) {
           {departure.cancelled ? (
             <Cancelled at={departure.scheduledAt} now={now} className={styles.cancelled} />
           ) : departure.realtimeAt === null ? (
-            <span className={styles.wait}>{formatWait(departure.scheduledAt, now)}</span>
+            <span className={styles.wait}>{departureWait(departure, now)}</span>
           ) : (
             <>
               <span className={styles.realtimeWait}>
                 <RealtimeIcon />
-                {formatWait(departureTime(departure), now)}
+                {departureWait(departure, now)}
                 <span className="visually-hidden"> Temps réel</span>
               </span>
               <Delay scheduledAt={departure.scheduledAt} realtimeAt={departure.realtimeAt} />

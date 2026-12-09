@@ -158,6 +158,30 @@ describe("StopBoardView avec la carte d'un sens", () => {
     );
   });
 
+  it("passe à la carte les passages théoriques du sens ouvert, avec leur attente", () => {
+    const html = renderToStaticMarkup(
+      <StopBoardView
+        board={board}
+        now={now}
+        view="line"
+        realtime="pending"
+        onViewChange={() => {}}
+        directionMap={{
+          open: { lineId: "tcar-90", direction: 1 },
+          onToggle: () => {},
+          render: (_line, _row, departures) => (
+            <canvas
+              data-departures={departures.map(({ wait, kind }) => `${wait} ${kind}`).join(";")}
+            />
+          ),
+        }}
+      />,
+    );
+    expect(html).toContain(
+      'data-departures="&lt; 1 min theoretical;3 min theoretical;7 min theoretical"',
+    );
+  });
+
   it("n'ouvre aucune carte quand le sens ouvert n'est plus dans la liste", () => {
     const html = markup({ lineId: "tcar-90", direction: null });
     expect(disclosures(html).every(({ expanded }) => expanded === "false")).toBe(true);
@@ -231,6 +255,47 @@ describe("StopBoardView avec le temps réel", () => {
     expect(renderBoard(cancelled, now, "hour", "live")).toContain(
       "Ligne Métro Technopôle 2 min supprimé",
     );
+  });
+
+  it("passe à la carte d'un sens ses passages, avec les attentes lues dans la rangée", () => {
+    const predict = createPredictions(realtime, departures);
+    const cancelled = boardAt(now, (departure) =>
+      departure.tripId === "TCAR:2272" ? { cancelled: true } : predict(departure),
+    );
+    const html = renderToStaticMarkup(
+      <StopBoardView
+        board={cancelled}
+        now={now}
+        view="line"
+        realtime="live"
+        onViewChange={() => {}}
+        directionMap={{
+          open: { lineId: "tcar-90", direction: 0 },
+          onToggle: () => {},
+          render: (_line, _row, listed) => (
+            <canvas
+              data-departures={listed
+                .map(({ tripId, wait, kind }) => `${tripId} ${wait} ${kind}`)
+                .join(";")}
+            />
+          ),
+        }}
+      />,
+    );
+    const row = html.match(/aria-expanded="true".*?<\/li><\/ol>/)?.[0] ?? "";
+    const shownWaits = [
+      ...row.matchAll(/<li[^>]*>(?:<span[^>]*>)*(?:<s>)?(?:<svg.*?<\/svg>)?([^<]+)/g),
+    ].map(([, wait]) => (wait ?? "").replaceAll("&lt;", "<"));
+    const listed = (html.match(/data-departures="([^"]*)"/)?.[1] ?? "")
+      .replaceAll("&lt;", "<")
+      .split(";");
+
+    expect(listed.map((entry) => entry.split(" ").slice(1, -1).join(" "))).toEqual(shownWaits);
+    expect(listed).toEqual([
+      "TCAR:2756 1 min realtime",
+      "TCAR:2272 2 min cancelled",
+      "TCAR:2725 9 min realtime",
+    ]);
   });
 
   it("passe l'heure prévue à la vue « Par heure »", () => {

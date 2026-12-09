@@ -20,7 +20,13 @@ import { nearestFeature, TOUCH_RADIUS } from "./hitTest.ts";
 import styles from "./LineMap.module.css";
 import type { Bounds, LineMapData } from "./lineMapData.ts";
 import { focusStopOverlay, type MapFocus } from "./mapFocus.ts";
-import { FIT_OPTIONS, initialCamera, isFatalMapError } from "./mapRules.ts";
+import {
+  FIT_OPTIONS,
+  FOCUS_FIT_OPTIONS,
+  focusFrame,
+  initialCamera,
+  isFatalMapError,
+} from "./mapRules.ts";
 import { basemapStyleUrl, type MapOverlay, traceOverlay } from "./mapStyle.ts";
 import { stopsOverlay } from "./stopsOverlay.tsx";
 import type { VehicleSummary } from "./vehicleDisplay.ts";
@@ -89,9 +95,13 @@ export default function LineMap({
     ],
     [data.trace, data.stops, color, scheme, focusStopArea],
   );
+  const labels = focus !== undefined;
   const allOverlays = useMemo(
-    () => [...lineOverlays, vehiclesOverlay(vehicles.vehicles, color, scheme, data.termini)],
-    [lineOverlays, vehicles.vehicles, color, scheme, data.termini],
+    () => [
+      ...lineOverlays,
+      vehiclesOverlay(vehicles.vehicles, color, scheme, data.termini, { labels }),
+    ],
+    [lineOverlays, vehicles.vehicles, color, scheme, data.termini, labels],
   );
 
   const summaryListener = useRef(onVehicleSummary);
@@ -176,6 +186,19 @@ export default function LineMap({
     shownBounds.current = data.bounds;
     map.current.fitBounds(asBounds(data.bounds), FIT_OPTIONS);
   }, [framesTrace, data.bounds]);
+
+  // Une seule fois, au premier véhicule suivi : ensuite l'usager déplace la carte à son gré.
+  const [west, south, east, north] =
+    (focusStopArea && focusFrame(focusStopArea, vehicles.followed)) ?? [];
+  const framedFollowed = useRef(false);
+  useEffect(() => {
+    if (framedFollowed.current || !map.current) return;
+    if (west === undefined || south === undefined || east === undefined || north === undefined) {
+      return;
+    }
+    framedFollowed.current = true;
+    map.current.fitBounds([west, south, east, north], FOCUS_FIT_OPTIONS);
+  }, [west, south, east, north]);
 
   const popup = useOverlayPopup(map, allOverlays);
 

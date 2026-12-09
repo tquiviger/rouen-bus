@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { parseHex, ratio } from "../design/contrast.ts";
 import { CASING_COLOR } from "./mapStyle.ts";
 import type { VehicleCollection } from "./vehicleDisplay.ts";
 import {
@@ -44,6 +45,41 @@ describe("vehiclesOverlay", () => {
       "vehicle-#E2001A",
     ]);
   });
+
+  it("n'étiquette pas les véhicules de la page ligne", () => {
+    expect(overlay.layers).toHaveLength(1);
+  });
+
+  it("étiquette chaque véhicule suivi de son attente, jamais masquée par une collision", () => {
+    const labelled = vehiclesOverlay(vehicles, "#123E8B", "dark", {}, { labels: true });
+    const label = labelled.layers.find((candidate) => candidate.id !== layer?.id);
+    expect(label).toMatchObject({
+      type: "symbol",
+      source: VEHICLES_OVERLAY_ID,
+      layout: {
+        "text-field": ["get", "wait"],
+        // Seule police grasse du serveur de glyphes d'OpenFreeMap, commun aux deux thèmes.
+        "text-font": ["Noto Sans Bold"],
+        "text-allow-overlap": true,
+        "text-ignore-placement": true,
+      },
+      paint: { "text-opacity": ["case", ["get", "dimmed"], DIMMED_OPACITY, 1] },
+    });
+    // Toucher l'étiquette ouvre la bulle du véhicule.
+    expect(labelled.popup?.layers).toEqual([layer?.id, label?.id]);
+  });
+
+  it.each(["light", "dark"] as const)(
+    "détache en %s l'étiquette du fond de carte par un halo contrasté",
+    (scheme) => {
+      const labelled = vehiclesOverlay(vehicles, "#FFFFFF", scheme, {}, { labels: true });
+      const paint = (labelled.layers[1] as { paint?: Record<string, unknown> }).paint ?? {};
+      const text = parseHex(paint["text-color"] as string);
+      const halo = parseHex(paint["text-halo-color"] as string);
+      expect(ratio(text, halo)).toBeGreaterThanOrEqual(4.5);
+      expect(paint["text-halo-width"]).toBeGreaterThanOrEqual(2);
+    },
+  );
 
   it("dessine l'icône à la densité de l'écran, entière, de 1 à 3", () => {
     expect(iconPixelRatio(undefined)).toBe(1);

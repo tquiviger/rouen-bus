@@ -1,6 +1,11 @@
-import { feedStatus, type LineVehicles, STALE_AFTER_SECONDS } from "@rouen-bus/core";
+import {
+  feedStatus,
+  type LineVehicle,
+  type LineVehicles,
+  STALE_AFTER_SECONDS,
+} from "@rouen-bus/core";
 import type { RealtimeSnapshot } from "../stop/realtimeDisplay.ts";
-import type { MapFocus } from "./mapFocus.ts";
+import type { FocusDeparture, MapFocus } from "./mapFocus.ts";
 
 export type VehicleFeature = {
   type: "Feature";
@@ -21,6 +26,8 @@ export type VehicleFeature = {
      * Varie de quelques centaines de ms d'une réponse à l'autre avec le réseau : jamais comparé.
      */
     clockOffsetMs: number;
+    /** Véhicule suivi (mise au point) : attente de son passage, son étiquette. */
+    wait?: string;
   };
   geometry: { type: "Point"; coordinates: readonly [lon: number, lat: number] };
 };
@@ -43,20 +50,28 @@ export type VehicleState = "pending" | "shown" | "dimmed" | "removed" | "uncover
  */
 export type VehicleSummary = { status: string; age: string };
 
+/**
+ * Passage de la mise au point et son véhicule suivi : null pour un passage supprimé, un trajet
+ * sans position, ou de plus de 2 min, et quand les positions sont indisponibles.
+ * `vehicle.current_stop` manque dans une réponse mise en cache avant #128.
+ */
+export type FollowedDeparture = { departure: FocusDeparture; vehicle: LineVehicle | null };
+
 export type VehicleDisplay = {
   state: VehicleState;
   vehicles: VehicleCollection;
   summary: VehicleSummary;
+  /** Un par passage de la mise au point, dans son ordre. Vide sans mise au point. */
+  followed: readonly FollowedDeparture[];
 };
-
-const NONE: VehicleCollection = { type: "FeatureCollection", features: [] };
 
 /**
  * Véhicules du sens `direction` à dessiner, à l'instant `nowMs` du client. `direction` null :
  * sens inconnu dans le GTFS, tous les véhicules de la ligne.
  * La réponse vieillit entre deux relevés : une position de plus de 2 min disparaît, et le flux
  * passe à `stale` comme le temps réel d'une zone d'arrêt.
- * Avec une mise au point, le résumé ne dit que l'état des positions, sans compter les véhicules.
+ * Avec une mise au point, seuls les véhicules des passages listés, joints par trajet, sont
+ * dessinés, et le résumé ne dit que l'état des positions, sans compter les véhicules.
  */
 export function vehicleDisplay(
   snapshot: RealtimeSnapshot<LineVehicles>,
@@ -64,32 +79,29 @@ export function vehicleDisplay(
   direction: 0 | 1 | null,
   focus?: MapFocus,
 ): VehicleDisplay {
-  const display = lineVehicleDisplay(snapshot, nowMs, direction);
-  if (!focus) return display;
-  // La mise au point ne porte pas encore les passages : aucun véhicule n'est suivi.
-  return { state: display.state, vehicles: NONE, summary: focusSummary(display.state) };
+  const reading = readVehicles(snapshot, nowMs);
+  return focus ? focusDisplay(reading, focus.departures) : lineDisplay(reading, direction);
 }
 
-function focusSummary(state: VehicleState): VehicleSummary {
-  switch (state) {
-    case "removed":
-      return REMOVED.summary;
-    case "uncovered":
-      return UNCOVERED_FOCUS_SUMMARY;
-    default:
-      return NO_SUMMARY;
-  }
-}
+/** Réponse lue à l'instant du client : positions de moins de 2 min, état et âge du flux. */
+type Reading =
+  | { state: "pending" | "removed" | "uncovered" }
+  | {
+      state: "shown" | "dimmed";
+      vehicles: readonly LineVehicle[];
+      /** Âge du flux en secondes, null sans horodatage d'en-tête. */
+      age: number | null;
+      clockOffsetMs: number;
+    };
 
-function lineVehicleDisplay(
+function readVehicles(
   { response, receivedAtMs, settled }: RealtimeSnapshot<LineVehicles>,
   nowMs: number,
-  direction: 0 | 1 | null,
-): VehicleDisplay {
+): Reading {
   if (response === null || receivedAtMs === null) {
-    return settled ? REMOVED : PENDING;
+    return { state: settled ? "removed" : "pending" };
   }
-  if (!response.covered) return UNCOVERED;
+  if (!response.covered) return { state: "uncovered" };
   const elapsedSeconds = Math.max(0, (nowMs - receivedAtMs) / 1000);
   const status =
     response.feed === null || response.status === "unavailable"
@@ -97,64 +109,143 @@ function lineVehicleDisplay(
       : response.status === "stale"
         ? "stale"
         : feedStatus(response.feed, elapsedSeconds);
-  if (status === "unavailable") return REMOVED;
-
-  const dimmed = status === "stale";
-  const features = response.vehicles
-    .filter(
+  if (status === "unavailable") return { state: "removed" };
+  return {
+    state: status === "stale" ? "dimmed" : "shown",
+    vehicles: response.vehicles.filter(
       (vehicle) =>
-        (direction === null || vehicle.direction_id === direction) &&
         response.generated_at - vehicle.timestamp + elapsedSeconds <= STALE_AFTER_SECONDS,
-    )
-    .map(
-      (vehicle): VehicleFeature => ({
-        type: "Feature",
-        properties: {
-          id: vehicle.vehicle_id,
-          heading: vehicle.bearing !== null,
-          bearing: vehicle.bearing ?? 0,
-          dimmed,
-          direction: vehicle.direction_id,
-          timestamp: vehicle.timestamp,
-          clockOffsetMs: receivedAtMs - response.generated_at * 1000,
-        },
-        geometry: { type: "Point", coordinates: [vehicle.lon, vehicle.lat] },
-      }),
-    );
-  const age = response.feed?.age == null ? null : response.feed.age + elapsedSeconds;
+    ),
+    age: response.feed?.age == null ? null : response.feed.age + elapsedSeconds,
+    clockOffsetMs: receivedAtMs - response.generated_at * 1000,
+  };
+}
+
+function lineDisplay(reading: Reading, direction: 0 | 1 | null): VehicleDisplay {
+  switch (reading.state) {
+    case "pending":
+      return PENDING;
+    case "removed":
+      return REMOVED;
+    case "uncovered":
+      return UNCOVERED;
+  }
+  const dimmed = reading.state === "dimmed";
+  const features = reading.vehicles
+    .filter((vehicle) => direction === null || vehicle.direction_id === direction)
+    .map((vehicle) => vehicleFeature(vehicle, dimmed, reading.clockOffsetMs));
   const scope = direction === null ? "sur cette ligne" : "dans ce sens";
   const count = features.length;
   const counted =
     count === 0 ? "" : `${count} véhicule${count > 1 ? "s" : ""} en circulation ${scope}.`;
-  const message = !dimmed
-    ? counted || `Aucun véhicule signalé ${scope} pour le moment.`
-    : // Un flux « stale » de moins de 2 min, ou sans âge, l'est parce qu'il tait des véhicules.
-      age !== null && age > STALE_AFTER_SECONDS
-      ? join(counted, "Positions anciennes.")
-      : join(counted, "Positions incomplètes, des véhicules peuvent manquer.");
   return {
-    state: dimmed ? "dimmed" : "shown",
+    state: reading.state,
     vehicles: { type: "FeatureCollection", features },
     summary: {
-      status: message,
-      age: age === null ? "" : `Dernier relevé il y a ${readingAge(age)}.`,
+      status: dimmed
+        ? join(counted, staleMessage(reading.age))
+        : counted || `Aucun véhicule signalé ${scope} pour le moment.`,
+      age: ageText(reading.age),
     },
+    followed: [],
   };
 }
 
+/**
+ * Véhicules des passages listés, joints par trajet quel que soit le temps réel du passage. Les
+ * autres véhicules de la ligne sont masqués. Un trajet listé deux fois (boucle) est dessiné une
+ * fois, avec la première attente.
+ */
+function focusDisplay(reading: Reading, departures: readonly FocusDeparture[]): VehicleDisplay {
+  const byTrip = new Map<string, LineVehicle>();
+  if (reading.state === "shown" || reading.state === "dimmed") {
+    for (const vehicle of reading.vehicles) {
+      if (!byTrip.has(vehicle.trip_id)) byTrip.set(vehicle.trip_id, vehicle);
+    }
+  }
+  const followed = departures.map(
+    (departure): FollowedDeparture => ({
+      departure,
+      vehicle: departure.kind === "cancelled" ? null : (byTrip.get(departure.tripId) ?? null),
+    }),
+  );
+  if (reading.state !== "shown" && reading.state !== "dimmed") {
+    const summary =
+      reading.state === "removed"
+        ? REMOVED.summary
+        : reading.state === "uncovered"
+          ? UNCOVERED_FOCUS_SUMMARY
+          : NO_SUMMARY;
+    return { state: reading.state, vehicles: NONE, summary, followed };
+  }
+
+  const dimmed = reading.state === "dimmed";
+  const drawn = new Set<string>();
+  const features: VehicleFeature[] = [];
+  for (const { departure, vehicle } of followed) {
+    if (vehicle === null || drawn.has(vehicle.vehicle_id)) continue;
+    drawn.add(vehicle.vehicle_id);
+    const feature = vehicleFeature(vehicle, dimmed, reading.clockOffsetMs);
+    features.push({ ...feature, properties: { ...feature.properties, wait: departure.wait } });
+  }
+  return {
+    state: reading.state,
+    vehicles: { type: "FeatureCollection", features },
+    summary: { status: dimmed ? staleMessage(reading.age) : "", age: ageText(reading.age) },
+    followed,
+  };
+}
+
+function vehicleFeature(
+  vehicle: LineVehicle,
+  dimmed: boolean,
+  clockOffsetMs: number,
+): VehicleFeature {
+  return {
+    type: "Feature",
+    properties: {
+      id: vehicle.vehicle_id,
+      heading: vehicle.bearing !== null,
+      bearing: vehicle.bearing ?? 0,
+      dimmed,
+      direction: vehicle.direction_id,
+      timestamp: vehicle.timestamp,
+      clockOffsetMs,
+    },
+    geometry: { type: "Point", coordinates: [vehicle.lon, vehicle.lat] },
+  };
+}
+
+/** Un flux « stale » de moins de 2 min, ou sans âge, l'est parce qu'il tait des véhicules. */
+const staleMessage = (age: number | null): string =>
+  age !== null && age > STALE_AFTER_SECONDS
+    ? "Positions anciennes."
+    : "Positions incomplètes, des véhicules peuvent manquer.";
+
+const ageText = (age: number | null): string =>
+  age === null ? "" : `Dernier relevé il y a ${readingAge(age)}.`;
+
 const join = (...sentences: string[]) => sentences.filter(Boolean).join(" ");
 
+const NONE: VehicleCollection = { type: "FeatureCollection", features: [] };
 const NO_SUMMARY: VehicleSummary = { status: "", age: "" };
-const PENDING: VehicleDisplay = { state: "pending", vehicles: NONE, summary: NO_SUMMARY };
+const PENDING: VehicleDisplay = {
+  state: "pending",
+  vehicles: NONE,
+  summary: NO_SUMMARY,
+  followed: [],
+};
 const REMOVED: VehicleDisplay = {
   state: "removed",
   vehicles: NONE,
   summary: { status: "Positions des véhicules indisponibles.", age: "" },
+  followed: [],
 };
 const UNCOVERED: VehicleDisplay = {
   state: "uncovered",
   vehicles: NONE,
   summary: { status: "La position des véhicules n'est pas publiée pour cette ligne.", age: "" },
+  followed: [],
 };
 /** Mise au point : dit pourquoi les passages de la rangée n'auront pas de véhicule. */
 const UNCOVERED_FOCUS_SUMMARY: VehicleSummary = {

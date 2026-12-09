@@ -1,5 +1,6 @@
 import type { Bounds } from "./lineMapData.ts";
 import type { MapFocus } from "./mapFocus.ts";
+import type { FollowedDeparture } from "./vehicleDisplay.ts";
 
 /** Hôtel de ville de Rouen, [longitude, latitude]. */
 export const ROUEN: readonly [number, number] = [1.0993, 49.4431];
@@ -21,12 +22,40 @@ export type InitialCamera =
 const FOCUS_ZOOM = 15;
 
 /**
+ * Cadrage sur la zone d'arrêt et un véhicule : en haut et à gauche, de quoi loger l'étiquette
+ * du véhicule. Jamais plus près que l'ouverture, pour un véhicule déjà à l'arrêt.
+ */
+export const FOCUS_FIT_OPTIONS = {
+  padding: { top: 48, right: 72, bottom: 64, left: 48 },
+  maxZoom: FOCUS_ZOOM,
+} as const;
+
+/**
  * Vue d'ouverture de la carte : la zone d'arrêt mise au point, sinon le tracé. Sans l'un ni
  * l'autre, Rouen : MapLibre montrerait le monde entier.
  */
 export function initialCamera(bounds: Bounds | null, focus?: MapFocus): InitialCamera {
   if (focus) return { center: [focus.stopArea.lon, focus.stopArea.lat], zoom: FOCUS_ZOOM };
   return bounds ? { bounds, fitBoundsOptions: FIT_OPTIONS } : { center: ROUEN, zoom: 11 };
+}
+
+/**
+ * Cadrage d'une carte mise au point sur sa zone d'arrêt et le véhicule du premier passage qui en
+ * a un, null s'il n'y en a aucun. La carte ne l'applique qu'une fois : ensuite, l'usager la
+ * déplace sans qu'elle recadre.
+ */
+export function focusFrame(
+  stopArea: MapFocus["stopArea"],
+  followed: readonly FollowedDeparture[],
+): Bounds | null {
+  const vehicle = followed.find((entry) => entry.vehicle !== null)?.vehicle;
+  if (!vehicle) return null;
+  return [
+    Math.min(stopArea.lon, vehicle.lon),
+    Math.min(stopArea.lat, vehicle.lat),
+    Math.max(stopArea.lon, vehicle.lon),
+    Math.max(stopArea.lat, vehicle.lat),
+  ];
 }
 
 /**
