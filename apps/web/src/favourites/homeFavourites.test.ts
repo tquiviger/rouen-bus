@@ -11,8 +11,22 @@ const theatreDepartures = fixture.stops.theatre as unknown as StopDepartures;
 const index: SearchIndex = {
   lines,
   stopAreas: [
-    { id: "tcar-st-tarts", name: "Théâtre des Arts", commune: "Rouen", lines: [0, 1] },
-    { id: "tcar-st-bouli", name: "Boulingrin", commune: "Rouen", lines: [0] },
+    {
+      id: "tcar-st-tarts",
+      name: "Théâtre des Arts",
+      commune: "Rouen",
+      lines: [0, 1],
+      lat: 49.43902,
+      lon: 1.08881,
+    },
+    {
+      id: "tcar-st-bouli",
+      name: "Boulingrin",
+      commune: "Rouen",
+      lines: [0],
+      lat: 49.44669,
+      lon: 1.10375,
+    },
   ],
 };
 /** Vendredi 11 décembre 2026, 8 h à Paris. */

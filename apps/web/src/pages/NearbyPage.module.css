@@ -1,0 +1,92 @@
+.block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.block > section {
+  align-self: stretch;
+}
+
+.text {
+  margin: 0;
+}
+
+.note {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.button {
+  min-height: 2.75rem;
+  padding-inline: var(--space-4);
+  border: var(--rule-width-strong) solid var(--color-rule-strong);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--color-hover);
+}
+
+.button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-height: 3.5rem;
+  padding: var(--space-3) var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.link:hover {
+  background: var(--color-hover);
+}
+
+.link:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: calc(-1 * var(--rule-width-strong));
+}
+
+.stopText {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.stopName {
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-bold);
+}
+
+.commune {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.distance {
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.badges {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}

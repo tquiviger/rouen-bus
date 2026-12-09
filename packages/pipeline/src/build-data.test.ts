@@ -127,8 +127,22 @@ describe("buildData", () => {
     ) as SearchIndex;
     expect(index.lines.map((line) => line.shortName)).toEqual(["Métro", "F1"]);
     expect(index.stopAreas).toEqual([
-      { id: "tcar-st-bouli", name: "Boulingrin", commune: "Rouen", lines: [0] },
-      { id: "tcar-st-tarts", name: "Théâtre des Arts", commune: "Rouen", lines: [0, 1] },
+      {
+        id: "tcar-st-bouli",
+        name: "Boulingrin",
+        commune: "Rouen",
+        lines: [0],
+        lat: 49.4467,
+        lon: 1.1037,
+      },
+      {
+        id: "tcar-st-tarts",
+        name: "Théâtre des Arts",
+        commune: "Rouen",
+        lines: [0, 1],
+        lat: 49.4395,
+        lon: 1.0898,
+      },
     ]);
   });
 

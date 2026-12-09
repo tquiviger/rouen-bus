@@ -18,6 +18,7 @@ const PAGES: Readonly<Record<string, readonly string[]>> = {
   Accueil: ["src/favourites/FavouritesSection.tsx"],
   "Page arrêt": ["src/pages/StopPage.tsx"],
   "Page ligne": ["src/pages/LinePage.tsx"],
+  "Arrêts à proximité": ["src/pages/NearbyPage.tsx"],
 };
 
 // Modules chargés après une action de l'usager, hors de tout JS initial : MapLibre à l'ouverture

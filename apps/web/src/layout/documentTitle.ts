@@ -4,6 +4,7 @@ const appName = "Rouen Bus";
 
 const pageNames: Record<Exclude<Route["name"], "home">, string> = {
   search: "Recherche",
+  nearby: "Arrêts à proximité",
   line: "Ligne",
   stop: "Arrêt",
   notFound: "Introuvable",

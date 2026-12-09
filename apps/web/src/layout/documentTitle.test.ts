@@ -6,6 +6,7 @@ describe("documentTitle", () => {
   it.each<[Route, string]>([
     [{ name: "home" }, "Rouen Bus"],
     [{ name: "search" }, "Recherche · Rouen Bus"],
+    [{ name: "nearby" }, "Arrêts à proximité · Rouen Bus"],
     [{ name: "line", lineId: "tcar-91" }, "Ligne · Rouen Bus"],
     [{ name: "stop", stopAreaId: "tcar-st-tarts" }, "Arrêt · Rouen Bus"],
     [{ name: "notFound" }, "Introuvable · Rouen Bus"],

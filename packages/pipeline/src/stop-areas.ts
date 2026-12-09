@@ -1,5 +1,12 @@
 import { createHash } from "node:crypto";
-import type { Commune, Stop, StopArea, StopTime, Trip } from "@rouen-bus/core";
+import {
+  type Commune,
+  distanceMeters,
+  type Stop,
+  type StopArea,
+  type StopTime,
+  type Trip,
+} from "@rouen-bus/core";
 
 export interface StopAreaSources {
   stops: readonly Stop[];
@@ -44,14 +51,6 @@ function normalizedName(name: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
-}
-
-/** Approximation équirectangulaire, précise au mètre près à l'échelle d'une agglomération. */
-function distanceMeters(a: Stop, b: Stop): number {
-  const radians = Math.PI / 180;
-  const x = (b.lon - a.lon) * radians * Math.cos(((a.lat + b.lat) / 2) * radians);
-  const y = (b.lat - a.lat) * radians;
-  return 6_371_000 * Math.hypot(x, y);
 }
 
 function isSamePlace(reference: Stop, candidate: Stop, distance: number): boolean {

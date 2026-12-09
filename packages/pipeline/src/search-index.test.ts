@@ -37,7 +37,29 @@ describe("buildSearchIndex", () => {
 
     expect(index.lines.map((line) => line.shortName)).toEqual(["Métro", "F1", "10"]);
     expect(index.stopAreas).toEqual([
-      { id: "tcar-st-tarts", name: "Théâtre des Arts", commune: "Rouen", lines: [0, 1, 2] },
+      {
+        id: "tcar-st-tarts",
+        name: "Théâtre des Arts",
+        commune: "Rouen",
+        lines: [0, 1, 2],
+        lat: 49.44,
+        lon: 1.09,
+      },
+    ]);
+  });
+
+  it("garde la position de la zone d'arrêt, arrondie à 5 décimales (environ 1 m)", () => {
+    const index = buildSearchIndex({
+      routes: [route("TCAR:10", "10")],
+      stopAreas: [
+        { ...stopArea("tcar-st-gare", "Gare", "Rouen", ["TCAR:10"]), lat: 49.4489649, lon: 1.0954 },
+        { ...stopArea("tcar-st-sud", "Sud", "Rouen", ["TCAR:10"]), lat: 49.400004, lon: -0.123456 },
+      ],
+    });
+
+    expect(index.stopAreas.map(({ lat, lon }) => [lat, lon])).toEqual([
+      [49.44896, 1.0954],
+      [49.4, -0.12346],
     ]);
   });
 
