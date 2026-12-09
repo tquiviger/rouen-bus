@@ -13,6 +13,9 @@ export type {
 } from "./gtfs-rows.ts";
 export { toGtfsRow } from "./gtfs-rows.ts";
 export { parseGtfsTime } from "./gtfs-time.ts";
+export type { Line, LineMode } from "./line.ts";
+export type { SearchIndex, SearchStopArea } from "./search-index.ts";
+export { DATA_BASE_URL, SEARCH_INDEX_FILE } from "./search-index.ts";
 export type { ServiceCalendar, ServiceDay } from "./service-calendar.ts";
 export { buildServiceCalendar } from "./service-calendar.ts";
 export {

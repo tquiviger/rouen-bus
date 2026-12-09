@@ -29,6 +29,8 @@ pnpm typecheck   # tsc sur tous les packages
 pnpm test        # Vitest sur tous les packages
 ```
 
+`pnpm data:fetch` puis `pnpm data:build` génèrent les JSON du front dans `apps/web/public/data/` (ignoré par Git). Les générateurs sont listés dans `packages/pipeline/src/build-data.ts`, les formats des fichiers sont typés dans `packages/core`.
+
 `pnpm format` corrige le formatage. Biome ignore les fichiers Markdown.
 
 ## Conventions de code

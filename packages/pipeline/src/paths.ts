@@ -9,3 +9,6 @@ export const GTFS_DIR = fileURLToPath(new URL("../.cache/gtfs", import.meta.url)
 
 /** Contours communaux simplifiés, versionnés, régénérés par `pnpm data:communes`. */
 export const COMMUNES_FILE = fileURLToPath(new URL("../data/communes.geojson", import.meta.url));
+
+/** Données générées par `pnpm data:build`, servies par le front sous DATA_BASE_URL. Ignoré par Git. */
+export const DATA_DIR = fileURLToPath(new URL("../../../apps/web/public/data", import.meta.url));
