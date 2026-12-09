@@ -27,6 +27,7 @@ export type { SearchIndex, SearchStopArea } from "./search-index.ts";
 export { DATA_BASE_URL, SEARCH_INDEX_FILE } from "./search-index.ts";
 export type { ServiceCalendar, ServiceDay } from "./service-calendar.ts";
 export { buildServiceCalendar } from "./service-calendar.ts";
+export { addDays } from "./service-date.ts";
 export {
   NETWORK_TIME_ZONE,
   networkDate,

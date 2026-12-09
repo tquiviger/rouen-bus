@@ -58,6 +58,20 @@ Le workflow [`daily-refresh.yml`](.github/workflows/daily-refresh.yml) tourne ch
 
 Si le téléchargement ou la génération échoue, le build s'arrête en erreur et Vercel garde la version précédente en ligne. Le cache GTFS est remplacé d'un bloc : une extraction interrompue ne laisse pas de fichiers à moitié écrits.
 
+## Contrôles du flux
+
+`pnpm data:build` contrôle le GTFS avant d'écrire le moindre fichier. Un flux tronqué ou périmé fait échouer le build, et les données en place restent intactes. Le build échoue dans trois cas :
+
+- Moins de 65 lignes, 650 zones d'arrêt, 14 000 trajets ou 365 000 horaires. Ces minimums valent environ 60 % du flux de décembre 2026. Ils sont dans `FEED_MINIMUMS` (`packages/pipeline/src/feed-checks.ts`), à relever si le réseau change durablement.
+- La période de validité de `feed_info.txt` a pris fin, à la date du jour heure de Paris. Sans `feed_end_date`, la fin est la dernière date où circule un trajet. Un flux publié avant le début de sa période passe.
+- Aucun trajet ne circule dans les 7 jours à partir d'aujourd'hui, par exemple sans `calendar.txt` ni `calendar_dates.txt`. Le message donne alors le nombre de trajets sans aucune date de service. Un seul jour sans service, comme le 1er mai, passe.
+
+Un `feed_info.txt` dont la fin précède le début est rejeté comme mal formé.
+
+Le build affiche un rapport : lignes, zones d'arrêt, trajets, horaires, période de validité et dates de service. En cas de rejet, le message d'erreur liste les contrôles en échec et reprend ce rapport.
+
+Le build avertit sans échouer quand la fin de validité ou le dernier trajet tombe dans moins de 7 jours. Sous GitHub Actions, l'avertissement devient une annotation `::warning::`, visible dans le résumé du workflow quotidien.
+
 Notifications :
 
 - Échec du workflow (flux illisible, deploy hook refusé, statut Vercel en échec ou absent) : e-mail de GitHub au dernier auteur de la ligne `cron` du workflow.
