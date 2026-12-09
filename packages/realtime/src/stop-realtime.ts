@@ -1,5 +1,8 @@
 import type { RealtimePassage, StopRealtime } from "@rouen-bus/core";
-import type { RealtimeReader } from "./realtime-reader.ts";
+// Chemin relatif pour les valeurs : la fonction déployée ne résout pas `@rouen-bus/core`
+// (voir api/stops/[stopAreaId]/realtime.ts). Les imports de types sont effacés à la compilation.
+import { combineStatuses, feedAge, feedStatus } from "../../core/src/realtime-status.ts";
+import { OPERATORS, type Operator, type RealtimeReader } from "./realtime-reader.ts";
 
 export interface StopRealtimeDependencies {
   reader: RealtimeReader;
@@ -15,6 +18,8 @@ const PAST_GRACE_SECONDS = 60;
 // Le lecteur garde les flux 20 s par instance : le CDN aligne sa durée de cache dessus.
 const CACHE_CONTROL = "public, s-maxage=20, stale-while-revalidate=40";
 const NOT_FOUND_CACHE_CONTROL = "public, s-maxage=300";
+// Sans stale-while-revalidate : le retour d'un flux en panne ou à jour doit se voir vite.
+const DEGRADED_CACHE_CONTROL = "public, s-maxage=10";
 
 const PATH = /^\/api\/stops\/([^/]+)\/realtime\/?$/;
 
@@ -30,6 +35,16 @@ function stopAreaIdOf(request: Request): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Les stop_id du GTFS portent le préfixe de leur exploitant (« TCAR:TARTS1 »). Un seul quai
+ * sans préfixe connu, et tous les flux sont lus.
+ */
+function servingOperators(platformIds: readonly string[]): readonly Operator[] {
+  const prefixes = new Set(platformIds.map((stopId) => stopId.split(":")[0]));
+  const known = OPERATORS.filter((operator) => prefixes.has(operator));
+  return known.length === prefixes.size ? known : OPERATORS;
 }
 
 function byTime(a: RealtimePassage, b: RealtimePassage): number {
@@ -50,7 +65,7 @@ export async function handleStopRealtimeRequest(
     );
   }
 
-  const feeds = await reader.read();
+  const feeds = await reader.read(servingOperators(platformIds));
   const nowSeconds = Math.floor(now() / 1000);
   const platforms = new Set(platformIds);
   const passages: RealtimePassage[] = [];
@@ -71,16 +86,26 @@ export async function handleStopRealtimeRequest(
     }
   }
 
-  const body: StopRealtime = {
-    generated_at: nowSeconds,
-    feeds: feeds.map((feed) => ({
+  const feedStatuses = feeds.map((feed) => {
+    const age = feed.ok ? feedAge(feed.timestamp, nowSeconds) : null;
+    return {
       operator: feed.operator,
       ok: feed.ok,
-      timestamp: feed.ok ? feed.timestamp : null,
-    })),
+      // Un horodatage à 0 est la valeur par défaut du protobuf : feedAge le traite comme absent.
+      timestamp: feed.ok && age !== null ? feed.timestamp : null,
+      age,
+      status: feedStatus({ ok: feed.ok, age }),
+    };
+  });
+  const status = combineStatuses(feedStatuses.map((feed) => feed.status));
+  const body: StopRealtime = {
+    generated_at: nowSeconds,
+    status,
+    feeds: feedStatuses,
     passages: passages.sort(byTime),
   };
-  return Response.json(body, { headers: { "Cache-Control": CACHE_CONTROL } });
+  const cacheControl = status === "live" ? CACHE_CONTROL : DEGRADED_CACHE_CONTROL;
+  return Response.json(body, { headers: { "Cache-Control": cacheControl } });
 }
 
 export interface StopRealtimeHandlerOptions {

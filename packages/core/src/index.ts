@@ -23,6 +23,13 @@ export type {
   TripPassage,
 } from "./line-details.ts";
 export { lineDetailsFile, tripPassages } from "./line-details.ts";
+export type { RealtimeStatus } from "./realtime-status.ts";
+export {
+  combineStatuses,
+  feedAge,
+  feedStatus,
+  STALE_AFTER_SECONDS,
+} from "./realtime-status.ts";
 export type { SearchIndex, SearchStopArea } from "./search-index.ts";
 export { DATA_BASE_URL, SEARCH_INDEX_FILE } from "./search-index.ts";
 export type { ServiceCalendar, ServiceDay } from "./service-calendar.ts";
@@ -44,4 +51,4 @@ export { SERVICE_DATES_FILE, stopDeparturesFile } from "./stop-departures.ts";
 export type { StopPlatforms } from "./stop-platforms.ts";
 export { STOP_PLATFORMS_FILE } from "./stop-platforms.ts";
 export type { RealtimeFeedStatus, RealtimePassage, StopRealtime } from "./stop-realtime.ts";
-export { stopRealtimeUrl } from "./stop-realtime.ts";
+export { stopRealtimeStatus, stopRealtimeUrl } from "./stop-realtime.ts";

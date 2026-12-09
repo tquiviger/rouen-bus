@@ -78,6 +78,10 @@ _À éviter_ : live, direct
 Fichier GTFS-RT publié en continu par chaque exploitant, qui donne les passages temps réel de ses trajets. Son horodatage indique l'âge des données.
 _À éviter_ : API temps réel
 
+**Temps réel périmé** :
+Temps réel d'une zone d'arrêt qui n'est plus fiable en entier : le flux d'un de ses exploitants a plus de 2 minutes, d'après son horodatage, ou est en panne alors que d'autres répondent. Les passages reçus restent affichés, avec une mention.
+_À éviter_ : obsolète, expiré
+
 **Retard** :
 Écart entre un passage temps réel et le passage théorique correspondant. Une avance est un retard négatif.
 

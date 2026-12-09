@@ -1,3 +1,5 @@
+import { combineStatuses, feedStatus, type RealtimeStatus } from "./realtime-status.ts";
+
 /** URL des passages temps réel d'une zone d'arrêt, servie par la fonction `api/`. */
 export function stopRealtimeUrl(stopAreaId: string): string {
   return `/api/stops/${encodeURIComponent(stopAreaId)}/realtime`;
@@ -9,6 +11,9 @@ export interface RealtimeFeedStatus {
   ok: boolean;
   /** Horodatage d'en-tête du flux, en secondes POSIX. null si le flux est en échec ou ne le publie pas. */
   timestamp: number | null;
+  /** Âge des données au moment de la réponse, en secondes. null si l'horodatage manque. */
+  age: number | null;
+  status: RealtimeStatus;
 }
 
 /** Passage temps réel d'un trajet à un quai de la zone d'arrêt. */
@@ -31,8 +36,25 @@ export interface RealtimePassage {
 export interface StopRealtime {
   /** Heure de génération de la réponse, en secondes POSIX. */
   generated_at: number;
-  /** Un état par exploitant, même en échec. */
+  /** Résumé des flux au moment de la réponse. Une réponse gardée vieillit : voir `stopRealtimeStatus`. */
+  status: RealtimeStatus;
+  /** Un état par exploitant qui dessert la zone d'arrêt, même en échec. */
   feeds: RealtimeFeedStatus[];
   /** Triés par heure prévue. Les passages de plus d'une minute dans le passé sont retirés. */
   passages: RealtimePassage[];
+}
+
+/**
+ * État du temps réel d'une zone d'arrêt pour l'affichage : une réponse gardée après un
+ * rafraîchissement en échec finit par être périmée. `null` : pas de réponse.
+ * `receivedAtMs` et `nowMs` viennent de l'horloge du client, jamais comparée à celle du serveur.
+ */
+export function stopRealtimeStatus(
+  response: StopRealtime | null,
+  receivedAtMs: number,
+  nowMs: number,
+): RealtimeStatus {
+  if (response === null) return "unavailable";
+  const elapsedSeconds = (nowMs - receivedAtMs) / 1000;
+  return combineStatuses(response.feeds.map((feed) => feedStatus(feed, elapsedSeconds)));
 }

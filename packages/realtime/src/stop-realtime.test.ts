@@ -26,6 +26,7 @@ function fixtureFetch(failing: readonly string[] = []): typeof fetch {
 const platforms = new Map<string, readonly string[]>([
   ["tcar-st-tarts", ["TAE:9105", "TAE:9106", "TCAR:TARTS1"]],
   ["tae-st-skipped", ["TAE:9012"]],
+  ["tcar-st-tarts-tcar", ["TCAR:TARTS1"]],
 ]);
 
 function request(stopAreaId: string): Request {
@@ -104,17 +105,104 @@ describe("handleStopRealtimeRequest", () => {
     expect(body.passages.filter((passage) => passage.skipped)).not.toHaveLength(0);
   });
 
-  it("donne l'état et l'horodatage de chaque flux, même en échec", async () => {
+  it("donne l'état, l'horodatage et l'âge des flux des exploitants de la zone d'arrêt", async () => {
     const body = (await (
-      await respond("tcar-st-tarts", { failing: ["TNI"] })
+      await respond("tcar-st-tarts", { nowSeconds: TAE_FEED_TIME + 120, failing: ["TAE"] })
     ).json()) as StopRealtime;
 
     expect(body.feeds).toEqual([
-      { operator: "TCAR", ok: true, timestamp: 1796744230 },
-      { operator: "TAE", ok: true, timestamp: TAE_FEED_TIME },
-      { operator: "TNI", ok: false, timestamp: null },
+      { operator: "TCAR", ok: true, timestamp: 1796744230, age: 115, status: "live" },
+      { operator: "TAE", ok: false, timestamp: null, age: null, status: "unavailable" },
     ]);
+    expect(body.passages).toEqual([]);
+  });
+
+  it("donne tous les flux quand un quai ne porte pas le préfixe d'un exploitant", async () => {
+    const response = await handleStopRealtimeRequest(request("sans-prefixe"), {
+      reader: createRealtimeReader({ fetch: fixtureFetch() }),
+      platformsOf: () => ["TCAR:TARTS1", "9105"],
+      now: () => TAE_FEED_TIME * 1000,
+    });
+    const body = (await response.json()) as StopRealtime;
+
+    expect(body.feeds.map((feed) => feed.operator)).toEqual(["TCAR", "TAE", "TNI"]);
+  });
+
+  it.each([
+    ["tous ses flux sont à jour", [], TAE_FEED_TIME, "live"],
+    ["un autre exploitant est en panne", ["TNI"], TAE_FEED_TIME, "live"],
+    ["l'un de ses flux est en panne", ["TAE"], TAE_FEED_TIME, "stale"],
+    ["l'un de ses flux a plus de 2 minutes", [], TAE_FEED_TIME + 121, "stale"],
+    ["tous ses flux sont en panne", ["TAE", "TCAR"], TAE_FEED_TIME, "unavailable"],
+  ])(
+    "résume l'état du temps réel de la zone d'arrêt quand %s",
+    async (_case, failing, nowSeconds, status) => {
+      const body = (await (
+        await respond("tcar-st-tarts", { failing, nowSeconds })
+      ).json()) as StopRealtime;
+
+      expect(body.status).toBe(status);
+    },
+  );
+
+  it("ne garde que 10 s au CDN une réponse dont le temps réel n'est pas à jour", async () => {
+    const partial = await respond("tcar-st-tarts", { failing: ["TAE"] });
+    const stale = await respond("tcar-st-tarts", { nowSeconds: TAE_FEED_TIME + 121 });
+    const unrelated = await respond("tcar-st-tarts", { failing: ["TNI"] });
+
+    expect(partial.headers.get("cache-control")).toBe("public, s-maxage=10");
+    expect(stale.headers.get("cache-control")).toBe("public, s-maxage=10");
+    expect(unrelated.headers.get("cache-control")).toBe(
+      "public, s-maxage=20, stale-while-revalidate=40",
+    );
+  });
+
+  it("marque un flux comme périmé au-delà de 2 minutes, sans retirer ses passages", async () => {
+    const body = (await (
+      await respond("tcar-st-tarts", { nowSeconds: TAE_FEED_TIME + 121 })
+    ).json()) as StopRealtime;
+
+    expect(body.feeds[1]).toMatchObject({ operator: "TAE", age: 121, status: "stale" });
     expect(body.passages).toHaveLength(4);
+  });
+
+  it("n'attend pas le flux d'un exploitant qui ne dessert pas la zone d'arrêt", async () => {
+    const healthy = fixtureFetch();
+    const response = await handleStopRealtimeRequest(request("tcar-st-tarts-tcar"), {
+      reader: createRealtimeReader({
+        timeoutMs: 60_000,
+        fetch: (input, init) =>
+          String(input).includes("provider=TNI")
+            ? new Promise<Response>(() => {})
+            : healthy(input, init),
+      }),
+      platformsOf: (id) => platforms.get(id),
+      now: () => TAE_FEED_TIME * 1000,
+    });
+    const body = (await response.json()) as StopRealtime;
+
+    expect(body.feeds.map((feed) => feed.operator)).toEqual(["TCAR"]);
+  });
+
+  it("traite un horodatage de flux à 0, valeur par défaut du protobuf, comme absent", async () => {
+    const response = await handleStopRealtimeRequest(request("tcar-st-tarts-tcar"), {
+      reader: {
+        read: async () => [{ operator: "TCAR", ok: true, timestamp: 0, stopTimeUpdates: [] }],
+      },
+      platformsOf: (id) => platforms.get(id),
+      now: () => TAE_FEED_TIME * 1000,
+    });
+    const body = (await response.json()) as StopRealtime;
+
+    expect(body.feeds).toEqual([
+      { operator: "TCAR", ok: true, timestamp: null, age: null, status: "live" },
+    ]);
+  });
+
+  it("ne donne pas d'âge négatif quand le flux est en avance sur l'horloge", async () => {
+    const body = (await (await respond("tcar-st-tarts")).json()) as StopRealtime;
+
+    expect(body.feeds[0]).toMatchObject({ operator: "TCAR", age: 0, status: "live" });
   });
 
   it("laisse le CDN servir la réponse 20 s, puis la revalider en arrière-plan", async () => {
