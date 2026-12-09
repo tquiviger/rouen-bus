@@ -1,0 +1,26 @@
+/* --map-top : position du cadre dans la page, mesurée au rendu. Sans elle, une hauteur fixe. */
+.frame {
+  position: relative;
+  height: max(20rem, calc(100svh - var(--map-top, 12rem) - var(--space-4)));
+  border: var(--rule-width) solid var(--color-rule);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: var(--color-bg);
+}
+
+.showStops {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+  cursor: pointer;
+}

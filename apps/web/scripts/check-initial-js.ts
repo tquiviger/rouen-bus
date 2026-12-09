@@ -2,7 +2,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { initialJsFiles, uncoveredLazyModules, type ViteManifest } from "./initialJs.ts";
+import {
+  initialJsFiles,
+  onDemandModulesIn,
+  uncoveredLazyModules,
+  type ViteManifest,
+} from "./initialJs.ts";
 
 /** Ko de 1 000 octets, l'unité qu'affiche `vite build`. */
 const BUDGET_BYTES = 150_000;
@@ -15,14 +20,20 @@ const PAGES: Readonly<Record<string, readonly string[]>> = {
   "Page ligne": ["src/pages/LinePage.tsx"],
 };
 
+// Modules chargés après une action de l'usager, hors de tout JS initial : MapLibre à l'ouverture
+// de l'onglet Carte (#77). Le script échoue si une page les charge à son ouverture.
+const ON_DEMAND: readonly string[] = ["src/map/LineMap.tsx"];
+
 const dist = join(import.meta.dirname, "..", "dist");
 const manifest = JSON.parse(
   readFileSync(join(dist, ".vite", "manifest.json"), "utf8"),
 ) as ViteManifest;
 
-const uncovered = uncoveredLazyModules(manifest, Object.values(PAGES));
+const uncovered = uncoveredLazyModules(manifest, [...Object.values(PAGES), ON_DEMAND]);
 if (uncovered.length > 0) {
-  console.error(`Modules chargés à la demande absents de PAGES : ${uncovered.join(", ")}`);
+  console.error(
+    `Modules chargés à la demande absents de PAGES et ON_DEMAND : ${uncovered.join(", ")}`,
+  );
   process.exit(1);
 }
 
@@ -33,11 +44,13 @@ for (const [page, lazyModules] of Object.entries(PAGES)) {
     (sum, file) => sum + gzipSync(readFileSync(join(dist, file))).length,
     0,
   );
-  const ok = bytes <= BUDGET_BYTES;
+  const leaked = onDemandModulesIn(manifest, files, ON_DEMAND);
+  const ok = bytes <= BUDGET_BYTES && leaked.length === 0;
   overBudget ||= !ok;
   console.log(
     `${ok ? "OK " : "KO "} ${page} : ${(bytes / 1000).toFixed(1)} Ko gzip sur ${BUDGET_BYTES / 1000} Ko (${files.length} fichiers)`,
   );
+  if (leaked.length > 0) console.error(`    charge à l'ouverture : ${leaked.join(", ")}`);
 }
 
 if (overBudget) {

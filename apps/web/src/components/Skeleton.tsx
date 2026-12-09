@@ -142,6 +142,15 @@ export function TimetableSkeleton() {
   );
 }
 
+/** Onglet Carte : une seule forme, à la taille du cadre qui l'entoure. */
+export function MapSkeleton() {
+  return (
+    <Skeleton>
+      <span className={styles.map} />
+    </Skeleton>
+  );
+}
+
 /** Cartes des favoris de l'accueil, une par favori : la page ne saute pas à leur arrivée. */
 export function CardsSkeleton({ cards }: { cards: number }) {
   return (

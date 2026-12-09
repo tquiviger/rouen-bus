@@ -57,6 +57,8 @@ La date affichée (« Données récupérées le … ») est celle où le pipelin
 
 Les contours des communes viennent de [geo.api.gouv.fr](https://geo.api.gouv.fr) (IGN, Licence Ouverte). Ils sont simplifiés et versionnés : le build n'appelle pas le réseau pour situer les arrêts. À régénérer avec `pnpm data:communes` si une zone d'arrêt tombe hors des contours (sa commune vaut alors `null`).
 
+Le fond de l'onglet Carte vient d'[OpenFreeMap](https://openfreemap.org), sans clé ni quota (ADR 0006). Ses tuiles sont construites par [OpenMapTiles](https://openmaptiles.org) à partir des données d'[OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL). La carte affiche ces trois mentions dans son contrôle d'attribution.
+
 ## Icônes et partage
 
 Le favicon (`apps/web/public/favicon.svg`) est écrit à la main. Les PNG de `apps/web/public` (apple-touch-icon, icônes du manifeste, image Open Graph) sont générés depuis `apps/web/icons` et versionnés. Après une modification des sources, lancer `apps/web/icons/generate.sh` (rsvg-convert, installé par `brew install librsvg`, et Google Chrome, ou un autre Chromium désigné par la variable `CHROME`), puis committer les PNG.
@@ -72,7 +74,7 @@ Le budget vérifie trois seuils, en deux jobs de CI :
 
 Poser le label `lighthouse` sur une PR qui touche au rendu, au chargement des pages ou à l'accessibilité. Les seuils :
 
-- JS initial de chaque page inférieur à 150 Ko gzip (`pnpm perf:js`). Le script lit le manifeste de Vite et compte l'entrée, la page chargée à la demande et leurs imports statiques. L'accueil compte la section des favoris. Un module chargé par `lazy` absent de `PAGES` (`apps/web/scripts/check-initial-js.ts`) fait échouer le script.
+- JS initial de chaque page inférieur à 150 Ko gzip (`pnpm perf:js`). Le script lit le manifeste de Vite et compte l'entrée, la page chargée à la demande et leurs imports statiques. L'accueil compte la section des favoris. Un module chargé par `lazy` absent de `PAGES` (`apps/web/scripts/check-initial-js.ts`) fait échouer le script. Les modules chargés après une action de l'usager, comme MapLibre à l'ouverture de l'onglet Carte, vont dans `ON_DEMAND` : le script échoue si une page les charge à son ouverture.
 - Score performance Lighthouse mobile d'au moins 95 sur l'accueil, la page arrêt Théâtre des Arts (`/arret/tcar-st-tarts`) et la page du Métro (`/ligne/tcar-90`), en médiane de 5 passages (`pnpm perf:lighthouse`, configuration dans `apps/web/lighthouserc.json`). Avant Lighthouse, le script vérifie que les données de cet arrêt et de cette ligne existent : s'il échoue, l'identifiant a disparu du GTFS et se remplace dans `lighthouserc.json`.
 - Score accessibilité Lighthouse d'au moins 95 sur les mêmes pages (règles axe-core, issue #26).
 

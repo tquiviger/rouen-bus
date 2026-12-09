@@ -27,6 +27,15 @@
   }
 }
 
+/* Remplit le premier ancêtre positionné : le cadre de la carte. */
+.map {
+  composes: bone;
+  position: absolute;
+  inset: 0;
+  height: auto;
+  border-radius: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bone {
     animation: none;

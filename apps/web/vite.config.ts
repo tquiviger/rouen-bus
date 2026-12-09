@@ -90,6 +90,9 @@ export default defineConfig({
     ),
   },
   // Lu par scripts/check-initial-js.ts. Publié avec le site, sans conséquence : noms de fichiers.
+  // Vite avertit à chaque build pour le chunk de MapLibre (1,1 Mo minifié), chargé à l'ouverture
+  // de l'onglet Carte : le seuil reste au défaut pour signaler tout autre chunk qui grossirait.
+  // Isoler MapLibre par `codeSplitting` ajoute 1,5 Ko gzip au JS initial de chaque page.
   build: { manifest: true },
   test: {
     // Vitest ne traite aucun CSS par défaut : sans cette option, `tokens.css?raw` arrive vide

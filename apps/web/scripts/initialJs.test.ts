@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { initialJsFiles, uncoveredLazyModules, type ViteManifest } from "./initialJs.ts";
+import {
+  initialJsFiles,
+  onDemandModulesIn,
+  uncoveredLazyModules,
+  type ViteManifest,
+} from "./initialJs.ts";
 
 // Forme d'un manifeste Vite réel, réduite : une entrée, une page chargée à la demande qui
 // partage un module avec une autre, une feuille de style et un fichier HTML secondaire.
@@ -50,6 +55,73 @@ describe("initialJsFiles", () => {
   it("échoue sur un module absent du manifeste, par exemple une page renommée", () => {
     expect(() => initialJsFiles(manifest, "index.html", ["src/pages/Absente.tsx"])).toThrow(
       "src/pages/Absente.tsx",
+    );
+  });
+});
+
+describe("onDemandModulesIn", () => {
+  const withMap: ViteManifest = {
+    ...manifest,
+    "src/map/LineMap.tsx": { file: "assets/LineMap-G.js", isDynamicEntry: true },
+  };
+
+  it("ne signale rien quand le module à la demande reste hors du JS initial", () => {
+    const files = initialJsFiles(withMap, "index.html", ["src/pages/LinePage.tsx"]);
+    expect(onDemandModulesIn(withMap, files, ["src/map/LineMap.tsx"])).toEqual([]);
+  });
+
+  it("signale un module à la demande importé statiquement par une page", () => {
+    const leaky: ViteManifest = {
+      ...withMap,
+      "src/pages/LinePage.tsx": {
+        file: "assets/LinePage-E.js",
+        isDynamicEntry: true,
+        imports: ["index.html", "src/map/LineMap.tsx"],
+      },
+    };
+    const files = initialJsFiles(leaky, "index.html", ["src/pages/LinePage.tsx"]);
+    expect(onDemandModulesIn(leaky, files, ["src/map/LineMap.tsx"])).toEqual([
+      "src/map/LineMap.tsx",
+    ]);
+  });
+
+  it("signale une page qui importe la bibliothèque isolée dans le chunk du module à la demande", () => {
+    const split: ViteManifest = {
+      ...manifest,
+      "src/map/LineMap.tsx": {
+        file: "assets/LineMap-G.js",
+        isDynamicEntry: true,
+        imports: ["index.html", "_maplibre-H.js"],
+      },
+      "_maplibre-H.js": { file: "assets/maplibre-H.js" },
+      "src/pages/LinePage.tsx": {
+        file: "assets/LinePage-E.js",
+        isDynamicEntry: true,
+        imports: ["index.html", "_maplibre-H.js"],
+      },
+    };
+    const files = initialJsFiles(split, "index.html", ["src/pages/LinePage.tsx"]);
+    expect(onDemandModulesIn(split, files, ["src/map/LineMap.tsx"])).toEqual([
+      "src/map/LineMap.tsx",
+    ]);
+  });
+
+  it("ne compte pas les modules que le module à la demande partage avec l'entrée", () => {
+    const shared: ViteManifest = {
+      ...manifest,
+      "src/map/LineMap.tsx": {
+        file: "assets/LineMap-G.js",
+        isDynamicEntry: true,
+        imports: ["index.html", "_react-B.js"],
+      },
+    };
+    const files = initialJsFiles(shared, "index.html", ["src/pages/LinePage.tsx"]);
+    expect(onDemandModulesIn(shared, files, ["src/map/LineMap.tsx"])).toEqual([]);
+  });
+
+  it("échoue sur un module à la demande absent du manifeste", () => {
+    expect(() => onDemandModulesIn(manifest, [], ["src/map/LineMap.tsx"])).toThrow(
+      "src/map/LineMap.tsx",
     );
   });
 });

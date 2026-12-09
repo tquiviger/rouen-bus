@@ -33,7 +33,7 @@ pnpm test        # Vitest sur tous les packages
 
 `pnpm format` corrige le formatage. Biome ignore les fichiers Markdown.
 
-Budget de performance (#27) : `pnpm perf` après un build avec données (JS initial < 150 Ko gzip par page, Lighthouse mobile ≥ 95). Une nouvelle page chargée par `lazy` s'ajoute à `PAGES` dans `apps/web/scripts/check-initial-js.ts`.
+Budget de performance (#27) : `pnpm perf` après un build avec données (JS initial < 150 Ko gzip par page, Lighthouse mobile ≥ 95). Une nouvelle page chargée par `lazy` s'ajoute à `PAGES` dans `apps/web/scripts/check-initial-js.ts`, un module chargé après une action de l'usager à `ON_DEMAND`.
 
 En production, Vercel lance `pnpm build:prod` (téléchargement du GTFS, `data:build`, build du front) ; la CI lance `pnpm build`, et seul le workflow `lighthouse.yml` (push sur `main`, PR avec le label `lighthouse`) télécharge le GTFS, mis en cache pour la journée. Le workflow `.github/workflows/daily-refresh.yml` redéploie chaque jour vers 5 h (Paris) par le deploy hook et échoue si le build Vercel échoue.
 
@@ -67,5 +67,6 @@ En production, Vercel lance `pnpm build:prod` (téléchargement du GTFS, `data:b
 
 ## Page ligne
 
-- Présentation du parcours dans `apps/web/src/line/lineStops.ts` (mentions de branche, tracé), règles dans l'issue #21.
+- Présentation du parcours dans `apps/web/src/line/lineStops.ts` (mentions de branche, schéma de ligne), règles dans l'issue #21.
+- Onglet Carte (#77) dans `apps/web/src/map/`. Seul `LineMap.tsx` importe `maplibre-gl` en valeur, et seul `LineMapPanel` l'importe, dynamiquement : partout ailleurs, `import type`. Un nouveau calque (zones d'arrêt, véhicules) passe par `overlays` (`MapOverlay`), pas par un autre composant de carte.
 - Ses tests lisent `metro.fixture.json` et `f8.fixture.json`, extraits réels des fichiers de ligne (un trajet sur dix par variante). À régénérer si le format de `LineDetails` change.

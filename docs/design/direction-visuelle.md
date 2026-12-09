@@ -47,8 +47,19 @@ Inter Tight, auto-hébergée via `@fontsource-variable/inter-tight` (sous-ensemb
 
 - **Accueil** : recherche, favoris par sens (ligne et direction en grand) et favoris d'arrêt (toutes lignes), grille des lignes principales.
 - **Arrêt** : vue « Par ligne » par défaut. Un bloc par ligne dans l'ordre du réseau, une ligne par sens, avec une étoile pour le suivre. Les branches d'un même sens sont regroupées. Un onglet « Par heure » liste tous les passages triés par heure.
-- **Ligne** : encadré De / Vers avec un bouton pour inverser le sens. Onglet « Arrêts » avec le tracé, les correspondances et la position des véhicules. Onglet « Horaires » avec la grille du sens choisi.
+- **Ligne** : encadré De / Vers avec un bouton pour inverser le sens. Onglet « Arrêts » avec le schéma de ligne (le filet vertical qui relie les arrêts de la liste), les correspondances et la position des véhicules. Onglet « Horaires » avec la grille du sens choisi. Onglet « Carte » avec le tracé du sens (voir plus bas).
 - **Grille horaire** : colonne des arrêts fixe, défilement horizontal, prochain passage en noir à chaque arrêt.
+
+## Carte
+
+Issue #29, ADR 0006. Troisième onglet de la page ligne, après « Arrêts » et « Horaires ». L'onglet Arrêts reste l'onglet par défaut et l'équivalent accessible de la carte.
+
+- Fond de carte OpenFreeMap : `positron` en thème clair, `dark` en thème sombre. Il suit le thème de l'app (réglage système, forcé par `data-theme`) et change avec lui.
+- Tracé : `route_color` brute du GTFS, sans la correction des pastilles, qui ne vaut que sous un texte. Il repose sur un liseré de la couleur du texte principal (`#111111` en clair, `#F4F3EF` en sombre), qui détache du fond les lignes blanches et jaune pâle. Trait de 3 à 6 px sur un liseré de 5 à 10 px, selon le zoom.
+- Cadrage sur tout le tracé du sens à l'ouverture, avec une marge qui dégage les contrôles. L'inversion du sens redessine le tracé et recadre.
+- Cadre : hauteur restante de l'écran sous les onglets (20 rem au moins), filet fin, pas d'ombre. Nord toujours en haut : la rotation est désactivée.
+- Contrôles MapLibre : zoom en haut à droite, boutons de 44 px, filet au lieu de l'ombre. Attribution compacte en bas à droite (OpenFreeMap, OpenMapTiles, OpenStreetMap).
+- États : silhouette pleine pendant le chargement de MapLibre et du style. Erreur et « Réessayer » si le module ou le fond de carte ne répond pas. Sans WebGL 2 : « La carte ne peut pas s'afficher sur cet appareil » et un lien vers la liste des arrêts.
 
 ## Attente avant un passage
 
