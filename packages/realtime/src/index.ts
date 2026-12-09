@@ -22,6 +22,7 @@ export {
   type LineVehiclesDependencies,
   type LineVehiclesHandlerOptions,
   parseLineRoutes,
+  parseStopPlatforms,
 } from "./line-vehicles.ts";
 export {
   createRealtimeReader,
