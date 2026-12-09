@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import { DepartureRow } from "../components/DepartureRow.tsx";
+import cardStyles from "../components/Card.module.css";
 import { LineBadge } from "../components/LineBadge.tsx";
 import { List, ListItem } from "../components/List.tsx";
 import { CardSkeleton } from "../components/Skeleton.tsx";
 import { ErrorState, FAILURE_MESSAGES } from "../components/States.tsx";
 import { Link } from "../router/Router.tsx";
 import { searchIndexLoader } from "../search/searchIndexLoader.ts";
+import { NO_DEPARTURES, StopAreaCard } from "../stop/StopAreaCard.tsx";
 import { DirectionTimes } from "../stop/StopBoardView.tsx";
-import { HORIZON_DAYS } from "../stop/stopBoard.ts";
+import { useStopAreaFeeds } from "../stop/stopAreaFeeds.ts";
 import styles from "./FavouritesSection.module.css";
 import { favouritesStore, useFavourites } from "./favouritesStore.ts";
 import {
@@ -18,9 +19,6 @@ import {
   stopAreasToLoad,
 } from "./homeFavourites.ts";
 import { StorageNotice } from "./StorageNotice.tsx";
-import { useFavouriteStopAreas } from "./useFavouriteStopAreas.ts";
-
-const NO_DEPARTURES = `Aucun passage dans les ${HORIZON_DAYS} prochains jours.`;
 
 /** Favoris de l'accueil. Chargée à la demande, seulement quand au moins un favori existe. */
 export default function FavouritesSection() {
@@ -36,7 +34,7 @@ export default function FavouritesSection() {
     () => stopAreasToLoad(favourites.favourites),
     [favourites.favourites],
   );
-  const { now, stopAreas, retry } = useFavouriteStopAreas(stopAreaIds, index?.lines ?? null);
+  const { now, stopAreas, retry } = useStopAreaFeeds(stopAreaIds, index?.lines ?? null);
   const view = homeFavourites({
     favourites: favourites.favourites,
     index,
@@ -126,23 +124,23 @@ function DirectionCardView({ card, now, onRetry }: CardProps<DirectionCard>) {
     );
   }
   return (
-    <div className={styles.card}>
-      <Link to={{ name: "stop", stopAreaId: favourite.stopAreaId }} className={styles.heading}>
+    <div className={cardStyles.card}>
+      <Link to={{ name: "stop", stopAreaId: favourite.stopAreaId }} className={cardStyles.heading}>
         <LineBadge
           shortName={card.line.shortName}
           color={card.line.color}
           textColor={card.line.textColor}
           size="lg"
         />
-        <span className={styles.direction}>
+        <span className={cardStyles.title}>
           <span aria-hidden="true">→ </span>
           <span className="visually-hidden">vers </span>
           {card.label}
         </span>
       </Link>
-      <p className={styles.stop}>{card.stopName}</p>
+      <p className={cardStyles.subtitle}>{card.stopName}</p>
       {card.row === null ? (
-        <p className={styles.notice}>{NO_DEPARTURES}</p>
+        <p className={cardStyles.notice}>{NO_DEPARTURES}</p>
       ) : (
         <DirectionTimes row={card.row} now={now} />
       )}
@@ -156,30 +154,13 @@ function StopCardView({ card, now, onRetry }: CardProps<StopCard>) {
     return <CardStatus card={card} name={favourite.stopName} onRetry={onRetry} />;
   }
   return (
-    <div className={styles.card}>
-      <Link to={{ name: "stop", stopAreaId: favourite.stopAreaId }} className={styles.heading}>
-        <span className={styles.stopName}>{card.stopName}</span>
-        {card.commune !== null && <span className={styles.commune}>{card.commune}</span>}
-      </Link>
-      {card.departures.length === 0 ? (
-        <p className={styles.notice}>{NO_DEPARTURES}</p>
-      ) : (
-        <ul className={styles.departures}>
-          {card.departures.map((departure) => (
-            <li key={`${departure.serviceDate}-${departure.tripId}-${departure.stopSequence}`}>
-              <DepartureRow
-                line={departure.line}
-                terminus={departure.terminus}
-                scheduledAt={departure.scheduledAt}
-                realtimeAt={departure.realtimeAt}
-                cancelled={departure.cancelled}
-                now={now}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <StopAreaCard
+      stopAreaId={favourite.stopAreaId}
+      name={card.stopName}
+      commune={card.commune}
+      departures={card.departures}
+      now={now}
+    />
   );
 }
 
@@ -194,7 +175,7 @@ function CardStatus({
   onRetry: () => void;
 }) {
   return (
-    <div className={styles.card}>
+    <div className={cardStyles.card}>
       <p className={styles.unavailableName}>{name}</p>
       {card.status === "loading" && <CardSkeleton />}
       {card.status === "error" && (
@@ -202,7 +183,7 @@ function CardStatus({
       )}
       {card.status === "unavailable" && (
         <div className={styles.unavailable}>
-          <p className={styles.notice}>Indisponible : cet arrêt ou ce sens n'existe plus.</p>
+          <p className={cardStyles.notice}>Indisponible : cet arrêt ou ce sens n'existe plus.</p>
           <button
             type="button"
             className={styles.remove}

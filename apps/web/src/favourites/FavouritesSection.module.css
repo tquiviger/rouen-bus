@@ -4,54 +4,6 @@
   gap: var(--space-5);
 }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding-block: var(--space-3);
-}
-
-.heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.direction,
-.stopName {
-  font-size: var(--text-lg);
-  font-weight: var(--font-weight-black);
-  letter-spacing: var(--tracking-title);
-  line-height: var(--leading-tight);
-}
-
-.heading:hover .direction,
-.heading:hover .stopName {
-  text-decoration: underline;
-}
-
-.stop,
-.commune {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--text-sm);
-}
-
-.departures {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.notice {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--text-sm);
-}
-
 .unavailableName {
   margin: 0;
   font-weight: var(--font-weight-bold);

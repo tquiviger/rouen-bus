@@ -1,7 +1,8 @@
-import type { Line, SearchIndex, StopDepartures } from "@rouen-bus/core";
+import type { Line, SearchIndex } from "@rouen-bus/core";
 import type { LoadFailure } from "../components/loadFailure.ts";
 import type { RealtimeDisplayStatus } from "../stop/realtimeDisplay.ts";
-import type { DirectionRow, StopBoard, TimedDeparture } from "../stop/stopBoard.ts";
+import type { StopAreaState } from "../stop/stopAreaFeeds.ts";
+import type { DirectionRow, TimedDeparture } from "../stop/stopBoard.ts";
 import {
   type DirectionFavourite,
   type Favourite,
@@ -11,18 +12,6 @@ import {
 
 /** Passages affichés pour un favori d'arrêt, toutes lignes confondues. */
 export const HOME_STOP_DEPARTURES = 4;
-
-/** Départs d'une zone d'arrêt visée par un favori. « notFound » : absente du flux en place. */
-export type StopAreaState =
-  | { status: "loading" }
-  | { status: "notFound" }
-  | { status: "error"; failure: LoadFailure }
-  | {
-      status: "ready";
-      departures: StopDepartures;
-      board: StopBoard;
-      realtime: RealtimeDisplayStatus;
-    };
 
 type Pending =
   | { status: "loading" }
