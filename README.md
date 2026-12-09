@@ -28,7 +28,7 @@ Aucune variable d'environnement n'est nécessaire pour l'instant.
 | `pnpm lint` | Vérifie le lint et le formatage (Biome) |
 | `pnpm format` | Corrige le formatage et les imports |
 | `pnpm typecheck` | Vérifie les types de tous les packages et des fonctions `api` |
-| `pnpm test` | Lance les tests de tous les packages (Vitest) |
+| `pnpm test` | Lance les tests de tous les packages (Vitest) et ceux de `scripts` (`node --test`) |
 | `pnpm perf` | Vérifie le budget de performance : `perf:js` puis `perf:lighthouse`, après un build avec données |
 | `pnpm perf:js` | Mesure le JS initial de chaque page dans `apps/web/dist` et échoue au-delà de 150 Ko gzip |
 | `pnpm perf:lighthouse` | Lance Lighthouse CI sur `vite preview` (port 5178) et échoue sous un score de 95 |
@@ -42,6 +42,7 @@ Aucune variable d'environnement n'est nécessaire pour l'instant.
 | `packages/pipeline` | Génération des données statiques à partir du GTFS |
 | `packages/realtime` | Lecture et décodage des flux temps réel (GTFS-RT), logique des fonctions temps réel |
 | `api` | Fonctions Vercel : `GET /api/stops/{stopAreaId}/realtime`, `GET /api/lines/{lineId}/vehicles` |
+| `scripts` | Sonde du flux d'alertes trafic |
 | `docs/adr` | Décisions d'architecture |
 | `docs/design` | Direction visuelle |
 
@@ -123,3 +124,14 @@ Notifications :
 Pour lancer un rafraîchissement à la main : onglet Actions, workflow « Rafraîchissement quotidien », bouton « Run workflow », ou `gh workflow run daily-refresh.yml`.
 
 GitHub désactive les workflows planifiés d'un dépôt public après 60 jours sans activité ([documentation](https://docs.github.com/fr/actions/managing-workflow-runs-and-deployments/managing-workflow-runs/disabling-and-enabling-a-workflow)). Pour le réactiver : bouton « Enable workflow » dans l'onglet Actions, ou `gh workflow enable daily-refresh.yml`.
+Les horaires et le temps réel proviennent du jeu de données [Réseau urbain Astuce](https://transport.data.gouv.fr/datasets/donnees-statiques-et-temps-reel-du-reseau-astuce-metropole-rouen-normandie), publié par la Métropole Rouen Normandie sous Licence Ouverte v2.
+
+## Sonde des alertes trafic
+
+Le flux GTFS-RT ServiceAlerts répond 204, sans contenu, depuis le 8 décembre 2026 (voir #31). Le workflow `Sonde alertes trafic` le relève chaque jour à 6 h 17 UTC, ou à la demande depuis l'onglet Actions.
+
+- 204, corps vide ou aucune entité : le résumé du run consigne « aucune alerte ».
+- Corps non vide : le fichier brut est joint au run (artefact `service-alerts`). S'il contient au moins une entité, la sonde commente #31, une seule fois.
+- Flux injoignable ou erreur HTTP après 3 nouvelles tentatives, ou corps qui n'est pas du GTFS-RT : le run échoue et GitHub prévient par e-mail.
+
+En local, `bash scripts/probe-alerts.sh` affiche le résultat sans commenter l'issue.

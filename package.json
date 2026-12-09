@@ -16,7 +16,8 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "typecheck": "pnpm -r typecheck && tsc --noEmit -p api",
-    "test": "pnpm -r test",
+    "test": "pnpm -r test && pnpm test:scripts",
+    "test:scripts": "node --test \"scripts/*.test.mjs\"",
     "perf": "pnpm perf:js && pnpm perf:lighthouse",
     "perf:js": "pnpm --filter @rouen-bus/web perf:js",
     "perf:lighthouse": "pnpm --filter @rouen-bus/web perf:lighthouse"
