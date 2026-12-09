@@ -4,6 +4,8 @@ import { DepartureRow } from "../components/DepartureRow.tsx";
 import { LineBadge, type LineBadgeProps } from "../components/LineBadge.tsx";
 import { List, ListItem } from "../components/List.tsx";
 import { SearchField } from "../components/SearchField.tsx";
+import { RowsSkeleton } from "../components/Skeleton.tsx";
+import { EmptyState, ErrorState } from "../components/States.tsx";
 import { Tabs } from "../components/Tabs.tsx";
 import "./global.css";
 import styles from "./showcase.module.css";
@@ -142,6 +144,21 @@ function Showcase() {
           },
         ]}
       />
+
+      <List title="États">
+        <ListItem>
+          <ErrorState failure="network" onRetry={() => {}} announce={false} />
+        </ListItem>
+        <ListItem>
+          <ErrorState failure="server" onRetry={() => {}} announce={false} />
+        </ListItem>
+        <ListItem>
+          <EmptyState>Aucun passage prévu à cet arrêt dans les 7 prochains jours.</EmptyState>
+        </ListItem>
+        <ListItem>
+          <RowsSkeleton rows={3} announce={false} />
+        </ListItem>
+      </List>
     </main>
   );
 }

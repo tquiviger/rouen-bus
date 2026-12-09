@@ -46,7 +46,10 @@ const metro: DirectionFavourite = {
   label: "Boulingrin",
 };
 
-function render(favourites: (StopFavourite | DirectionFavourite)[]): string {
+function render(
+  favourites: (StopFavourite | DirectionFavourite)[],
+  areas: Parameters<typeof homeFavourites>[0]["stopAreas"] = stopAreas,
+): string {
   const navigator = createNavigator({
     pathname: () => "/",
     push: () => {},
@@ -54,10 +57,10 @@ function render(favourites: (StopFavourite | DirectionFavourite)[]): string {
     scrollToTop: () => {},
     transition: (update) => update(),
   });
-  const view = homeFavourites({ favourites, index, indexFailed: false, stopAreas });
+  const view = homeFavourites({ favourites, index, indexFailure: null, stopAreas: areas });
   return renderToStaticMarkup(
     <RouterProvider navigator={navigator}>
-      <FavouritesList view={view} now={now} />
+      <FavouritesList view={view} now={now} onRetry={() => {}} />
     </RouterProvider>,
   )
     .replace(/<[^>]+>/g, " ")
@@ -77,6 +80,21 @@ describe("favoris de l'accueil", () => {
     expect(render([theatre])).toContain(
       "Arrêts favoris Théâtre des Arts Rouen Ligne Métro Boulingrin < 1 min Horaire théorique Ligne T1",
     );
+  });
+
+  it("propose de relancer un favori dont le chargement a échoué", () => {
+    const failed = new Map([["tcar-st-tarts", { status: "error", failure: "network" } as const]]);
+    expect(render([theatre], failed)).toContain(
+      "Théâtre des Arts Connexion indisponible. Vérifiez votre accès à internet. Réessayer Théâtre des Arts",
+    );
+  });
+
+  it("résume pour les lecteurs d'écran l'échec de tous les favoris, et seulement alors", () => {
+    const failed = new Map([["tcar-st-tarts", { status: "error", failure: "network" } as const]]);
+    expect(render([theatre, metro], failed)).toContain(
+      "Vos favoris n'ont pas pu être chargés. Connexion indisponible.",
+    );
+    expect(render([theatre, metro])).not.toContain("Vos favoris n'ont pas pu être chargés.");
   });
 
   it("propose de retirer un favori devenu indisponible", () => {

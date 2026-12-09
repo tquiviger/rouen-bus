@@ -34,7 +34,9 @@ describe("App", () => {
   });
 
   it("annonce le chargement d'une page chargée à la demande", () => {
-    expect(renderAt("/arret/tcar-st-tarts")).toMatch(/role="status"[^>]*>Chargement…</);
+    expect(renderAt("/arret/tcar-st-tarts")).toMatch(
+      /role="status"[^>]*><span class="visually-hidden">Chargement…</,
+    );
   });
 
   it("affiche l'accueil à la racine", () => {
@@ -51,9 +53,17 @@ describe("App", () => {
     expect(html).toMatch(/role="status"[^>]*>Chargement des lignes et des arrêts…</);
   });
 
-  it("affiche une page introuvable pour une URL inconnue, avec un lien vers l'accueil", () => {
+  it("affiche une page introuvable pour une URL inconnue, avec des liens vers l'accueil et la recherche", () => {
     const html = renderAt("/inconnu");
-    expect(html).toContain("Page introuvable");
-    expect(html).toMatch(/<a[^>]*href="\/"[^>]*>Revenir à l&#x27;accueil<\/a>/);
+    expect(html).toMatch(/<h1[^>]*>Page introuvable<\/h1>/);
+    const main = html.slice(html.indexOf("<main"));
+    expect(main).toMatch(/<a[^>]*href="\/"[^>]*>Revenir à l&#x27;accueil<\/a>/);
+    expect(main).toMatch(/<a[^>]*href="\/recherche"[^>]*>Rechercher une ligne ou un arrêt<\/a>/);
+  });
+
+  it("propose sur l'accueil sans favori d'aller chercher un arrêt", () => {
+    const html = renderAt("/");
+    const main = html.slice(html.indexOf("<main"));
+    expect(main).toMatch(/<a[^>]*href="\/recherche"[^>]*>Rechercher un arrêt<\/a>/);
   });
 });

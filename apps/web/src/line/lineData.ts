@@ -5,6 +5,7 @@ import {
   lineDetailsFile,
   type SearchIndex,
 } from "@rouen-bus/core";
+import { FailedLoad } from "../components/loadFailure.ts";
 import { type SearchIndexLoader, searchIndexLoader } from "../search/searchIndexLoader.ts";
 
 export type LineData =
@@ -28,7 +29,7 @@ export function indexFromLoader(loader: SearchIndexLoader): Promise<SearchIndex>
     const settle = () => {
       const state = loader.getState();
       if (state.status === "ready") resolve(state.index);
-      else if (state.status === "error") reject(new Error("Index de recherche indisponible"));
+      else if (state.status === "error") reject(new FailedLoad(state.failure));
       else return;
       unsubscribe();
     };

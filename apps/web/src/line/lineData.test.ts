@@ -1,5 +1,6 @@
 import type { SearchIndex } from "@rouen-bus/core";
 import { describe, expect, it, vi } from "vitest";
+import { loadFailure } from "../components/loadFailure.ts";
 import searchIndex from "../search/searchIndex.fixture.json" with { type: "json" };
 import { createSearchIndexLoader } from "../search/searchIndexLoader.ts";
 import { indexFromLoader, latestOnly, loadLineData } from "./lineData.ts";
@@ -72,6 +73,12 @@ describe("indexFromLoader", () => {
     const loader = createSearchIndexLoader(fetchIndex);
     await expect(indexFromLoader(loader)).rejects.toThrow();
     expect((await indexFromLoader(loader)).lines.length).toBeGreaterThan(0);
+  });
+
+  it("transmet la cause de l'échec du chargeur", async () => {
+    const loader = createSearchIndexLoader(() => Promise.reject(new TypeError("Failed to fetch")));
+    const error = await indexFromLoader(loader).catch((e: unknown) => e);
+    expect(loadFailure(error, true)).toBe("network");
   });
 });
 

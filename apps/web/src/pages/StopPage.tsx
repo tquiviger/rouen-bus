@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { type LoadFailure, loadFailure } from "../components/loadFailure.ts";
+import { StopSkeleton } from "../components/Skeleton.tsx";
+import { ErrorState } from "../components/States.tsx";
 import { FavouriteToggle } from "../favourites/FavouriteToggle.tsx";
 import { type Favourite, favouritesStore, useFavourites } from "../favourites/favouritesStore.ts";
 import { StorageNotice } from "../favourites/StorageNotice.tsx";
-import { Link } from "../router/Router.tsx";
-import { searchIndexLoader } from "../search/searchIndexLoader.ts";
+import { type SearchIndexState, searchIndexLoader } from "../search/searchIndexLoader.ts";
 import {
   createRealtimePoller,
   documentVisibility,
@@ -16,9 +18,8 @@ import { StopBoardView } from "../stop/StopBoardView.tsx";
 import { createStopBoard } from "../stop/stopBoard.ts";
 import { loadStopData, type StopData, StopNotFoundError } from "../stop/stopData.ts";
 import { browserStorage, readStopView, writeStopView } from "../stop/stopViewPreference.ts";
-import styles from "./Page.module.css";
+import { NotFoundPage } from "./NotFoundPage.tsx";
 import { Page } from "./Page.tsx";
-import { PageLoading } from "./PageLoading.tsx";
 
 /**
  * Les attentes se comptent en minutes entières : un rafraîchissement par demi-minute suffit. Le
@@ -28,11 +29,58 @@ const TICK_MS = 30_000;
 
 const NO_REALTIME: RealtimeSnapshot = { response: null, receivedAtMs: null, settled: false };
 
-type DataState =
+export type DataState =
   | { status: "loading" }
   | { status: "ready"; data: StopData }
   | { status: "notFound" }
-  | { status: "error" };
+  | { status: "error"; failure: LoadFailure };
+
+export type StopScreen =
+  | { status: "loading" }
+  | { status: "ready" }
+  | { status: "notFound" }
+  | { status: "error"; failure: LoadFailure };
+
+/**
+ * L'écran arrêt attend l'index (nom, commune) et les départs de la zone. Introuvable l'emporte
+ * sur une erreur : le serveur de dev de Vite répond index.html, pas 404, à un fichier absent.
+ */
+export function stopScreen(
+  index: SearchIndexState,
+  data: DataState,
+  stopAreaId: string,
+): StopScreen {
+  const unknown =
+    index.status === "ready" && !index.index.stopAreas.some((area) => area.id === stopAreaId);
+  if (data.status === "notFound" || unknown) return { status: "notFound" };
+  if (index.status === "error") return { status: "error", failure: index.failure };
+  if (data.status === "error") return { status: "error", failure: data.failure };
+  return index.status === "ready" && data.status === "ready"
+    ? { status: "ready" }
+    : { status: "loading" };
+}
+
+/** Écran arrêt tant que ses données ne sont pas toutes là. */
+export function StopScreenState({
+  screen,
+  onRetry,
+}: {
+  screen: Exclude<StopScreen, { status: "ready" }>;
+  onRetry: () => void;
+}) {
+  switch (screen.status) {
+    case "loading":
+      return <StopSkeleton />;
+    case "notFound":
+      return <NotFoundPage kind="stop" />;
+    case "error":
+      return (
+        <Page title="Arrêt">
+          <ErrorState failure={screen.failure} onRetry={onRetry} />
+        </Page>
+      );
+  }
+}
 
 /**
  * Heure courante et dernier temps réel reçu, relus ensemble à chaque battement. Tout s'arrête
@@ -82,7 +130,11 @@ export default function StopPage({ stopAreaId }: { stopAreaId: string }) {
       (data) => !cancelled && setDataState({ status: "ready", data }),
       (error: unknown) =>
         !cancelled &&
-        setDataState({ status: error instanceof StopNotFoundError ? "notFound" : "error" }),
+        setDataState(
+          error instanceof StopNotFoundError
+            ? { status: "notFound" }
+            : { status: "error", failure: loadFailure(error) },
+        ),
     );
     return () => {
       cancelled = true;
@@ -109,44 +161,16 @@ export default function StopPage({ stopAreaId }: { stopAreaId: string }) {
   );
   const board = useMemo(() => boardAt?.(now, predict) ?? null, [boardAt, now, predict]);
 
-  if (indexState.status === "error" || dataState.status === "error") {
+  const screen = stopScreen(indexState, dataState, stopAreaId);
+  if (screen.status !== "ready" || !stopArea || !board) {
     return (
-      <Page title="Arrêt">
-        <div className={styles.error}>
-          <p>Les horaires de cet arrêt n'ont pas pu être chargés.</p>
-          <button
-            type="button"
-            className={styles.retry}
-            onClick={() => {
-              searchIndexLoader.load();
-              setAttempt((count) => count + 1);
-            }}
-          >
-            Réessayer
-          </button>
-        </div>
-      </Page>
-    );
-  }
-
-  if (dataState.status === "notFound" || (index && !stopArea)) {
-    return (
-      <Page title="Arrêt introuvable">
-        <p>
-          Cet arrêt n'existe pas ou plus.{" "}
-          <Link to={{ name: "search" }} className={styles.link}>
-            Rechercher un arrêt
-          </Link>
-        </p>
-      </Page>
-    );
-  }
-
-  if (!stopArea || !board) {
-    return (
-      <Page title="Arrêt">
-        <PageLoading />
-      </Page>
+      <StopScreenState
+        screen={screen.status === "ready" ? { status: "loading" } : screen}
+        onRetry={() => {
+          searchIndexLoader.load();
+          setAttempt((count) => count + 1);
+        }}
+      />
     );
   }
 

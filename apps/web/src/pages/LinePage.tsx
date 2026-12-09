@@ -1,6 +1,9 @@
 import type { Line, LineDetails, ServiceDates } from "@rouen-bus/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LineBadge } from "../components/LineBadge.tsx";
+import { type LoadFailure, loadFailure } from "../components/loadFailure.ts";
+import { LineSkeleton, TimetableSkeleton } from "../components/Skeleton.tsx";
+import { ErrorState } from "../components/States.tsx";
 import { Tabs } from "../components/Tabs.tsx";
 import { DirectionBox } from "../line/DirectionBox.tsx";
 import { LineStopList } from "../line/LineStopList.tsx";
@@ -12,13 +15,11 @@ import {
 import { type LineData, latestOnly, loadLineData } from "../line/lineData.ts";
 import { directionEnds, nextDirection, stopRows } from "../line/lineStops.ts";
 import { fetchServiceDates } from "../line/serviceDates.ts";
-import { Link } from "../router/Router.tsx";
 import lineStyles from "./LinePage.module.css";
-import styles from "./Page.module.css";
+import { NotFoundPage } from "./NotFoundPage.tsx";
 import { Page } from "./Page.tsx";
-import { PageLoading } from "./PageLoading.tsx";
 
-type PageState = LineData | { status: "loading" } | { status: "error" };
+type PageState = LineData | { status: "loading" } | { status: "error"; failure: LoadFailure };
 
 /** Écran d'une ligne : parcours et grille horaire de chaque sens. */
 export default function LinePage({ lineId }: { lineId: string }) {
@@ -28,7 +29,9 @@ export default function LinePage({ lineId }: { lineId: string }) {
 
   const load = useCallback(() => {
     setState({ status: "loading" });
-    requests.run(loadLineData(lineId), setState, () => setState({ status: "error" }));
+    requests.run(loadLineData(lineId), setState, (error) =>
+      setState({ status: "error", failure: loadFailure(error) }),
+    );
   }, [lineId, requests]);
 
   useEffect(() => {
@@ -36,31 +39,22 @@ export default function LinePage({ lineId }: { lineId: string }) {
     return requests.cancel;
   }, [load, requests]);
 
+  return <LineScreen state={state} onRetry={load} />;
+}
+
+/** Écran ligne selon l'état de son chargement. */
+export function LineScreen({ state, onRetry }: { state: PageState; onRetry: () => void }) {
   switch (state.status) {
     case "loading":
-      return <PageLoading />;
+      return <LineSkeleton />;
     case "error":
       return (
         <Page title="Ligne">
-          <div role="alert" className={styles.error}>
-            <p>Impossible de charger la ligne. Vérifiez votre connexion.</p>
-            <button type="button" className={styles.retry} onClick={load}>
-              Réessayer
-            </button>
-          </div>
+          <ErrorState failure={state.failure} onRetry={onRetry} />
         </Page>
       );
     case "notFound":
-      return (
-        <Page title="Ligne introuvable">
-          <p>
-            Cette ligne n'existe pas ou plus.{" "}
-            <Link to={{ name: "search" }} className={styles.link}>
-              Rechercher une ligne
-            </Link>
-          </p>
-        </Page>
-      );
+      return <NotFoundPage kind="line" />;
     case "ready":
       return <LineView details={state.details} linesById={state.linesById} />;
   }
@@ -149,7 +143,7 @@ export function LineView({
 type ServiceDatesState =
   | { status: "loading" }
   | { status: "ready"; serviceDates: ServiceDates }
-  | { status: "error" };
+  | { status: "error"; failure: LoadFailure };
 
 /**
  * Dates des services, téléchargées à la première ouverture de l'onglet Horaires puis gardées
@@ -172,7 +166,7 @@ function useServiceDates(
     setState({ status: "loading" });
     fetchServiceDates().then(
       (serviceDates) => active && setState({ status: "ready", serviceDates }),
-      () => active && setState({ status: "error" }),
+      (error: unknown) => active && setState({ status: "error", failure: loadFailure(error) }),
     );
     return () => {
       active = false;
@@ -187,19 +181,12 @@ type TimetablePanelProps = Omit<LineTimetableProps, "serviceDates"> & {
   retry: () => void;
 };
 
-function TimetablePanel({ state, retry, ...props }: TimetablePanelProps) {
+export function TimetablePanel({ state, retry, ...props }: TimetablePanelProps) {
   switch (state.status) {
     case "loading":
-      return <PageLoading />;
+      return <TimetableSkeleton />;
     case "error":
-      return (
-        <div role="alert" className={styles.error}>
-          <p>Impossible de charger les horaires. Vérifiez votre connexion.</p>
-          <button type="button" className={styles.retry} onClick={retry}>
-            Réessayer
-          </button>
-        </div>
-      );
+      return <ErrorState failure={state.failure} onRetry={retry} />;
     case "ready":
       return <LineTimetable {...props} serviceDates={state.serviceDates} />;
   }

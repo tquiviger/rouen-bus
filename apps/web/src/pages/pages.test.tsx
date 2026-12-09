@@ -7,8 +7,10 @@ import serviceDates from "../line/serviceDates.fixture.json" with { type: "json"
 import { createNavigator } from "../router/navigator.ts";
 import { RouterProvider } from "../router/Router.tsx";
 import searchIndex from "../search/searchIndex.fixture.json" with { type: "json" };
-import LinePage, { LineView } from "./LinePage.tsx";
-import StopPage from "./StopPage.tsx";
+import { createSearchIndexLoader } from "../search/searchIndexLoader.ts";
+import LinePage, { LineScreen, LineView, TimetablePanel } from "./LinePage.tsx";
+import { SearchPage } from "./SearchPage.tsx";
+import StopPage, { StopScreenState, stopScreen } from "./StopPage.tsx";
 
 function withRouter(page: ReactNode): string {
   const navigator = createNavigator({
@@ -25,6 +27,112 @@ const linesById = new Map<string, Line>(
   (searchIndex as unknown as SearchIndex).lines.map((line) => [line.id, line]),
 );
 const links = (html: string) => [...html.matchAll(/<a[^>]*href="([^"]+)"/g)].map((m) => m[1]);
+const heading = (html: string) => html.match(/<h1[^>]*>(.*?)<\/h1>/)?.[1];
+const noop = () => {};
+
+describe("états de chargement partagés par les écrans", () => {
+  it("dit d'une ligne inconnue qu'elle est introuvable et renvoie vers l'accueil et la recherche", () => {
+    const html = withRouter(<LineScreen state={{ status: "notFound" }} onRetry={noop} />);
+    expect(heading(html)).toBe("Ligne introuvable");
+    expect(links(html)).toEqual(["/", "/recherche"]);
+  });
+
+  it("distingue sur la page ligne une coupure de connexion d'une panne du service", () => {
+    const offline = withRouter(
+      <LineScreen state={{ status: "error", failure: "network" }} onRetry={noop} />,
+    );
+    const broken = withRouter(
+      <LineScreen state={{ status: "error", failure: "server" }} onRetry={noop} />,
+    );
+    expect(offline).toContain("Connexion indisponible.");
+    expect(broken).toContain("Le service ne répond pas.");
+    expect(broken).toContain('role="alert"');
+  });
+
+  it("montre la silhouette de la page ligne pendant son chargement", () => {
+    const html = withRouter(<LineScreen state={{ status: "loading" }} onRetry={noop} />);
+    expect(html).toMatch(/role="status"[^>]*><span class="visually-hidden">Chargement…/);
+  });
+
+  it("propose de relancer les horaires d'une ligne en échec", () => {
+    const html = withRouter(
+      <TimetablePanel
+        state={{ status: "error", failure: "network" }}
+        retry={noop}
+        details={metro as unknown as LineDetails}
+        directionIndex={0}
+        date={null}
+        onDateChange={noop}
+        scrollMemory={{ current: null }}
+        clock={undefined}
+      />,
+    );
+    expect(html).toContain("Connexion indisponible.");
+    expect(html).toContain("Réessayer");
+  });
+
+  it("dit d'un arrêt inconnu qu'il est introuvable", () => {
+    const html = withRouter(<StopScreenState screen={{ status: "notFound" }} onRetry={noop} />);
+    expect(heading(html)).toBe("Arrêt introuvable");
+    expect(links(html)).toEqual(["/", "/recherche"]);
+  });
+
+  it("affiche l'erreur de la page arrêt selon sa cause", () => {
+    const html = withRouter(
+      <StopScreenState screen={{ status: "error", failure: "network" }} onRetry={noop} />,
+    );
+    expect(html).toContain("Connexion indisponible.");
+  });
+
+  it("propose de relancer la recherche quand l'index n'a pas pu être chargé", async () => {
+    const loader = createSearchIndexLoader(() => Promise.reject(new TypeError("Failed to fetch")));
+    loader.load();
+    await Promise.resolve();
+    await Promise.resolve();
+    const html = withRouter(<SearchPage loader={loader} />);
+    expect(html).toMatch(/role="alert".*Connexion indisponible\./);
+    expect(html).toContain("Réessayer");
+  });
+});
+
+describe("état de la page arrêt", () => {
+  const ready = {
+    status: "ready" as const,
+    index: searchIndex as unknown as SearchIndex,
+    search: () => [],
+  };
+  const data = { status: "ready" } as Parameters<typeof stopScreen>[1];
+
+  it("attend l'index et les départs", () => {
+    expect(stopScreen({ status: "loading" }, data, "tcar-st-tarts")).toEqual({ status: "loading" });
+    expect(stopScreen(ready, { status: "loading" }, "tcar-st-tarts")).toEqual({
+      status: "loading",
+    });
+  });
+
+  it("tient pour introuvable un arrêt sans fichier de départs ou absent de l'index", () => {
+    expect(
+      stopScreen({ status: "error", failure: "server" }, { status: "notFound" }, "tcar-st-x"),
+    ).toEqual({ status: "notFound" });
+    expect(stopScreen(ready, { status: "error", failure: "server" }, "tcar-st-x")).toEqual({
+      status: "notFound",
+    });
+  });
+
+  it("remonte la cause du premier échec", () => {
+    expect(
+      stopScreen({ status: "error", failure: "network" }, { status: "loading" }, "tcar-st-tarts"),
+    ).toEqual({ status: "error", failure: "network" });
+    expect(stopScreen(ready, { status: "error", failure: "server" }, "tcar-st-tarts")).toEqual({
+      status: "error",
+      failure: "server",
+    });
+  });
+
+  it("est prêt quand l'index connaît l'arrêt et que ses départs sont là", () => {
+    expect(stopScreen(ready, data, "tcar-st-tarts")).toEqual({ status: "ready" });
+  });
+});
 
 describe("page ligne", () => {
   it("affiche le chargement avant l'arrivée des données", () => {

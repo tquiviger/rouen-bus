@@ -60,7 +60,7 @@ describe("favoris de l'accueil", () => {
     const view = homeFavourites({
       favourites: [theatre, metro(1), metro(0)],
       index,
-      indexFailed: false,
+      indexFailure: null,
       stopAreas: theatreReady,
     });
 
@@ -75,7 +75,7 @@ describe("favoris de l'accueil", () => {
     const [card] = homeFavourites({
       favourites: [metro(0)],
       index,
-      indexFailed: false,
+      indexFailure: null,
       stopAreas: theatreReady,
     }).directions;
 
@@ -95,7 +95,7 @@ describe("favoris de l'accueil", () => {
     const [card] = homeFavourites({
       favourites: [theatre],
       index,
-      indexFailed: false,
+      indexFailure: null,
       stopAreas: theatreReady,
     }).stops;
 
@@ -114,7 +114,7 @@ describe("favoris de l'accueil", () => {
       homeFavourites({
         favourites: [theatre, metro(0)],
         index: null,
-        indexFailed: false,
+        indexFailure: null,
         stopAreas: theatreReady,
       }),
     ).toMatchObject({ directions: [loading], stops: [loading] });
@@ -122,30 +122,29 @@ describe("favoris de l'accueil", () => {
       homeFavourites({
         favourites: [theatre],
         index,
-        indexFailed: false,
+        indexFailure: null,
         stopAreas: new Map(),
       }).stops,
     ).toMatchObject([loading]);
   });
 
   it("signale une erreur de chargement sans la confondre avec un favori disparu", () => {
-    const error = { status: "error" } as const;
     expect(
       homeFavourites({
         favourites: [theatre],
         index: null,
-        indexFailed: true,
+        indexFailure: "network",
         stopAreas: theatreReady,
       }).stops,
-    ).toMatchObject([error]);
+    ).toMatchObject([{ status: "error", failure: "network" }]);
     expect(
       homeFavourites({
         favourites: [metro(0)],
         index,
-        indexFailed: false,
-        stopAreas: new Map([["tcar-st-tarts", { status: "error" }]]),
+        indexFailure: null,
+        stopAreas: new Map([["tcar-st-tarts", { status: "error", failure: "server" }]]),
       }).directions,
-    ).toMatchObject([error]);
+    ).toMatchObject([{ status: "error", failure: "server" }]);
   });
 
   it("rend indisponible un favori dont la zone d'arrêt n'existe plus", () => {
@@ -153,7 +152,7 @@ describe("favoris de l'accueil", () => {
     const view = homeFavourites({
       favourites: [gone, { ...metro(0), stopAreaId: "tcar-st-ancien" }, theatre],
       index,
-      indexFailed: false,
+      indexFailure: null,
       stopAreas: new Map([...theatreReady, ["tcar-st-ancien", { status: "notFound" }]]),
     });
 
@@ -170,7 +169,7 @@ describe("favoris de l'accueil", () => {
     const view = homeFavourites({
       favourites: [theatre],
       index: { ...index, stopAreas: [] },
-      indexFailed: false,
+      indexFailure: null,
       stopAreas: theatreReady,
     });
 
@@ -185,7 +184,7 @@ describe("favoris de l'accueil", () => {
         { ...metro(null) },
       ],
       index,
-      indexFailed: false,
+      indexFailure: null,
       stopAreas: theatreReady,
     });
 
@@ -206,7 +205,7 @@ describe("favoris de l'accueil", () => {
     const [card] = homeFavourites({
       favourites: [metro(0, "Technopôle")],
       index,
-      indexFailed: false,
+      indexFailure: null,
       stopAreas: new Map([["tcar-st-tarts", ready(metroOnly)]]),
     }).directions;
 

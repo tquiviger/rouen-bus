@@ -45,4 +45,16 @@ describe("chargement de l'index de recherche", () => {
     await vi.waitFor(() => expect(loader.getState().status).toBe("ready"));
     expect(fetchIndex).toHaveBeenCalledTimes(2);
   });
+
+  it("retient si l'échec vient de la connexion ou du service", async () => {
+    const offline = createSearchIndexLoader(() => Promise.reject(new TypeError("Failed to fetch")));
+    const broken = createSearchIndexLoader(() => Promise.reject(new Error("HTTP 500")));
+
+    offline.load();
+    broken.load();
+    await vi.waitFor(() =>
+      expect(offline.getState()).toEqual({ status: "error", failure: "network" }),
+    );
+    expect(broken.getState()).toEqual({ status: "error", failure: "server" });
+  });
 });

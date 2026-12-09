@@ -1,8 +1,8 @@
 import { lazy, Suspense } from "react";
+import { LineSkeleton, StopSkeleton } from "./components/Skeleton.tsx";
 import { AppShell } from "./layout/AppShell.tsx";
 import { HomePage } from "./pages/HomePage.tsx";
 import { NotFoundPage } from "./pages/NotFoundPage.tsx";
-import { PageLoading } from "./pages/PageLoading.tsx";
 import { SearchPage } from "./pages/SearchPage.tsx";
 import type { Navigator } from "./router/navigator.ts";
 import { RouterProvider, useRoute } from "./router/Router.tsx";
@@ -30,13 +30,13 @@ function CurrentPage() {
       return <SearchPage />;
     case "line":
       return (
-        <Suspense fallback={<PageLoading />}>
+        <Suspense fallback={<LineSkeleton />}>
           <LinePage key={route.lineId} lineId={route.lineId} />
         </Suspense>
       );
     case "stop":
       return (
-        <Suspense fallback={<PageLoading />}>
+        <Suspense fallback={<StopSkeleton />}>
           <StopPage key={route.stopAreaId} stopAreaId={route.stopAreaId} />
         </Suspense>
       );

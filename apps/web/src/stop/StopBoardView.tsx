@@ -3,6 +3,7 @@ import { type ReactNode, useId } from "react";
 import { Cancelled, Delay, DepartureRow, RealtimeIcon } from "../components/DepartureRow.tsx";
 import { LineBadge } from "../components/LineBadge.tsx";
 import { List, ListItem } from "../components/List.tsx";
+import { EmptyState } from "../components/States.tsx";
 import { Tabs } from "../components/Tabs.tsx";
 import { formatWait } from "../design/formatWait.ts";
 import type { RealtimeDisplayStatus } from "./realtimeDisplay.ts";
@@ -47,9 +48,9 @@ export function StopBoardView({
 }: StopBoardViewProps) {
   if (board.status === "empty") {
     return (
-      <p className={styles.notice}>
+      <EmptyState>
         {`Aucun passage prévu à cet arrêt dans les ${HORIZON_DAYS} prochains jours.`}
-      </p>
+      </EmptyState>
     );
   }
 

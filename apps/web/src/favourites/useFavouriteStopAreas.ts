@@ -1,5 +1,6 @@
 import type { Line } from "@rouen-bus/core";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type LoadFailure, loadFailure } from "../components/loadFailure.ts";
 import { searchIndexLoader } from "../search/searchIndexLoader.ts";
 import {
   createRealtimePoller,
@@ -19,7 +20,7 @@ const TICK_MS = 30_000;
 
 export type Loaded =
   | { status: "notFound" }
-  | { status: "error" }
+  | { status: "error"; failure: LoadFailure }
   | { status: "ready"; data: StopData };
 
 export type StopAreaFeedsDeps = {
@@ -29,6 +30,8 @@ export type StopAreaFeedsDeps = {
   onLoaded: (stopAreaId: string, loaded: Loaded) => void;
   /** La zone n'est plus visée par aucun favori : son état peut être oublié. */
   onRemoved: (stopAreaId: string) => void;
+  /** Relance demandée par l'usager : la zone repasse visiblement en chargement. */
+  onLoading: (stopAreaId: string) => void;
 };
 
 export type StopAreaFeeds = {
@@ -39,6 +42,8 @@ export type StopAreaFeeds = {
   sync: (stopAreaIds: readonly string[], known: ReadonlySet<string> | null) => void;
   /** Battement : relance les chargements en erreur et rafraîchit les sondages. */
   tick: () => void;
+  /** Relance tout de suite les chargements en erreur, à la demande de l'usager. */
+  retry: () => void;
   stop: () => void;
 };
 
@@ -75,7 +80,11 @@ export function createStopAreaFeeds(deps: StopAreaFeedsDeps): StopAreaFeeds {
     deps.load(id).then(
       (data) => settle({ status: "ready", data }),
       (error: unknown) =>
-        settle({ status: error instanceof StopNotFoundError ? "notFound" : "error" }),
+        settle(
+          error instanceof StopNotFoundError
+            ? { status: "notFound" }
+            : { status: "error", failure: loadFailure(error) },
+        ),
     );
   };
 
@@ -103,6 +112,13 @@ export function createStopAreaFeeds(deps: StopAreaFeedsDeps): StopAreaFeeds {
         feed.poller?.refresh();
       }
     },
+    retry: () => {
+      for (const [id, feed] of feeds) {
+        if (feed.status !== "error") continue;
+        deps.onLoading(id);
+        load(id, feed);
+      }
+    },
     stop: () => {
       for (const feed of feeds.values()) feed.poller?.stop();
       feeds.clear();
@@ -123,7 +139,7 @@ const withoutKey = <T>(map: ReadonlyMap<string, T>, key: string): ReadonlyMap<st
 export function useFavouriteStopAreas(
   stopAreaIds: readonly string[],
   lines: readonly Line[] | null,
-): { now: Date; stopAreas: ReadonlyMap<string, StopAreaState> } {
+): { now: Date; stopAreas: ReadonlyMap<string, StopAreaState>; retry: () => void } {
   const [now, setNow] = useState(() => new Date());
   const [loaded, setLoaded] = useState<ReadonlyMap<string, Loaded>>(new Map());
   const [snapshots, setSnapshots] = useState<ReadonlyMap<string, RealtimeSnapshot>>(new Map());
@@ -156,6 +172,8 @@ export function useFavouriteStopAreas(
         setLoaded((previous) => withoutKey(previous, id));
         setSnapshots((previous) => withoutKey(previous, id));
       },
+      // Une zone sans état chargé s'affiche en chargement (resolveStopArea).
+      onLoading: (id) => setLoaded((previous) => withoutKey(previous, id)),
     });
     feedsRef.current = feeds;
     const stopTicker = startTicker(TICK_MS, documentVisibility, () => {
@@ -207,5 +225,6 @@ export function useFavouriteStopAreas(
     return result;
   }, [loaded, boards, snapshots, now]);
 
-  return { now, stopAreas };
+  const retry = useCallback(() => feedsRef.current?.retry(), []);
+  return { now, stopAreas, retry };
 }
