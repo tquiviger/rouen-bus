@@ -33,6 +33,8 @@ pnpm test        # Vitest sur tous les packages
 
 `pnpm format` corrige le formatage. Biome ignore les fichiers Markdown.
 
+En production, Vercel lance `pnpm build:prod` (téléchargement du GTFS, `data:build`, build du front) ; la CI ne lance que `pnpm build`. Le workflow `.github/workflows/daily-refresh.yml` redéploie chaque jour vers 5 h (Paris) par le deploy hook et échoue si le build Vercel échoue.
+
 ## Conventions de code
 
 - Les packages internes exposent leurs sources TypeScript directement (`exports` vers `src/index.ts`), sans étape de build.
