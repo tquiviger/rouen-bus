@@ -1,0 +1,28 @@
+.badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  outline: var(--rule-width) solid var(--color-badge-edge);
+  outline-offset: calc(-1 * var(--rule-width));
+  font-weight: var(--font-weight-black);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-title);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.md {
+  min-width: 2.25rem;
+  height: 1.75rem;
+  padding-inline: var(--space-2);
+  font-size: var(--text-md);
+}
+
+.lg {
+  min-width: 3.25rem;
+  height: 2.5rem;
+  padding-inline: var(--space-3);
+  font-size: var(--text-xl);
+}

@@ -1,0 +1,178 @@
+import type { LineVehicles } from "@rouen-bus/core";
+import { describe, expect, it } from "vitest";
+import type { RealtimeSnapshot } from "../stop/realtimeDisplay.ts";
+import metroVehicles from "./metroVehicles.fixture.json" with { type: "json" };
+import { readingAge, vehicleDisplay } from "./vehicleDisplay.ts";
+
+// Réponse de la fonction pour le métro, sur le flux TCAR enregistré : 13 rames dans le sens 0,
+// 7 dans le sens 1.
+const metro = metroVehicles as LineVehicles;
+const feed = metro.feed as NonNullable<LineVehicles["feed"]>;
+const RECEIVED_AT = 1_000_000;
+
+const snapshot = (
+  response: LineVehicles | null,
+  settled = true,
+): RealtimeSnapshot<LineVehicles> => ({
+  response,
+  receivedAtMs: response ? RECEIVED_AT : null,
+  settled,
+});
+
+const display = (response: LineVehicles | null, direction: 0 | 1 | null = 0, elapsedMs = 0) =>
+  vehicleDisplay(snapshot(response), RECEIVED_AT + elapsedMs, direction);
+
+describe("vehicleDisplay", () => {
+  it("affiche les véhicules du sens choisi, orientés selon leur cap", () => {
+    const shown = display(metro, 0);
+    expect(shown.state).toBe("shown");
+    expect(shown.vehicles.features).toHaveLength(13);
+    expect(shown.vehicles.features[0]).toEqual({
+      type: "Feature",
+      properties: {
+        id: "TCAR:Vehicle::834:LOC",
+        heading: true,
+        bearing: 90,
+        dimmed: false,
+        direction: 0,
+        timestamp: metro.generated_at - 4,
+        // Génération de la réponse sur l'horloge du client, moins celle du serveur.
+        clockOffsetMs: RECEIVED_AT - metro.generated_at * 1000,
+      },
+      geometry: { type: "Point", coordinates: [1.05824, 49.41616] },
+    });
+    expect(display(metro, 1).vehicles.features).toHaveLength(7);
+  });
+
+  it("garde tous les véhicules d'une ligne dont le sens n'est pas connu", () => {
+    expect(display(metro, null).vehicles.features).toHaveLength(20);
+  });
+
+  it("compte les véhicules du sens et donne l'âge du relevé", () => {
+    expect(display(metro, 0, 40_000).summary).toEqual({
+      status: "13 véhicules en circulation dans ce sens.",
+      age: "Dernier relevé il y a 40 s.",
+    });
+    const one = { ...metro, vehicles: metro.vehicles.slice(0, 1) };
+    expect(display(one, 0).summary.status).toBe("1 véhicule en circulation dans ce sens.");
+    expect(display(metro, null).summary.status).toBe(
+      "20 véhicules en circulation sur cette ligne.",
+    );
+  });
+
+  it("n'annonce pas le vieillissement du relevé, seulement le changement d'état", () => {
+    const fresh = display(metro, 0, 0).summary;
+    const later = display(metro, 0, 30_000).summary;
+    expect(later.status).toBe(fresh.status);
+    expect(later.age).not.toBe(fresh.age);
+  });
+
+  it("signale qu'aucun véhicule n'est en circulation", () => {
+    expect(display({ ...metro, vehicles: [] }, 0, 20_000).summary).toEqual({
+      status: "Aucun véhicule signalé dans ce sens pour le moment.",
+      age: "Dernier relevé il y a 20 s.",
+    });
+    expect(display({ ...metro, vehicles: [] }, null).summary.status).toBe(
+      "Aucun véhicule signalé sur cette ligne pour le moment.",
+    );
+  });
+
+  it("dessine sans flèche un véhicule sans cap", () => {
+    const vehicles = [{ ...metro.vehicles[0], bearing: null }] as LineVehicles["vehicles"];
+    expect(display({ ...metro, vehicles }).vehicles.features[0]?.properties).toMatchObject({
+      heading: false,
+      bearing: 0,
+    });
+  });
+
+  it("signale des positions anciennes avec leur âge", () => {
+    const old = { ...metro, status: "stale" as const, feed: { ...feed, age: 200 } };
+    const stale = display({ ...old, vehicles: [] }, 0);
+    expect(stale.state).toBe("dimmed");
+    expect(stale.summary).toEqual({
+      status: "Positions anciennes.",
+      age: "Dernier relevé il y a 3 min.",
+    });
+  });
+
+  it("vieillit la dernière réponse avec le temps écoulé côté client", () => {
+    // Le flux a 0 s à la réponse : il dépasse 2 min après 121 s sans nouvelle réponse.
+    const aged = display(metro, 0, 121_000);
+    expect(aged.state).toBe("dimmed");
+    expect(aged.summary).toEqual({
+      status: "Positions anciennes.",
+      age: "Dernier relevé il y a 2 min.",
+    });
+  });
+
+  it("estompe les véhicules d'un flux incomplet et le signale", () => {
+    const incomplete = display({ ...metro, status: "stale" }, 0, 30_000);
+    expect(incomplete.state).toBe("dimmed");
+    expect(incomplete.vehicles.features).toHaveLength(13);
+    expect(incomplete.vehicles.features.every((feature) => feature.properties.dimmed)).toBe(true);
+    expect(incomplete.summary).toEqual({
+      status:
+        "13 véhicules en circulation dans ce sens. Positions incomplètes, des véhicules peuvent manquer.",
+      age: "Dernier relevé il y a 30 s.",
+    });
+    // Sans horodatage d'en-tête, l'âge du relevé n'est pas connu.
+    const undated = { ...metro, status: "stale" as const, feed: { ...feed, age: null } };
+    expect(display({ ...undated, vehicles: [] }).summary).toEqual({
+      status: "Positions incomplètes, des véhicules peuvent manquer.",
+      age: "",
+    });
+  });
+
+  it("retire une position de plus de 2 minutes, comptée depuis son relevé", () => {
+    // La première rame est relevée 4 s avant la réponse : retirée après 117 s de plus.
+    const first = (elapsedMs: number) =>
+      display(metro, 0, elapsedMs).vehicles.features.some(
+        (feature) => feature.properties.id === "TCAR:Vehicle::834:LOC",
+      );
+    expect(first(116_000)).toBe(true);
+    expect(first(117_000)).toBe(false);
+  });
+
+  it("retire les véhicules quand le flux est indisponible", () => {
+    const down = display({ ...metro, status: "unavailable", feed: null, vehicles: [] });
+    expect(down.state).toBe("removed");
+    expect(down.vehicles.features).toEqual([]);
+    expect(down.summary).toEqual({ status: "Positions des véhicules indisponibles.", age: "" });
+  });
+
+  it("n'affiche rien pour une ligne sans flux", () => {
+    const uncovered = display({
+      generated_at: metro.generated_at,
+      covered: false,
+      status: "unavailable",
+      feed: null,
+      vehicles: [],
+    });
+    expect(uncovered.state).toBe("uncovered");
+    expect(uncovered.summary).toEqual({
+      status: "La position des véhicules n'est pas publiée pour cette ligne.",
+      age: "",
+    });
+  });
+
+  it("attend la première réponse, puis retire les véhicules si elle échoue", () => {
+    const pending = vehicleDisplay(snapshot(null, false), RECEIVED_AT, 0);
+    expect(pending.state).toBe("pending");
+    expect(pending.summary).toEqual({ status: "", age: "" });
+    const failed = vehicleDisplay(snapshot(null, true), RECEIVED_AT, 0);
+    expect(failed.state).toBe("removed");
+    expect(failed.summary.status).toBe("Positions des véhicules indisponibles.");
+  });
+});
+
+describe("readingAge", () => {
+  it("arrondit à la dizaine de secondes, puis à la minute et à l'heure", () => {
+    expect(readingAge(0)).toBe("moins de 10 s");
+    expect(readingAge(9.9)).toBe("moins de 10 s");
+    expect(readingAge(47)).toBe("40 s");
+    expect(readingAge(60)).toBe("1 min");
+    expect(readingAge(3599)).toBe("59 min");
+    expect(readingAge(3600)).toBe("1 h");
+    expect(readingAge(9000)).toBe("2 h");
+  });
+});

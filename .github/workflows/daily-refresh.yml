@@ -1,0 +1,107 @@
+name: Rafraîchissement quotidien
+
+# Les crons GitHub sont en UTC : 3 h 07 UTC vaut 5 h 07 à Paris l'été, 4 h 07 UTC l'hiver.
+# Le job « creneau » ne garde que celui qui tombe à 5 h à Paris ce jour-là.
+# La minute 7 évite le pic de 0 qui retarde les workflows planifiés.
+on:
+  schedule:
+    - cron: "7 3 * * *"
+    - cron: "7 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-refresh
+  cancel-in-progress: false
+
+jobs:
+  creneau:
+    name: Créneau de 5 h à Paris
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          if [ "$EVENT" != "schedule" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$(TZ=Europe/Paris date +%z)" = "+0200" ]; then expected="7 3 * * *"; else expected="7 4 * * *"; fi
+          if [ "$SCHEDULE" = "$expected" ]; then run=true; else run=false; fi
+          echo "Cron « $SCHEDULE », attendu « $expected » : run=$run"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  rafraichir:
+    name: Vérifier les données et redéployer
+    needs: creneau
+    if: needs.creneau.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Installer les dépendances
+        run: pnpm install --frozen-lockfile
+
+      # Simple vérification préalable : ce build n'est pas déployé, Vercel retélécharge le GTFS.
+      # Un flux du jour illisible fait échouer ce workflow, donc envoie un e-mail,
+      # sans lancer de déploiement voué à l'échec.
+      - name: Télécharger le GTFS et construire comme en production
+        run: pnpm build:prod
+
+      - name: Déclencher le déploiement Vercel
+        id: hook
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "::error::Secret VERCEL_DEPLOY_HOOK_URL absent"
+            exit 1
+          fi
+          # Le hook construit la tête de main au moment de l'appel, pas forcément github.sha
+          # (push pendant le workflow, lancement manuel depuis une autre branche).
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          # Une minute de marge pour l'écart d'horloge entre le runner et GitHub.
+          echo "since=$(date -u -d '-60 seconds' +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+          curl --fail-with-body --silent --show-error --max-time 30 -X POST "$DEPLOY_HOOK_URL" > /dev/null
+
+      # Vercel publie le résultat de ses builds en statut de commit « Vercel ».
+      # Un build en échec laisse la version précédente en ligne et fait échouer ce workflow.
+      - name: Attendre le résultat du build Vercel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SINCE: ${{ steps.hook.outputs.since }}
+          SHA: ${{ steps.hook.outputs.sha }}
+        run: |
+          for _ in $(seq 1 40); do
+            sleep 30
+            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/statuses?per_page=100" \
+              --jq "[.[] | select(.context == \"Vercel\" and .created_at >= \"$SINCE\")] | first | .state // \"\"")
+            case "$state" in
+              success) echo "Build Vercel réussi"; exit 0 ;;
+              failure|error)
+                echo "::error::Build Vercel en échec : la version précédente reste en ligne. Journaux dans le tableau de bord Vercel."
+                exit 1 ;;
+            esac
+          done
+          echo "::error::Aucun statut Vercel final en 20 min sur $SHA : voir le tableau de bord Vercel."
+          exit 1

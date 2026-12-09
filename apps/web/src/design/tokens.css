@@ -1,0 +1,75 @@
+/*
+ * Tokens de la direction A2 « Signalétique » (docs/design/direction-visuelle.md).
+ * Chaque couleur porte sa valeur claire puis sombre : `light-dark()` choisit selon `color-scheme`,
+ * qui suit le système sauf si `data-theme` est posé sur <html>.
+ * Les couleurs de texte sont vérifiées à 4,5:1 sur le fond par tokens.test.ts.
+ */
+:root {
+  color-scheme: light dark;
+
+  --color-bg: light-dark(#f4f3ef, #121211);
+  --color-text: light-dark(#111111, #f4f3ef);
+  --color-text-secondary: light-dark(#5c5c56, #a9a8a0);
+  --color-scheduled: light-dark(#6b6b65, #9c9b94);
+  --color-realtime: light-dark(#0b7a3b, #5bc788);
+  --color-delay: light-dark(#b3261e, #ff8f84);
+  --color-rule: light-dark(#d6d4cc, #2f2e2b);
+  --color-rule-strong: var(--color-text);
+  --color-hover: light-dark(#e9e7e0, #1f1f1d);
+  /* Filet des pastilles : garde visibles les lignes blanches en clair et foncées en sombre. */
+  --color-badge-edge: light-dark(rgb(17 17 17 / 0.18), rgb(244 243 239 / 0.28));
+
+  --font-sans: "Inter Tight Variable", "Inter Tight", system-ui, sans-serif;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+  --font-weight-black: 800;
+  --text-label: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+  --text-2xl: 2.5rem;
+  --tracking-title: -0.02em;
+  --tracking-label: 0.06em;
+  --leading-tight: 1.1;
+  --leading-normal: 1.4;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  --radius-sm: 3px;
+  --radius-md: 6px;
+
+  /* Pas d'ombre dans la direction A2 : la hiérarchie passe par les filets. */
+  --rule-width: 1px;
+  --rule-width-strong: 2px;
+  --focus-ring: 2px solid var(--color-text);
+  --focus-offset: 2px;
+
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  --layout-max-width: 60rem;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+  }
+}

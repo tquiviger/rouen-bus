@@ -1,6 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
+import { browserEnv } from "./router/browserEnv.ts";
+import { createNavigator } from "./router/navigator.ts";
+import "./design/global.css";
 
 const root = document.getElementById("root");
 if (!root) {
@@ -9,6 +12,6 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <App navigator={createNavigator(browserEnv())} />
   </StrictMode>,
 );

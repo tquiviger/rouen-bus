@@ -13,7 +13,7 @@ Entreprise qui opère une partie des lignes du réseau (TCAR, TAE, TNI).
 _À éviter_ : opérateur, agence
 
 **Zone d'arrêt** :
-Lieu nommé où s'arrêtent une ou plusieurs lignes. C'est ce que l'usager appelle « l'arrêt ».
+Lieu nommé où s'arrêtent une ou plusieurs lignes. C'est ce que l'usager appelle « l'arrêt ». Le GTFS en déclare une par exploitant pour un même lieu : une zone d'arrêt regroupe ces doublons et tous leurs quais.
 _À éviter_ : station, stop
 
 **Quai** :
@@ -21,33 +21,50 @@ Point d'arrêt physique d'une zone d'arrêt, généralement réservé à un sens
 _À éviter_ : poteau, arrêt (pour désigner le quai)
 
 **Commune** :
-Commune de la métropole où se trouve une zone d'arrêt ou un terminus. Elle distingue les zones d'arrêt homonymes.
+Commune où se trouve une zone d'arrêt ou un terminus, déduite de sa position. Elle distingue les zones d'arrêt homonymes. Quelques arrêts sont hors de la Métropole.
+
+**Lignes desservies** :
+Lignes dont au moins un trajet passe par un quai de la zone d'arrêt, sur toute la période du GTFS.
 
 ## Parcours
 
 **Sens** :
-L'une des deux directions de circulation d'une ligne. Un sens peut desservir plusieurs terminus.
+L'une des deux directions de circulation d'une ligne (`direction_id`), jamais déduite de la girouette. Un sens peut desservir plusieurs terminus. Son libellé reprend le nom de ses terminus d'arrivée principaux : « Technopôle ou Georges Braque ».
 _À éviter_ : direction (pour désigner le sens)
 
 **Terminus** :
-Dernière zone d'arrêt d'un trajet.
+Dernière zone d'arrêt d'un trajet, ou première pour le terminus de départ. Les terminus principaux d'un sens reçoivent au moins 10 % de ses trajets.
+_À éviter_ : destination
+
+**Girouette** :
+Texte qui annonce le terminus à l'avant du véhicule (`trip_headsign`), avec la commune en majuscules : « Boulingrin ROUEN ». Il peut différer du nom de la zone d'arrêt terminus.
 _À éviter_ : destination
 
 **Branche** :
-Partie d'un sens qui mène à un terminus donné, quand ce sens en a plusieurs.
+Partie d'un sens qui mène à un terminus donné, ou en part, quand ce sens en a plusieurs.
+
+**Variante** :
+Suite de zones d'arrêt desservies par des trajets d'un même sens. Un trajet partiel ou une branche forme une variante. Les variantes d'un sens se fusionnent en une seule liste d'arrêts ordonnée.
 
 **Trajet** :
 Parcours d'un véhicule d'un terminus à l'autre, à une heure donnée.
 _À éviter_ : course, voyage
 
+**Service** :
+Ensemble des dates où circule un même groupe de trajets (`service_id`).
+_À éviter_ : calendrier (pour désigner le service)
+
 **Journée de service** :
-Période d'exploitation rattachée à une date, qui peut se prolonger après minuit.
+Période d'exploitation rattachée à une date, qui peut se prolonger après minuit. Ses horaires comptent le temps écoulé depuis midi moins 12 h, heure de Paris : minuit en temps normal, 23:00 la veille au passage à l'heure d'été, 01:00 au passage à l'heure d'hiver.
 
 ## Horaires
 
 **Passage** :
 Moment où un trajet dessert une zone d'arrêt.
-_À éviter_ : départ, arrivée (sauf au terminus)
+_À éviter_ : arrivée (sauf au terminus)
+
+**Départ** :
+Passage où l'usager peut monter. L'arrivée au terminus et un passage où la montée est interdite (`pickup_type` 1) ne sont pas des départs.
 
 **Passage théorique** :
 Passage tel que prévu par les horaires publiés.
@@ -57,8 +74,29 @@ _À éviter_ : horaire statique
 Passage dont l'heure est estimée d'après la position du véhicule.
 _À éviter_ : live, direct
 
+**Flux temps réel** :
+Fichier GTFS-RT publié en continu par chaque exploitant, qui donne les passages temps réel de ses trajets. Son horodatage indique l'âge des données.
+_À éviter_ : API temps réel
+
+**Temps réel périmé** :
+Temps réel d'une zone d'arrêt qui n'est plus fiable en entier : le flux d'un de ses exploitants a plus de 2 minutes, d'après son horodatage, ou est en panne alors que d'autres répondent. Seuls les passages des flux à jour sont affichés : les départs des autres exploitants reprennent leur horaire théorique, avec une mention. L'âge d'un flux compte aussi le temps passé en cache.
+_À éviter_ : obsolète, expiré
+
+**Passage supprimé** :
+Départ qui n'aura pas lieu : trajet supprimé en entier, ou quai que le trajet ne dessert pas. Il reste affiché à son horaire, barré, avec la mention « supprimé ».
+_À éviter_ : annulé
+
 **Retard** :
 Écart entre un passage temps réel et le passage théorique correspondant. Une avance est un retard négatif.
+
+**Prochain passage** :
+Départ à venir à partir de l'instant présent, y compris un trajet de la journée de service de la veille encore en cours après minuit.
+
+**Fin de service** :
+État d'un sens à une zone d'arrêt dont le prochain passage est le premier de sa journée de service et tombe dans une heure ou plus. L'écran donne alors l'heure de reprise.
+
+**Point de départ** :
+Zone d'arrêt où commencent les trajets d'une ligne dans un sens. Les arrivées de l'autre sens n'y étant pas des départs, la ligne n'y affiche qu'un sens.
 
 ## Véhicules
 

@@ -1,0 +1,68 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3rem;
+  padding-block: var(--space-2);
+}
+
+.terminus {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--font-weight-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+}
+
+.realtime,
+.scheduled {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-black);
+}
+
+.realtime {
+  color: var(--color-realtime);
+}
+
+.scheduled {
+  color: var(--color-scheduled);
+  font-weight: var(--font-weight-medium);
+}
+
+.icon {
+  width: 0.8em;
+  height: 0.8em;
+}
+
+.delay,
+.advance {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.delay {
+  color: var(--color-delay);
+}
+
+.advance {
+  color: var(--color-text-secondary);
+}
+
+.cancelled {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}

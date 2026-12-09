@@ -1,0 +1,83 @@
+.header {
+  border-bottom: var(--rule-width-strong) solid var(--color-rule-strong);
+  /* Nommé pour rester fixe pendant la View Transition : seul le contenu change. */
+  view-transition-name: app-header;
+}
+
+.bar,
+.main {
+  max-width: var(--layout-max-width);
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  /* Hauteur reprise par le min-height de .main. */
+  min-height: 3.5rem;
+}
+
+.brand {
+  color: var(--color-text);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--tracking-title);
+  text-decoration: none;
+}
+
+.search {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding-inline: var(--space-3);
+  margin-right: calc(-1 * var(--space-3));
+  color: var(--color-text);
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+}
+
+.search:hover {
+  background: var(--color-hover);
+}
+
+.search[aria-current="page"] {
+  text-decoration: underline;
+  text-decoration-thickness: var(--rule-width-strong);
+  text-underline-offset: 0.3em;
+}
+
+.icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.main {
+  /* Pousse le pied de page sous la ligne de flottaison : il ne saute pas quand un écran
+     chargé à la demande remplace son indicateur de chargement. */
+  min-height: calc(100svh - 3.5rem - var(--rule-width-strong));
+  padding-block: var(--space-5) var(--space-7);
+}
+
+.main:focus {
+  outline: none;
+}
+
+@media (min-width: 48rem) {
+  .bar,
+  .main {
+    padding-inline: var(--space-6);
+  }
+
+  .bar {
+    min-height: 4rem;
+  }
+
+  .main {
+    min-height: calc(100svh - 4rem - var(--rule-width-strong));
+    padding-block-start: var(--space-6);
+  }
+}

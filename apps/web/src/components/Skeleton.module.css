@@ -1,0 +1,157 @@
+/* Délai avant apparition : en dessous, un chargement est perçu comme immédiat. */
+.shapes {
+  animation: reveal 0s 200ms both;
+}
+
+@keyframes reveal {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+
+.bone {
+  display: block;
+  max-width: 100%;
+  height: 1lh;
+  border-radius: var(--radius-sm);
+  background: var(--color-rule);
+  animation: pulse 1.2s var(--ease-standard) 200ms infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* Remplit le premier ancêtre positionné : le cadre de la carte. */
+.map {
+  composes: bone;
+  position: absolute;
+  inset: 0;
+  height: auto;
+  border-radius: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bone {
+    animation: none;
+  }
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.title {
+  display: flex;
+  gap: var(--space-3);
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+}
+
+@media (min-width: 48rem) {
+  .title {
+    font-size: var(--text-2xl);
+  }
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: var(--rule-width-strong) solid var(--color-rule);
+  border-radius: var(--radius-md);
+}
+
+.tabs {
+  display: flex;
+  gap: var(--space-5);
+  padding: var(--space-3) 0;
+  border-bottom: var(--rule-width) solid var(--color-rule);
+}
+
+.stops,
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stops {
+  padding-top: var(--space-4);
+}
+
+.stop {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  column-gap: var(--space-2);
+  align-items: center;
+  min-height: 3rem;
+}
+
+.dot {
+  justify-self: center;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--color-rule);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3.5rem;
+  border-bottom: var(--rule-width) solid var(--color-rule);
+}
+
+.blocks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-top: var(--space-4);
+}
+
+.block,
+.card,
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.timetable {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.card {
+  padding-block: var(--space-3);
+  border-bottom: var(--rule-width) solid var(--color-rule);
+}

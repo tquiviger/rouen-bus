@@ -7,6 +7,8 @@
   },
   "scripts": {
     "gtfs:fetch": "node src/cli/fetch-gtfs.ts",
+    "communes:fetch": "node src/cli/fetch-communes.ts",
+    "data:build": "node src/cli/build-data.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

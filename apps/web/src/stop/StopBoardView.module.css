@@ -1,0 +1,133 @@
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.notice {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+}
+
+.legend {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.line {
+  border-top: var(--rule-width-strong) solid var(--color-rule-strong);
+}
+
+.lineTitle {
+  display: flex;
+  margin: 0;
+  padding-top: var(--space-3);
+  font-size: inherit;
+}
+
+.note {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  min-height: 3rem;
+  padding-block: var(--space-3);
+  border-bottom: var(--rule-width) solid var(--color-rule);
+}
+
+.direction {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+}
+
+.times {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.time {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: var(--leading-tight);
+}
+
+.wait {
+  color: var(--color-scheduled);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.realtimeWait {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-realtime);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+.cancelled {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.time:first-child .wait {
+  color: var(--color-text);
+}
+
+.time:first-child .wait,
+.time:first-child .realtimeWait {
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-black);
+}
+
+.legendRealtime {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-realtime);
+  font-weight: var(--font-weight-bold);
+}
+
+.branch {
+  max-width: 7rem;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: var(--text-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ended {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}

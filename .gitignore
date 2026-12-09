@@ -2,9 +2,11 @@ node_modules/
 dist/
 coverage/
 .cache/
+apps/web/public/data/
 .vercel/
 .env
 .env.*
 !.env.example
 .DS_Store
 *.log
+.lighthouseci/

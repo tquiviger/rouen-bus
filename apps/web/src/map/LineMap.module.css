@@ -1,0 +1,46 @@
+.map {
+  position: absolute;
+  inset: 0;
+}
+
+/* Contrôles de MapLibre accordés à la direction visuelle : filets, pas d'ombre. */
+.map :global(.maplibregl-ctrl-group) {
+  /* Les boutons de MapLibre restent blancs dans les deux thèmes. */
+  border: var(--rule-width) solid rgb(17 17 17 / 0.4);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+}
+
+.map :global(.maplibregl-ctrl-group button) {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.map :global(.maplibregl-ctrl-attrib) {
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+}
+
+/* Bulle accordée au thème : fond et filet de l'app, pas d'ombre ni de pointe. */
+.map :global(.maplibregl-popup-content) {
+  padding: var(--space-3) var(--space-7) var(--space-2) var(--space-3);
+  border: var(--rule-width) solid var(--color-rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  box-shadow: none;
+}
+
+.map :global(.maplibregl-popup-tip) {
+  display: none;
+}
+
+.map :global(.maplibregl-popup-close-button) {
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--color-text);
+  font-size: var(--text-lg);
+}
+
+.map :global(.maplibregl-popup-close-button:hover) {
+  background: var(--color-hover);
+}

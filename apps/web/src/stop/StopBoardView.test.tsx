@@ -1,0 +1,178 @@
+import type { Line, ServiceDates, StopDepartures, StopRealtime } from "@rouen-bus/core";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { RealtimeDisplayStatus } from "./realtimeDisplay.ts";
+import { createPredictions } from "./realtimeJoin.ts";
+import { StopBoardView } from "./StopBoardView.tsx";
+import fixture from "./stopBoard.fixture.json" with { type: "json" };
+import { createStopBoard, type StopBoard } from "./stopBoard.ts";
+import realtimeFixture from "./stopRealtime.fixture.json" with { type: "json" };
+
+const input = (departures: StopDepartures) => ({
+  departures,
+  serviceDates: fixture.serviceDates as ServiceDates,
+  lines: fixture.lines as Line[],
+});
+const theatre = fixture.stops.theatre as unknown as StopDepartures;
+
+function render(departures: StopDepartures, iso: string, view: "line" | "hour") {
+  const now = new Date(iso);
+  return renderBoard(createStopBoard(input(departures))(now), now, view, "pending");
+}
+
+function renderBoard(
+  board: StopBoard,
+  now: Date,
+  view: "line" | "hour",
+  realtime: RealtimeDisplayStatus,
+) {
+  const html = renderToStaticMarkup(
+    <StopBoardView
+      board={board}
+      now={now}
+      view={view}
+      realtime={realtime}
+      onViewChange={() => {}}
+    />,
+  );
+  // Texte lu par l'usager, balises retirées.
+  return html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&#x27;", "'");
+}
+
+describe("StopBoardView", () => {
+  it("affiche par défaut un bloc par ligne et une ligne par sens", () => {
+    const text = render(theatre, "2026-12-11T07:00:00Z", "line");
+    expect(text).toContain("Ligne Métro");
+    expect(text).toContain("Vers Georges Braque ou Technopôle");
+    expect(text).toContain("1 min Technopôle 4 min Georges Braque 8 min Technopôle");
+    expect(text).toContain("Vers Boulingrin < 1 min 3 min 7 min");
+    expect(text.indexOf("Ligne Métro")).toBeLessThan(text.indexOf("Ligne T1"));
+    expect(text).toContain("Départ de ligne : l'autre sens a son terminus ici.");
+  });
+
+  it("annonce la fin de service d'un sens avec l'heure de reprise", () => {
+    const text = render(theatre, "2026-12-11T21:00:00Z", "line");
+    expect(text).toContain("Vers Bel Air Fin de service, reprise demain 06:15");
+  });
+
+  it("annonce la fin de service de tout l'arrêt", () => {
+    const only33 = { ...theatre, groups: theatre.groups.filter((g) => g.line === "tcar-33") };
+    expect(render(only33, "2026-12-11T20:00:00Z", "line")).toContain("Fin de service à cet arrêt.");
+  });
+
+  it("liste les passages par heure avec leur ligne", () => {
+    const text = render(theatre, "2026-12-11T07:00:00Z", "hour");
+    expect(text).toContain(
+      "Ligne Métro Boulingrin < 1 min Horaire théorique Ligne T1 Mont aux Malades < 1 min",
+    );
+  });
+
+  it("dit qu'un arrêt n'a aucun passage prévu", () => {
+    const empty = { stopAreaId: "tcar-vide", services: [], groups: [] };
+    expect(render(empty, "2026-12-11T07:00:00Z", "line")).toContain(
+      "Aucun passage prévu à cet arrêt dans les 7 prochains jours.",
+    );
+  });
+
+  it("place l'action de chaque sens dans sa ligne, avec la ligne et le sens visés", () => {
+    const now = new Date("2026-12-11T07:00:00Z");
+    const html = renderToStaticMarkup(
+      <StopBoardView
+        board={createStopBoard(input(theatre))(now)}
+        now={now}
+        view="line"
+        realtime="pending"
+        onViewChange={() => {}}
+        rowAction={(line, row) => <button type="button">{`${line.id}/${row.direction}`}</button>}
+      />,
+    );
+
+    const actions = [...html.matchAll(/<button type="button">([^<]+)</g)].map(([, label]) => label);
+    expect(actions).toEqual(
+      expect.arrayContaining(["tcar-90/0", "tcar-90/1", "tcar-91/0", "tcar-33/1"]),
+    );
+    // Une action par sens affiché, et seulement dans la vue « Par ligne ».
+    expect(actions).toHaveLength(html.match(/Vers <\/span>/g)?.length ?? 0);
+  });
+});
+
+describe("StopBoardView avec le temps réel", () => {
+  // Théâtre des Arts le 8 décembre 2026 à 18:12:03, réponse réelle de la fonction temps réel.
+  const realtime = realtimeFixture.realtime as StopRealtime;
+  const now = new Date(realtime.generated_at * 1000);
+  const departures = realtimeFixture.departures as unknown as StopDepartures;
+  const boardAt = createStopBoard({
+    departures,
+    serviceDates: realtimeFixture.serviceDates as ServiceDates,
+    lines: realtimeFixture.lines as Line[],
+  });
+  const board = boardAt(now, createPredictions(realtime, departures));
+
+  it("distingue les passages temps réel et leur retard dans la vue « Par ligne »", () => {
+    const text = renderBoard(board, now, "line", "live");
+    expect(text).toContain(
+      "Vers Georges Braque ou Technopôle 1 min Temps réel +2 min de retard Georges Braque",
+    );
+    expect(text).toContain("Vers CHU Charles Nicolle 4 min Temps réel 8 min 12 min");
+  });
+
+  it("barre un passage supprimé et le dit, dans les deux vues", () => {
+    const predict = createPredictions(realtime, departures);
+    const cancelled = boardAt(now, (departure) =>
+      departure.tripId === "TCAR:2272" ? { cancelled: true } : predict(departure),
+    );
+
+    expect(renderBoard(cancelled, now, "line", "live")).toContain(
+      "Georges Braque 2 min supprimé Technopôle",
+    );
+    expect(renderBoard(cancelled, now, "hour", "live")).toContain(
+      "Ligne Métro Technopôle 2 min supprimé",
+    );
+  });
+
+  it("passe l'heure prévue à la vue « Par heure »", () => {
+    const text = renderBoard(board, now, "hour", "live");
+    expect(text).toContain("Ligne Métro Boulingrin < 1 min Temps réel +1 min de retard");
+  });
+
+  it.each([
+    ["pending", "Horaires théoriques."],
+    ["live", "Temps réel. Les horaires sans icône sont théoriques."],
+    ["partial", "Temps réel partiel. Les horaires sans icône sont théoriques."],
+    ["unavailable", "Temps réel indisponible pour le moment. Horaires théoriques."],
+  ] as const)("annonce l'état « %s » du temps réel dans les deux vues", (status, notice) => {
+    expect(renderBoard(board, now, "line", status)).toContain(notice);
+    expect(renderBoard(board, now, "hour", status)).toContain(notice);
+  });
+
+  it.each(["line", "hour"] as const)(
+    "ne place aucun passage dans une zone live en vue « %s » : un rafraîchissement ne relit rien",
+    (view) => {
+      const markup = (at: Date) =>
+        renderToStaticMarkup(
+          <StopBoardView
+            board={boardAt(at, createPredictions(realtime, departures))}
+            now={at}
+            view={view}
+            realtime="live"
+            onViewChange={() => {}}
+          />,
+        );
+      const liveRegions = (html: string) =>
+        html.match(
+          /<[^>]+(role="(status|alert|log)"|aria-live="(polite|assertive)")[^>]*>.*?<\/p>/g,
+        );
+      const before = markup(now);
+      const after = markup(new Date(now.getTime() + 30_000));
+
+      expect(liveRegions(before)).toHaveLength(1);
+      expect(liveRegions(before)?.[0]).not.toMatch(/\d+ min/);
+      expect(liveRegions(after)).toEqual(liveRegions(before));
+      expect(after).not.toBe(before);
+    },
+  );
+});

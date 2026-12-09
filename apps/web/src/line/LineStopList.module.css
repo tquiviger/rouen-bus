@@ -1,0 +1,116 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  /* Centre du point : milieu de la première ligne du nom, sous la mention de tronçon s'il y en a une. */
+  --dot-y: 1.5rem;
+  --dot-radius: 6.5px;
+  --dot-hole: 3.5px;
+  --trace-width: 6px;
+
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  column-gap: var(--space-2);
+}
+
+.row[data-section] {
+  --dot-y: 3rem;
+}
+
+.row > :not(.trace) {
+  grid-column: 2;
+}
+
+.trace {
+  position: relative;
+  grid-row: 1 / span 3;
+  background: radial-gradient(
+    circle at 50% var(--dot-y),
+    var(--color-bg) 0 var(--dot-hole),
+    var(--line-color) var(--dot-hole) var(--dot-radius),
+    var(--color-badge-edge) var(--dot-radius) calc(var(--dot-radius) + 1px),
+    transparent calc(var(--dot-radius) + 1px)
+  );
+}
+
+.trace[data-terminus] {
+  --dot-radius: 9px;
+  --dot-hole: 3px;
+}
+
+.trace[data-before]::before,
+.trace[data-after]::after {
+  position: absolute;
+  left: calc(50% - var(--trace-width) / 2);
+  width: var(--trace-width);
+  border-inline: var(--rule-width) solid var(--color-badge-edge);
+  background: var(--line-color);
+  content: "";
+}
+
+.trace[data-before]::before {
+  top: 0;
+  height: calc(var(--dot-y) - var(--dot-radius));
+}
+
+.trace[data-after]::after {
+  top: calc(var(--dot-y) + var(--dot-radius));
+  bottom: 0;
+}
+
+.section {
+  margin: 0;
+  font-size: var(--text-label);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--tracking-label);
+  line-height: 1.5rem;
+  text-transform: uppercase;
+}
+
+.stop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  padding: var(--space-3) var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.stop:hover {
+  background: var(--color-hover);
+}
+
+.stop:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: calc(-1 * var(--rule-width-strong));
+}
+
+.name {
+  font-weight: var(--font-weight-bold);
+  line-height: 1.5rem;
+}
+
+.commune {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.connections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: calc(-1 * var(--space-1)) 0 0;
+  padding: 0 0 var(--space-3);
+  list-style: none;
+}
+
+.connection {
+  display: flex;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+}

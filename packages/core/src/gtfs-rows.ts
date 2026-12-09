@@ -1,4 +1,5 @@
 import { parseGtfsTime } from "./gtfs-time.ts";
+import { isServiceDate } from "./service-date.ts";
 
 /** Ligne brute d'un fichier GTFS, indexée par nom de colonne. */
 export type CsvRecord = Readonly<Record<string, string | undefined>>;
@@ -11,10 +12,10 @@ export interface Agency {
 
 export interface FeedInfo {
   publisherName: string;
-  /** Format AAAAMMJJ. */
-  startDate: string;
-  /** Format AAAAMMJJ. */
-  endDate: string;
+  /** Format AAAAMMJJ, inclus. Facultatif dans la spécification. */
+  startDate: string | null;
+  /** Format AAAAMMJJ, inclus. Facultatif dans la spécification. */
+  endDate: string | null;
   version: string | null;
 }
 
@@ -63,6 +64,24 @@ export interface StopTime {
   dropOffType: number;
 }
 
+/** Point d'une shape : le chemin d'un trajet est la suite de ses points par rang croissant. */
+export interface ShapePoint {
+  shapeId: string;
+  lat: number;
+  lon: number;
+  sequence: number;
+}
+
+export interface Calendar {
+  serviceId: string;
+  /** Indexé comme Date.getUTCDay() : 0 pour dimanche, 6 pour samedi. */
+  weekdays: readonly [boolean, boolean, boolean, boolean, boolean, boolean, boolean];
+  /** Format AAAAMMJJ, inclus. */
+  startDate: string;
+  /** Format AAAAMMJJ, inclus. */
+  endDate: string;
+}
+
 export interface CalendarDate {
   serviceId: string;
   /** Format AAAAMMJJ. */
@@ -78,12 +97,13 @@ export interface GtfsRows {
   trips: Trip;
   stops: Stop;
   stop_times: StopTime;
+  shapes: ShapePoint;
+  calendar: Calendar;
   calendar_dates: CalendarDate;
 }
 
 export type GtfsTable = keyof GtfsRows;
 
-const GTFS_DATE = /^\d{8}$/;
 const HEX_COLOR = /^[0-9A-Fa-f]{6}$/;
 
 function optional(record: CsvRecord, field: string): string | null {
@@ -121,8 +141,16 @@ function integerOr(record: CsvRecord, field: string, fallback: number): number {
 }
 
 function date(record: CsvRecord, field: string): string {
-  const value = required(record, field);
-  if (!GTFS_DATE.test(value)) {
+  return checkedDate(field, required(record, field));
+}
+
+function optionalDate(record: CsvRecord, field: string): string | null {
+  const value = optional(record, field);
+  return value === null ? null : checkedDate(field, value);
+}
+
+function checkedDate(field: string, value: string): string {
+  if (!isServiceDate(value)) {
     throw new Error(`« ${field} » n'est pas une date AAAAMMJJ : « ${value} »`);
   }
   return value;
@@ -149,6 +177,35 @@ function directionId(record: CsvRecord): 0 | 1 | null {
   throw new Error(`« direction_id » doit valoir 0 ou 1 : « ${value} »`);
 }
 
+function zeroOrOne(record: CsvRecord, field: string): boolean {
+  const value = required(record, field);
+  if (value === "1") return true;
+  if (value === "0") return false;
+  throw new Error(`« ${field} » doit valoir 0 ou 1 : « ${value} »`);
+}
+
+function serviceRange(record: CsvRecord): { startDate: string; endDate: string } {
+  const startDate = date(record, "start_date");
+  const endDate = date(record, "end_date");
+  // Comparaison lexicographique valable sur le format AAAAMMJJ.
+  if (endDate < startDate) {
+    throw new Error(`« end_date » précède « start_date » : « ${endDate} » < « ${startDate} »`);
+  }
+  return { startDate, endDate };
+}
+
+function feedRange(record: CsvRecord): { startDate: string | null; endDate: string | null } {
+  const startDate = optionalDate(record, "feed_start_date");
+  const endDate = optionalDate(record, "feed_end_date");
+  // Comparaison lexicographique valable sur le format AAAAMMJJ.
+  if (startDate !== null && endDate !== null && endDate < startDate) {
+    throw new Error(
+      `« feed_end_date » précède « feed_start_date » : « ${endDate} » < « ${startDate} »`,
+    );
+  }
+  return { startDate, endDate };
+}
+
 function exceptionType(record: CsvRecord): 1 | 2 {
   const value = required(record, "exception_type");
   if (value === "1") return 1;
@@ -168,8 +225,7 @@ export const toGtfsRow: { [T in GtfsTable]: (record: CsvRecord) => GtfsRows[T] }
   }),
   feed_info: (r) => ({
     publisherName: required(r, "feed_publisher_name"),
-    startDate: date(r, "feed_start_date"),
-    endDate: date(r, "feed_end_date"),
+    ...feedRange(r),
     version: optional(r, "feed_version"),
   }),
   routes: (r) => ({
@@ -205,6 +261,25 @@ export const toGtfsRow: { [T in GtfsTable]: (record: CsvRecord) => GtfsRows[T] }
     departureTime: time(r, "departure_time"),
     pickupType: integerOr(r, "pickup_type", 0),
     dropOffType: integerOr(r, "drop_off_type", 0),
+  }),
+  shapes: (r) => ({
+    shapeId: required(r, "shape_id"),
+    lat: decimal("shape_pt_lat", required(r, "shape_pt_lat")),
+    lon: decimal("shape_pt_lon", required(r, "shape_pt_lon")),
+    sequence: integer("shape_pt_sequence", required(r, "shape_pt_sequence")),
+  }),
+  calendar: (r) => ({
+    serviceId: required(r, "service_id"),
+    weekdays: [
+      zeroOrOne(r, "sunday"),
+      zeroOrOne(r, "monday"),
+      zeroOrOne(r, "tuesday"),
+      zeroOrOne(r, "wednesday"),
+      zeroOrOne(r, "thursday"),
+      zeroOrOne(r, "friday"),
+      zeroOrOne(r, "saturday"),
+    ],
+    ...serviceRange(r),
   }),
   calendar_dates: (r) => ({
     serviceId: required(r, "service_id"),
