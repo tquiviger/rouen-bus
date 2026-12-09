@@ -22,6 +22,7 @@ Aucune variable d'environnement n'est nécessaire pour l'instant.
 | `pnpm dev` | Lance le front en local |
 | `pnpm build` | Construit le front dans `apps/web/dist` |
 | `pnpm data:fetch` | Télécharge et décompresse le GTFS du jour dans `packages/pipeline/.cache/gtfs` |
+| `pnpm data:build` | Génère les données statiques du front dans `apps/web/public/data` (ignoré par Git), à partir du GTFS en cache, après `pnpm data:fetch` |
 | `pnpm data:communes` | Régénère les contours communaux versionnés (`packages/pipeline/data/communes.geojson`), après `pnpm data:fetch` |
 | `pnpm lint` | Vérifie le lint et le formatage (Biome) |
 | `pnpm format` | Corrige le formatage et les imports |

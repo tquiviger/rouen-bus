@@ -11,6 +11,7 @@
     "build": "pnpm --filter @rouen-bus/web build",
     "data:fetch": "pnpm --filter @rouen-bus/pipeline gtfs:fetch",
     "data:communes": "pnpm --filter @rouen-bus/pipeline communes:fetch",
+    "data:build": "pnpm --filter @rouen-bus/pipeline data:build",
     "lint": "biome check .",
     "format": "biome check --write .",
     "typecheck": "pnpm -r typecheck",

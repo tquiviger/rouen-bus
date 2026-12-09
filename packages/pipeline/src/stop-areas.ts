@@ -113,10 +113,10 @@ async function routesByStop(
 }
 
 /**
- * Identifiant d'URL du stop_id de référence. Si deux stop_id donnent le même, le premier
- * dans l'ordre lexicographique le garde et les autres reçoivent un suffixe tiré de leur stop_id.
+ * Identifiants d'URL d'identifiants GTFS (stop_id, route_id). Si deux identifiants donnent le même,
+ * le premier dans l'ordre lexicographique le garde et les autres reçoivent un suffixe tiré du leur.
  */
-function assignIds(referenceStopIds: readonly string[]): Map<string, string> {
+export function assignIds(referenceStopIds: readonly string[]): Map<string, string> {
   const byBase = new Map<string, string[]>();
   for (const stopId of [...referenceStopIds].sort()) {
     const base = urlId(stopId);

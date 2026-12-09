@@ -1,6 +1,13 @@
+export type { BuildDataOptions, Network } from "./build-data.ts";
+export { buildData } from "./build-data.ts";
+export type { DataFile, WrittenFile } from "./data-files.ts";
+export { sizeReport, writeDataFiles } from "./data-files.ts";
 export { downloadGtfs, extractGtfs } from "./fetch-gtfs.ts";
+export { buildLines } from "./lines.ts";
 export { loadStopAreas } from "./load-stop-areas.ts";
-export { GTFS_DIR, GTFS_FEED_URL } from "./paths.ts";
+export { DATA_DIR, GTFS_DIR, GTFS_FEED_URL } from "./paths.ts";
 export { readTable } from "./read-table.ts";
+export type { SearchIndexSources } from "./search-index.ts";
+export { buildSearchIndex } from "./search-index.ts";
 export type { StopAreaSources } from "./stop-areas.ts";
 export { buildStopAreas } from "./stop-areas.ts";
