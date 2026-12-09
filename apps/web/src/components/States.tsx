@@ -1,11 +1,6 @@
 import type { ReactNode } from "react";
-import type { LoadFailure } from "./loadFailure.ts";
+import { FAILURE_MESSAGES, type LoadFailure } from "./loadFailure.ts";
 import styles from "./States.module.css";
-
-export const FAILURE_MESSAGES: Record<LoadFailure, string> = {
-  network: "Connexion indisponible. Vérifiez votre accès à internet.",
-  server: "Le service ne répond pas. Réessayez dans un instant.",
-};
 
 export type ErrorStateProps = {
   failure: LoadFailure;

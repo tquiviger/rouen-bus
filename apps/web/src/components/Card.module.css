@@ -32,6 +32,12 @@
   font-size: var(--text-sm);
 }
 
+.distance {
+  margin-inline-start: auto;
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
 .departures {
   margin: 0;
   padding: 0;

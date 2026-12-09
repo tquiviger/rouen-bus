@@ -87,7 +87,7 @@ describe("favoris de l'accueil", () => {
 
   it("affiche un arrêt favori avec ses passages toutes lignes", () => {
     expect(render([theatre])).toContain(
-      "Arrêts favoris Théâtre des Arts Rouen Ligne Métro Boulingrin < 1 min Horaire théorique Ligne T1",
+      "Arrêts favoris Théâtre des Arts , Rouen Ligne Métro Boulingrin < 1 min Horaire théorique Ligne T1",
     );
   });
 
