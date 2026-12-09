@@ -3,6 +3,12 @@
   "buildCommand": "pnpm build:prod",
   "outputDirectory": "apps/web/dist",
   "regions": ["cdg1"],
+  "rewrites": [
+    {
+      "source": "/((?!(?:api|data|assets)(?:/|$))(?!.*\\.[^/]*$).*)",
+      "destination": "/index.html"
+    }
+  ],
   "functions": {
     "api/stops/**/realtime.ts": {
       "includeFiles": "apps/web/public/data/stop-platforms.json"

@@ -61,3 +61,14 @@ body {
   white-space: nowrap;
   border: 0;
 }
+
+/*
+ * Changement d'écran (View Transition lancée par le routeur) : fondu court du contenu.
+ * L'en-tête porte son propre `view-transition-name` et reste en place.
+ * Sous `prefers-reduced-motion`, le routeur ne lance pas de transition.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duration-base);
+  animation-timing-function: var(--ease-standard);
+}
