@@ -5,7 +5,7 @@ export { sizeReport, writeDataFiles } from "./data-files.ts";
 export { departureFiles } from "./departure-files.ts";
 export type { StopDeparturesSources } from "./departures.ts";
 export { buildStopDepartures } from "./departures.ts";
-export type { FeedCheck, FeedMinimums, FeedSummary, Period } from "./feed-checks.ts";
+export type { FeedCheck, FeedMinimums, FeedSummary } from "./feed-checks.ts";
 export {
   checkFeed,
   FEED_MINIMUMS,

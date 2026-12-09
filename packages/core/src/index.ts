@@ -1,3 +1,5 @@
+export type { DataMeta, ValidityPeriod } from "./data-meta.ts";
+export { DATA_META_FILE } from "./data-meta.ts";
 export type {
   Agency,
   Calendar,

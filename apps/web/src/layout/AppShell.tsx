@@ -2,8 +2,12 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { Link, useRoute } from "../router/Router.tsx";
 import styles from "./AppShell.module.css";
 import { documentTitle } from "./documentTitle.ts";
+import { SiteFooter } from "./SiteFooter.tsx";
 
-/** En-tête commun (nom de l'app, accès à la recherche) et zone de contenu de chaque écran. */
+/**
+ * En-tête commun (nom de l'app, accès à la recherche), zone de contenu de chaque écran et pied
+ * de page des mentions.
+ */
 export function AppShell({ children }: { children: ReactNode }) {
   const route = useRoute();
   const main = useRef<HTMLElement>(null);
@@ -37,6 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main ref={main} tabIndex={-1} className={styles.main}>
         {children}
       </main>
+      <SiteFooter meta={__DATA_META__} />
     </>
   );
 }

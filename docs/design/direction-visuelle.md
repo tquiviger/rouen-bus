@@ -54,6 +54,10 @@ Inter Tight, auto-hébergée via `@fontsource-variable/inter-tight` (sous-ensemb
 
 Sous une minute : « < 1 min ». Jusqu'à 59 minutes : « N min ». À partir de 60 minutes : l'heure de passage (Europe/Paris), précédée de « demain » ou de la date (« 10/12 ») si le passage tombe un autre jour. Un retard ou une avance d'au moins une minute s'affiche en « +N min » ou « −N min ». Attente et retard comptent les minutes entières, tronquées.
 
+## Nom et icône
+
+L'app s'appelle « Rouen Bus » (issue #28), un nom distinct de la marque Astuce. L'icône est un pictogramme de bus vu de face, clair (`#F4F3EF`) sur carré noir (`#111111`). Elle n'emprunte ni le logo ni les couleurs du réseau.
+
 ## Design system
 
 Issue #17. Tokens dans `apps/web/src/design/`, composants dans `apps/web/src/components/`. Vitrine : `pnpm dev`, puis `/design.html` (`?theme=dark`, `?tab=hour`).
