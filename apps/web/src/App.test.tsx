@@ -41,6 +41,12 @@ describe("App", () => {
     expect(renderAt("/")).toContain("Horaires du réseau Astuce");
   });
 
+  it("affiche sur l'écran de recherche un champ dans un repère de recherche et annonce le chargement", () => {
+    const html = renderAt("/recherche");
+    expect(html).toMatch(/<search>.*<input[^>]*type="search"/s);
+    expect(html).toMatch(/role="status"[^>]*>Chargement des lignes et des arrêts…</);
+  });
+
   it("affiche une page introuvable pour une URL inconnue, avec un lien vers l'accueil", () => {
     const html = renderAt("/inconnu");
     expect(html).toContain("Page introuvable");

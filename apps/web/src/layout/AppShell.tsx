@@ -15,7 +15,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     document.title = documentTitle(route);
     if (shownRoute.current === route) return;
     shownRoute.current = route;
-    // Le lecteur d'écran repart du début du nouvel écran et non du lien cliqué.
+    // Le lecteur d'écran repart du début du nouvel écran et non du lien cliqué. Sauf si l'écran
+    // a déjà placé le focus lui-même (champ de recherche) : ses effets passent avant celui-ci.
+    if (main.current?.contains(document.activeElement)) return;
     main.current?.focus({ preventScroll: true });
   }, [route]);
 

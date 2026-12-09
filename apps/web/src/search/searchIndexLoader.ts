@@ -1,0 +1,47 @@
+import { DATA_BASE_URL, SEARCH_INDEX_FILE, type SearchIndex } from "@rouen-bus/core";
+import { createNetworkSearch, type SearchResult } from "./networkSearch.ts";
+
+export type SearchIndexState =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "ready"; search: (query: string) => SearchResult[] }
+  | { status: "error" };
+
+export type SearchIndexLoader = {
+  getState: () => SearchIndexState;
+  subscribe: (listener: () => void) => () => void;
+  /** Lance le téléchargement, sauf s'il est en cours ou déjà réussi. Relance après un échec. */
+  load: () => void;
+};
+
+/** Garde l'index préparé en mémoire : un seul téléchargement par session. */
+export function createSearchIndexLoader(fetchIndex: () => Promise<SearchIndex>): SearchIndexLoader {
+  let state: SearchIndexState = { status: "idle" };
+  const listeners = new Set<() => void>();
+  const setState = (next: SearchIndexState) => {
+    state = next;
+    for (const listener of listeners) listener();
+  };
+
+  return {
+    getState: () => state,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    load: () => {
+      if (state.status === "loading" || state.status === "ready") return;
+      setState({ status: "loading" });
+      fetchIndex().then(
+        (index) => setState({ status: "ready", search: createNetworkSearch(index) }),
+        () => setState({ status: "error" }),
+      );
+    },
+  };
+}
+
+export async function fetchSearchIndex(): Promise<SearchIndex> {
+  const response = await fetch(`${DATA_BASE_URL}/${SEARCH_INDEX_FILE}`);
+  if (!response.ok) throw new Error(`Index de recherche : HTTP ${response.status}`);
+  return (await response.json()) as SearchIndex;
+}
