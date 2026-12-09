@@ -8,3 +8,9 @@ export {
   type RealtimeReader,
   type RealtimeReaderOptions,
 } from "./realtime-reader.ts";
+export {
+  createStopRealtimeHandler,
+  handleStopRealtimeRequest,
+  type StopRealtimeDependencies,
+  type StopRealtimeHandlerOptions,
+} from "./stop-realtime.ts";

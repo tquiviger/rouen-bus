@@ -41,3 +41,7 @@ export type {
   StopDepartures,
 } from "./stop-departures.ts";
 export { SERVICE_DATES_FILE, stopDeparturesFile } from "./stop-departures.ts";
+export type { StopPlatforms } from "./stop-platforms.ts";
+export { STOP_PLATFORMS_FILE } from "./stop-platforms.ts";
+export type { RealtimeFeedStatus, RealtimePassage, StopRealtime } from "./stop-realtime.ts";
+export { stopRealtimeUrl } from "./stop-realtime.ts";

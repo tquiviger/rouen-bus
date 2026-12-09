@@ -1,4 +1,10 @@
-import { networkDate, type Route, SEARCH_INDEX_FILE, type StopArea } from "@rouen-bus/core";
+import {
+  networkDate,
+  type Route,
+  SEARCH_INDEX_FILE,
+  STOP_PLATFORMS_FILE,
+  type StopArea,
+} from "@rouen-bus/core";
 import { type DataFile, type WrittenFile, writeDataFiles } from "./data-files.ts";
 import { departureFiles } from "./departure-files.ts";
 import {
@@ -14,6 +20,7 @@ import { loadStopAreas } from "./load-stop-areas.ts";
 import { COMMUNES_FILE, DATA_DIR, GTFS_DIR } from "./paths.ts";
 import { readTable } from "./read-table.ts";
 import { buildSearchIndex } from "./search-index.ts";
+import { buildStopPlatforms } from "./stop-platforms.ts";
 
 /** Données du réseau lues une seule fois et partagées par tous les générateurs. */
 export interface Network {
@@ -38,6 +45,7 @@ const GENERATORS: readonly Generator[] = [
     },
   ],
   departureFiles,
+  (network) => [{ path: STOP_PLATFORMS_FILE, content: buildStopPlatforms(network.stopAreas) }],
   lineFiles,
 ];
 

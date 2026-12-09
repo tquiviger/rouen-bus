@@ -6,6 +6,7 @@ import {
   lineDetailsFile,
   SEARCH_INDEX_FILE,
   SERVICE_DATES_FILE,
+  STOP_PLATFORMS_FILE,
   stopDeparturesFile,
 } from "@rouen-bus/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -144,7 +145,8 @@ describe("buildData", () => {
     });
     expect(await read<ServiceDates>(SERVICE_DATES_FILE)).toEqual({ S1: ["20261208", "20261209"] });
     // Un budget fait échouer le build si un fichier grossit : il déclenche aussi la mesure brotli.
-    expect(written.every((file) => file.brotliBytes !== null)).toBe(true);
+    const budgetedOutputs = written.filter((file) => file.path !== STOP_PLATFORMS_FILE);
+    expect(budgetedOutputs.every((file) => file.brotliBytes !== null)).toBe(true);
   });
 
   it("écrit le fichier de chaque ligne, avec ses sens et sa grille horaire", async () => {
@@ -189,6 +191,15 @@ describe("buildData", () => {
     } finally {
       warn.mockRestore();
     }
+  });
+
+  it("écrit les quais de chaque zone d'arrêt pour la fonction temps réel", async () => {
+    await build();
+
+    expect(JSON.parse(await readFile(join(dir, "data", STOP_PLATFORMS_FILE), "utf8"))).toEqual({
+      "tcar-st-bouli": ["TCAR:BOULI1"],
+      "tcar-st-tarts": ["TCAR:TARTS1"],
+    });
   });
 
   it("résume le flux et avertit d'une fin de service proche", async () => {

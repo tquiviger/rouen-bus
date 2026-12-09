@@ -23,11 +23,11 @@ Aucune variable d'environnement n'est nécessaire pour l'instant.
 | `pnpm build` | Construit le front dans `apps/web/dist`, avec les données déjà générées |
 | `pnpm build:prod` | Build de production : `data:fetch`, puis `data:build`, puis `build`. S'arrête à la première erreur |
 | `pnpm data:fetch` | Télécharge et décompresse le GTFS du jour dans `packages/pipeline/.cache/gtfs` |
-| `pnpm data:build` | Génère les données statiques du front dans `apps/web/public/data` (ignoré par Git), à partir du GTFS en cache, après `pnpm data:fetch` |
+| `pnpm data:build` | Génère les données statiques du front et la correspondance zone d'arrêt vers quais de la fonction temps réel dans `apps/web/public/data` (ignoré par Git), à partir du GTFS en cache, après `pnpm data:fetch` |
 | `pnpm data:communes` | Régénère les contours communaux versionnés (`packages/pipeline/data/communes.geojson`), après `pnpm data:fetch` |
 | `pnpm lint` | Vérifie le lint et le formatage (Biome) |
 | `pnpm format` | Corrige le formatage et les imports |
-| `pnpm typecheck` | Vérifie les types de tous les packages |
+| `pnpm typecheck` | Vérifie les types de tous les packages et des fonctions `api` |
 | `pnpm test` | Lance les tests de tous les packages (Vitest) |
 
 ## Structure
@@ -37,7 +37,8 @@ Aucune variable d'environnement n'est nécessaire pour l'instant.
 | `apps/web` | Front React et Vite |
 | `packages/core` | Types et logique métier partagés |
 | `packages/pipeline` | Génération des données statiques à partir du GTFS |
-| `packages/realtime` | Lecture et décodage des flux temps réel (GTFS-RT) |
+| `packages/realtime` | Lecture et décodage des flux temps réel (GTFS-RT), logique de la fonction temps réel |
+| `api` | Fonctions Vercel : `GET /api/stops/{stopAreaId}/realtime` |
 | `docs/adr` | Décisions d'architecture |
 | `docs/design` | Direction visuelle |
 

@@ -26,3 +26,4 @@ export { buildSearchIndex } from "./search-index.ts";
 export { buildServiceDates } from "./service-dates.ts";
 export type { StopAreaSources } from "./stop-areas.ts";
 export { buildStopAreas } from "./stop-areas.ts";
+export { buildStopPlatforms } from "./stop-platforms.ts";
