@@ -9,9 +9,10 @@ const EXCLUDED_PUBLIC = [/^data\//, /^og-image\.png$/, /(^|\/)\./];
 /**
  * Fichiers du build trop lourds pour être téléchargés par chaque visiteur à l'installation :
  * MapLibre et son worker (environ 800 Ko, onglet Carte de #77). Testé sur le chemin du fichier.
+ * MapLibre est regroupé dans le chunk `LineMap` (#77) : on exclut aussi ce chunk et son CSS.
  * Ils restent chargés à la demande en ligne ; hors ligne, la carte ne s'ouvre pas.
  */
-const EXCLUDED_BUILT = [/maplibre/i];
+const EXCLUDED_BUILT = [/maplibre/i, /(^|\/)LineMap-/];
 
 /**
  * Chemins du shell à précacher : `index.html`, tout ce que le build écrit dans `/assets`
