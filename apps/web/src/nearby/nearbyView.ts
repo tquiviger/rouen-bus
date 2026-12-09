@@ -1,6 +1,7 @@
-import type { LoadFailure } from "../components/loadFailure.ts";
+import { FAILURE_MESSAGES, type LoadFailure } from "../components/loadFailure.ts";
 import type { SearchIndexState } from "../search/searchIndexLoader.ts";
 import type { LocatorState, UserPosition } from "./locator.ts";
+import type { NearbyCard } from "./nearbyCards.ts";
 import { findNearby, type Nearby } from "./nearbyStopAreas.ts";
 
 /**
@@ -61,8 +62,18 @@ function results(
   return { kind: "results", position, nearby: findNearby(index.index, position), refresh };
 }
 
-/** Annonce de la zone live : les changements d'état, jamais le contenu de la liste. */
-export function nearbyStatus(view: NearbyView): string {
+/**
+ * Annonce de la zone live : les changements d'état, jamais le contenu de la liste. Les cartes
+ * restent muettes, sauf quand toutes ont échoué.
+ */
+export function nearbyStatus(view: NearbyView, cards: readonly NearbyCard[] = []): string {
+  const status = viewStatus(view);
+  if (cards.length === 0 || cards.some((card) => card.status !== "error")) return status;
+  const offline = cards.some((card) => card.status === "error" && card.failure === "network");
+  return `${status} Les prochains passages n'ont pas pu être chargés. ${FAILURE_MESSAGES[offline ? "network" : "server"]}`;
+}
+
+function viewStatus(view: NearbyView): string {
   switch (view.kind) {
     case "locating":
       return "Recherche de votre position…";

@@ -1,9 +1,11 @@
 import { type RefObject, useEffect, useId, useMemo, useRef, useSyncExternalStore } from "react";
-import { LineBadge } from "../components/LineBadge.tsx";
+import cardStyles from "../components/Card.module.css";
 import listStyles from "../components/List.module.css";
+import { CardSkeleton } from "../components/Skeleton.tsx";
 import { EmptyState, ErrorState, retryFrom } from "../components/States.tsx";
 import { browserGeolocation, createLocator, type UserPosition } from "../nearby/locator.ts";
-import { formatDistance, type NearbyStopArea } from "../nearby/nearbyStopAreas.ts";
+import { type NearbyCard, nearbyCards, nearbyStopAreaIds } from "../nearby/nearbyCards.ts";
+import { formatDistance } from "../nearby/nearbyStopAreas.ts";
 import {
   type NearbyRefresh,
   type NearbyView,
@@ -12,6 +14,8 @@ import {
 } from "../nearby/nearbyView.ts";
 import { Link } from "../router/Router.tsx";
 import { searchIndexLoader } from "../search/searchIndexLoader.ts";
+import { StopAreaCard, StopAreaCardFrame } from "../stop/StopAreaCard.tsx";
+import { type StopAreaState, useStopAreaFeeds } from "../stop/stopAreaFeeds.ts";
 import styles from "./NearbyPage.module.css";
 import pageStyles from "./Page.module.css";
 import { Page } from "./Page.tsx";
@@ -30,21 +34,42 @@ export default function NearbyPage() {
   useEffect(() => locator.start(), []);
   useEffect(() => searchIndexLoader.load(), []);
   const view = useMemo(() => nearbyView(locatorState, indexState), [locatorState, indexState]);
+  // Une nouvelle position remplace la liste : les zones qui en sortent cessent d'être sondées.
+  const { now, stopAreas, retry } = useStopAreaFeeds(
+    nearbyStopAreaIds(view),
+    indexState.status === "ready" ? indexState.index.lines : null,
+  );
   return (
-    <NearbyScreen view={view} onLocate={locator.locate} onRetryIndex={searchIndexLoader.load} />
+    <NearbyScreen
+      view={view}
+      stopAreas={stopAreas}
+      now={now}
+      onLocate={locator.locate}
+      onRetryIndex={searchIndexLoader.load}
+      onRetryDepartures={retry}
+    />
   );
 }
+
+type Actions = {
+  onLocate: () => void;
+  onRetryIndex: () => void;
+  /** Relance les départs en échec des arrêts de la liste. */
+  onRetryDepartures: () => void;
+};
 
 /** Rendu d'un état de l'écran, sans géolocalisation ni chargement : rendu tel quel dans les tests. */
 export function NearbyScreen({
   view,
-  onLocate,
-  onRetryIndex,
+  stopAreas,
+  now,
+  ...actions
 }: {
   view: NearbyView;
-  onLocate: () => void;
-  onRetryIndex: () => void;
-}) {
+  /** Départs et temps réel des zones de la liste, par identifiant. */
+  stopAreas: ReadonlyMap<string, StopAreaState>;
+  now: Date;
+} & Actions) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const shownPosition = view.kind === "results" ? view.position : null;
   // Position déjà à l'écran à l'ouverture (retour arrière) : le focus reste où le routeur le met.
@@ -54,34 +79,36 @@ export function NearbyScreen({
     focusedFor.current = shownPosition;
     titleRef.current?.focus();
   }, [shownPosition]);
+  const cards =
+    view.kind === "results" && view.nearby.kind !== "outside"
+      ? nearbyCards(view.nearby.stopAreas, stopAreas)
+      : [];
 
   return (
     <Page title="Arrêts à proximité">
       {/* Toujours rendue : une zone live qui apparaît n'est pas toujours annoncée. */}
       <p role="status" className="visually-hidden">
-        {nearbyStatus(view)}
+        {nearbyStatus(view, cards)}
       </p>
-      <NearbyContent
-        view={view}
-        onLocate={onLocate}
-        onRetryIndex={onRetryIndex}
-        titleRef={titleRef}
-      />
+      <NearbyContent view={view} cards={cards} now={now} titleRef={titleRef} {...actions} />
     </Page>
   );
 }
 
 function NearbyContent({
   view,
+  cards,
+  now,
+  titleRef,
   onLocate,
   onRetryIndex,
-  titleRef,
+  onRetryDepartures,
 }: {
   view: NearbyView;
-  onLocate: () => void;
-  onRetryIndex: () => void;
+  cards: readonly NearbyCard[];
+  now: Date;
   titleRef: RefObject<HTMLHeadingElement | null>;
-}) {
+} & Actions) {
   switch (view.kind) {
     case "waiting":
       return null;
@@ -139,8 +166,10 @@ function NearbyContent({
           )}
           <NearbyList
             title={nearby.kind === "nearest" ? "Arrêt le plus proche" : "Arrêts à moins de 1 km"}
-            stopAreas={nearby.stopAreas}
+            cards={cards}
+            now={now}
             titleRef={titleRef}
+            onRetry={onRetryDepartures}
           />
           {refresh}
         </div>
@@ -179,14 +208,21 @@ function RefreshControl({
 
 function NearbyList({
   title,
-  stopAreas,
+  cards,
+  now,
   titleRef,
+  onRetry,
 }: {
   title: string;
-  stopAreas: readonly NearbyStopArea[];
+  cards: readonly NearbyCard[];
+  now: Date;
   titleRef: RefObject<HTMLHeadingElement | null>;
+  onRetry: () => void;
 }) {
   const titleId = useId();
+  const hasRealtime = cards.some(
+    (card) => card.status === "ready" && (card.realtime === "live" || card.realtime === "partial"),
+  );
   return (
     <section>
       <h2 id={titleId} ref={titleRef} tabIndex={-1} className={listStyles.title}>
@@ -194,44 +230,62 @@ function NearbyList({
       </h2>
       <p className={styles.note}>Distance à vol d'oiseau, pas le trajet à pied.</p>
       <ul aria-labelledby={titleId} className={listStyles.list}>
-        {stopAreas.map((nearby) => (
-          <li key={nearby.stopArea.id} className={listStyles.item}>
-            <NearbyLink nearby={nearby} />
+        {cards.map((card) => (
+          <li key={card.stopArea.id} className={listStyles.item}>
+            <NearbyCardView card={card} now={now} onRetry={onRetry} />
           </li>
         ))}
       </ul>
+      {hasRealtime && <p className={styles.note}>Les horaires sans icône sont théoriques.</p>}
     </section>
   );
 }
 
-function NearbyLink({ nearby: { stopArea, lines, distance } }: { nearby: NearbyStopArea }) {
-  return (
-    <Link to={{ name: "stop", stopAreaId: stopArea.id }} className={styles.link}>
-      <span className={styles.stopText}>
-        <span className={styles.stopName}>{stopArea.name}</span>
-        {stopArea.commune !== null && (
-          <span className={styles.commune}>
-            <span className="visually-hidden">, </span>
-            {stopArea.commune}
-          </span>
-        )}
-      </span>
-      <span className={styles.distance}>
-        <span className="visually-hidden">, à </span>
-        {formatDistance(distance)}
-      </span>
-      <span className={styles.badges}>
-        {lines.map((line) => (
-          <LineBadge
-            key={line.id}
-            shortName={line.shortName}
-            color={line.color}
-            textColor={line.textColor}
+/** La carte d'un favori d'arrêt, avec la distance. Rien n'y est annoncé : elle se rafraîchit. */
+function NearbyCardView({
+  card,
+  now,
+  onRetry,
+}: {
+  card: NearbyCard;
+  now: Date;
+  onRetry: () => void;
+}) {
+  const { stopArea } = card;
+  const heading = {
+    stopAreaId: stopArea.id,
+    name: stopArea.name,
+    commune: stopArea.commune,
+    distance: formatDistance(card.distance),
+  };
+  switch (card.status) {
+    case "ready":
+      return <StopAreaCard {...heading} departures={card.departures} now={now} />;
+    case "loading":
+      return (
+        <StopAreaCardFrame {...heading}>
+          <CardSkeleton />
+        </StopAreaCardFrame>
+      );
+    case "error":
+      return (
+        <StopAreaCardFrame {...heading}>
+          <ErrorState
+            failure={card.failure}
+            onRetry={onRetry}
+            announce={false}
+            // Le bouton relance toutes les cartes en erreur, pas seulement celle-ci.
+            retryLabel="le chargement des horaires"
           />
-        ))}
-      </span>
-    </Link>
-  );
+        </StopAreaCardFrame>
+      );
+    case "unavailable":
+      return (
+        <StopAreaCardFrame {...heading}>
+          <p className={cardStyles.notice}>Horaires indisponibles pour cet arrêt.</p>
+        </StopAreaCardFrame>
+      );
+  }
 }
 
 /** Le bouton disparaît pendant la lecture : le focus passe d'abord sur le contenu de l'écran. */

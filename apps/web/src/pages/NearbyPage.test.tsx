@@ -1,4 +1,4 @@
-import type { SearchIndex } from "@rouen-bus/core";
+import type { Line, SearchIndex, ServiceDates, StopDepartures } from "@rouen-bus/core";
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -7,6 +7,10 @@ import { type NearbyView, nearbyView } from "../nearby/nearbyView.ts";
 import { createNavigator } from "../router/navigator.ts";
 import { RouterProvider } from "../router/Router.tsx";
 import searchIndex from "../search/searchIndex.fixture.json" with { type: "json" };
+import type { RealtimeDisplayStatus } from "../stop/realtimeDisplay.ts";
+import type { StopAreaState } from "../stop/stopAreaFeeds.ts";
+import board from "../stop/stopBoard.fixture.json" with { type: "json" };
+import { createStopBoard } from "../stop/stopBoard.ts";
 import { HomePage } from "./HomePage.tsx";
 import { NearbyScreen } from "./NearbyPage.tsx";
 
@@ -22,8 +26,33 @@ function withRouter(page: ReactNode): string {
 }
 
 const noop = () => {};
-const screen = (view: NearbyView) =>
-  withRouter(<NearbyScreen view={view} onLocate={noop} onRetryIndex={noop} />);
+const now = new Date("2026-12-11T07:00:00Z");
+const screen = (
+  view: NearbyView,
+  stopAreas: ReadonlyMap<string, StopAreaState> = new Map(),
+  at: Date = now,
+) =>
+  withRouter(
+    <NearbyScreen
+      view={view}
+      stopAreas={stopAreas}
+      now={at}
+      onLocate={noop}
+      onRetryIndex={noop}
+      onRetryDepartures={noop}
+    />,
+  );
+const theatreDepartures = board.stops.theatre as unknown as StopDepartures;
+const theatreReady = (at: Date, realtime: RealtimeDisplayStatus): StopAreaState => ({
+  status: "ready",
+  departures: theatreDepartures,
+  board: createStopBoard({
+    departures: theatreDepartures,
+    serviceDates: board.serviceDates as ServiceDates,
+    lines: board.lines as Line[],
+  })(at),
+  realtime,
+});
 const links = (html: string) => [...html.matchAll(/<a[^>]*href="([^"]+)"/g)].map((m) => m[1]);
 const buttons = (html: string) =>
   [...html.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map((m) => m[1]);
@@ -50,19 +79,47 @@ describe("écran des arrêts à proximité", () => {
     expect(liveText(screen({ kind: "locating" }))).toBe("Recherche de votre position…");
   });
 
-  it("liste les arrêts proches avec leur commune, leur distance et leurs lignes", () => {
+  it("liste les arrêts proches avec leur commune et leur distance, dans le lien", () => {
     const html = screen(results(at(49.43902, 1.08881)));
     expect(html).toContain("Arrêts à moins de 1 km");
     expect(html).toContain("à vol d&#x27;oiseau");
     expect(html).toMatch(/tabindex="-1"[^>]*>Arrêts à moins de 1 km</);
     expect(links(html)[0]).toBe("/arret/tcar-st-tarts");
     expect(html).toMatch(
-      /Théâtre des Arts<\/span><span[^>]*><span class="visually-hidden">, <\/span>Rouen/,
+      /<a[^>]*>[\s\S]*?Théâtre des Arts<\/span><span[^>]*><span class="visually-hidden">, <\/span>Rouen<\/span><span[^>]*><span class="visually-hidden">, à <\/span>\d+ m<\/span><\/a>/,
     );
-    expect(html).toMatch(/<span class="visually-hidden">, à <\/span>\d+ m/);
-    expect(html).toContain('<span class="visually-hidden">Ligne </span>Métro');
     expect(liveText(html)).toMatch(/arrêts à moins de 1 km\.$/);
     expect(buttons(html)).toEqual(["Actualiser ma position"]);
+  });
+
+  it("montre les quatre prochains passages de chaque arrêt, avec le temps réel", () => {
+    const view = results(at(49.43902, 1.08881));
+    const html = screen(view, new Map([["tcar-st-tarts", theatreReady(now, "live")]]));
+    const start = html.indexOf("/arret/tcar-st-tarts");
+    const theatreCard = html.slice(start, html.indexOf("/arret/", start + 1));
+    expect(theatreCard.match(/Horaire théorique|Temps réel/g)).toHaveLength(4);
+    expect(theatreCard).toContain('<span class="visually-hidden">Ligne </span>');
+    expect(html).toContain("Les horaires sans icône sont théoriques.");
+  });
+
+  it("nomme la relance d'une carte en erreur d'après ce qu'elle fait : relancer tous les horaires", () => {
+    const view = results(at(49.43902, 1.08881));
+    const html = screen(view, new Map([["tcar-st-tarts", { status: "error", failure: "server" }]]));
+    const retry = buttons(html).find((label) => label?.startsWith("Réessayer"));
+    expect(retry?.replace(/<[^>]+>/g, "")).toBe("Réessayer le chargement des horaires");
+  });
+
+  it("n'annonce pas le rafraîchissement des passages", () => {
+    const view = results(at(49.43902, 1.08881));
+    const later = new Date(now.getTime() + 30_000);
+    const loading = screen(view);
+    const refreshed = screen(
+      view,
+      new Map([["tcar-st-tarts", theatreReady(later, "live")]]),
+      later,
+    );
+    expect(liveText(refreshed)).toBe(liveText(loading));
+    expect(refreshed).not.toMatch(/role="alert"/);
   });
 
   it("montre l'arrêt le plus proche quand aucun n'est à moins de 1 km", () => {

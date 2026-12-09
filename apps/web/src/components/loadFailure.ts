@@ -4,6 +4,11 @@
  */
 export type LoadFailure = "network" | "server";
 
+export const FAILURE_MESSAGES: Record<LoadFailure, string> = {
+  network: "Connexion indisponible. Vérifiez votre accès à internet.",
+  server: "Le service ne répond pas. Réessayez dans un instant.",
+};
+
 /** Échec dont la cause est déjà connue, transmis d'un chargeur à l'autre. */
 export class FailedLoad extends Error {
   readonly failure: LoadFailure;

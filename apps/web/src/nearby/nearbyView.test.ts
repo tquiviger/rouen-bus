@@ -2,7 +2,9 @@ import type { SearchIndex } from "@rouen-bus/core";
 import { describe, expect, it } from "vitest";
 import searchIndex from "../search/searchIndex.fixture.json" with { type: "json" };
 import type { SearchIndexState } from "../search/searchIndexLoader.ts";
+import type { StopAreaState } from "../stop/stopAreaFeeds.ts";
 import type { LocatorState, UserPosition } from "./locator.ts";
+import { nearbyCards } from "./nearbyCards.ts";
 import { nearbyStatus, nearbyView } from "./nearbyView.ts";
 
 const index = searchIndex as unknown as SearchIndex;
@@ -93,6 +95,26 @@ describe("nearbyStatus", () => {
   it("annonce l'usager hors du réseau", () => {
     expect(nearbyStatus(nearbyView(located(paris), ready))).toBe(
       "Vous semblez hors du réseau Astuce.",
+    );
+  });
+
+  it("ne change pas au rafraîchissement des passages, sauf quand tous les arrêts échouent", () => {
+    const view = nearbyView(located(rouen), ready);
+    if (view.kind !== "results" || view.nearby.kind === "outside") throw new Error();
+    const found = nearbyStatus(view);
+    const { stopAreas } = view.nearby;
+    const cards = (first: StopAreaState, others: StopAreaState = first) =>
+      nearbyCards(
+        stopAreas,
+        new Map(stopAreas.map(({ stopArea }, i) => [stopArea.id, i === 0 ? first : others])),
+      );
+    expect(stopAreas.length).toBeGreaterThan(1);
+    expect(nearbyStatus(view, cards({ status: "loading" }))).toBe(found);
+    expect(
+      nearbyStatus(view, cards({ status: "error", failure: "server" }, { status: "loading" })),
+    ).toBe(found);
+    expect(nearbyStatus(view, cards({ status: "error", failure: "network" }))).toBe(
+      `${found} Les prochains passages n'ont pas pu être chargés. Connexion indisponible. Vérifiez votre accès à internet.`,
     );
   });
 
