@@ -71,6 +71,14 @@ describe("MapPanelView", () => {
     expect(html).not.toContain("<button");
   });
 
+  it("dit la carte indisponible, sans réessai voué à l'échec, quand la ligne n'a pas de fichier", () => {
+    const html = view({ status: "unavailable" });
+    expect(html).toContain("La carte de cette ligne est indisponible.");
+    expect(html).not.toContain("Réessayer");
+    expect(html).not.toContain('role="alert"');
+    expect(html).not.toContain("<canvas>");
+  });
+
   it("résume les véhicules sous la carte, dans une zone live présente dès le chargement", () => {
     expect(view({ status: "loading" })).toMatch(
       /<canvas><\/canvas>.*<p[^>]*><span role="status"><\/span><\/p>/,

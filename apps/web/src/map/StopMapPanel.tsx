@@ -28,6 +28,7 @@ export type StopMapPanelProps = {
 type LineState =
   | { status: "loading" }
   | { status: "ready"; details: LineDetails }
+  | { status: "unavailable" }
   | { status: "error"; failure: LoadFailure };
 
 /**
@@ -61,7 +62,7 @@ export function StopMapPanel({
         setLine(
           data.status === "ready"
             ? { status: "ready", details: data.details }
-            : { status: "error", failure: "server" },
+            : { status: "unavailable" },
         ),
       (error: unknown) => active && setLine({ status: "error", failure: loadFailure(error) }),
     );

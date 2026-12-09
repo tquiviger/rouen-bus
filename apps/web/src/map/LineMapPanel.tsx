@@ -28,6 +28,8 @@ export type MapPanelState =
   | { status: "loading" }
   | { status: "ready" }
   | { status: "noWebgl" }
+  /** Fichier de la ligne introuvable : un nouvel essai n'y changerait rien. */
+  | { status: "unavailable" }
   | { status: "error"; failure: LoadFailure };
 
 export type LineMapPanelProps = {
@@ -173,6 +175,9 @@ export function MapPanelView({
         La carte ne peut pas s'afficher sur cet appareil.
       </EmptyState>
     );
+  }
+  if (state.status === "unavailable") {
+    return <EmptyState>La carte de cette ligne est indisponible.</EmptyState>;
   }
   if (state.status === "error") return <ErrorState failure={state.failure} onRetry={onRetry} />;
   return (
