@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { LoadFailure } from "../components/loadFailure.ts";
 import { StopSkeleton } from "../components/Skeleton.tsx";
 import { ErrorState } from "../components/States.tsx";
@@ -7,9 +7,11 @@ import { type Favourite, favouritesStore, useFavourites } from "../favourites/fa
 import { StorageNotice } from "../favourites/StorageNotice.tsx";
 import { documentTitle } from "../layout/documentTitle.ts";
 import { useDocumentTitle } from "../layout/useDocumentTitle.ts";
+import type { MapFocus } from "../map/mapFocus.ts";
+import { StopMapPanel } from "../map/StopMapPanel.tsx";
 import { connectivity } from "../offline/connectivity.ts";
 import { type SearchIndexState, searchIndexLoader } from "../search/searchIndexLoader.ts";
-import { StopBoardView } from "../stop/StopBoardView.tsx";
+import { type DirectionKey, StopBoardView, toggleDirection } from "../stop/StopBoardView.tsx";
 import { type StopAreaState, useStopAreaFeeds } from "../stop/stopAreaFeeds.ts";
 import { browserStorage, readStopView, writeStopView } from "../stop/stopViewPreference.ts";
 import { NotFoundPage } from "./NotFoundPage.tsx";
@@ -99,13 +101,29 @@ export default function StopPage({ stopAreaId }: { stopAreaId: string }) {
   useEffect(() => searchIndexLoader.load(), []);
 
   const stopArea = index?.stopAreas.find((area) => area.id === stopAreaId);
+  // Une seule carte ouverte : un seul contexte WebGL et un seul suivi des véhicules.
+  const [openDirection, setOpenDirection] = useState<DirectionKey | null>(null);
+  const focus = useMemo<MapFocus | null>(
+    () =>
+      stopArea
+        ? {
+            stopArea: {
+              id: stopArea.id,
+              name: stopArea.name,
+              lon: stopArea.lon,
+              lat: stopArea.lat,
+            },
+          }
+        : null,
+    [stopArea],
+  );
   const screen = stopScreen(indexState, state, stopAreaId);
   useDocumentTitle(
     screen.status === "ready" && stopArea
       ? documentTitle({ name: "stop", stopAreaId }, stopArea.name)
       : null,
   );
-  if (screen.status !== "ready" || !stopArea || state.status !== "ready") {
+  if (screen.status !== "ready" || !stopArea || !focus || state.status !== "ready") {
     return (
       <StopScreenState
         screen={screen.status === "ready" ? { status: "loading" } : screen}
@@ -159,6 +177,18 @@ export default function StopPage({ stopAreaId }: { stopAreaId: string }) {
               onToggle={() => favouritesStore.toggle(favourite)}
             />
           );
+        }}
+        directionMap={{
+          open: openDirection,
+          onToggle: (key) => setOpenDirection((open) => toggleDirection(open, key)),
+          render: (line, row) => (
+            <StopMapPanel
+              lineId={line.id}
+              direction={row.direction}
+              label={`Carte de la ligne ${line.shortName}, vers ${row.label}`}
+              focus={focus}
+            />
+          ),
         }}
       />
     </Page>

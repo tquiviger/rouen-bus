@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { RealtimeDisplayStatus } from "./realtimeDisplay.ts";
 import { createPredictions } from "./realtimeJoin.ts";
-import { StopBoardView } from "./StopBoardView.tsx";
+import { type DirectionKey, StopBoardView, toggleDirection } from "./StopBoardView.tsx";
 import fixture from "./stopBoard.fixture.json" with { type: "json" };
 import { createStopBoard, type StopBoard } from "./stopBoard.ts";
 import realtimeFixture from "./stopRealtime.fixture.json" with { type: "json" };
@@ -97,6 +97,92 @@ describe("StopBoardView", () => {
     );
     // Une action par sens affiché, et seulement dans la vue « Par ligne ».
     expect(actions).toHaveLength(html.match(/Vers <\/span>/g)?.length ?? 0);
+  });
+});
+
+describe("StopBoardView avec la carte d'un sens", () => {
+  const now = new Date("2026-12-11T07:00:00Z");
+  const board = createStopBoard(input(theatre))(now);
+  const markup = (open: DirectionKey | null) =>
+    renderToStaticMarkup(
+      <StopBoardView
+        board={board}
+        now={now}
+        view="line"
+        realtime="pending"
+        onViewChange={() => {}}
+        rowAction={(line, row) => (
+          <button type="button">{`étoile ${line.id}/${row.direction}`}</button>
+        )}
+        directionMap={{
+          open,
+          onToggle: () => {},
+          render: (line, row) => <canvas data-map={`${line.id}/${row.direction}`} />,
+        }}
+      />,
+    );
+  const disclosures = (html: string) =>
+    [
+      ...html.matchAll(
+        /<button type="button" aria-expanded="(\w+)" aria-controls="([^"]+)"[^>]*>(.*?)<\/button>/g,
+      ),
+    ].map(([, expanded, controls, content]) => ({
+      expanded,
+      controls,
+      name: (content ?? "")
+        .replace(/<span aria-hidden="true">.*?<\/span>/g, "")
+        .replace(/<[^>]+>/g, ""),
+    }));
+
+  it("fait du libellé de chaque sens un bouton fermé, distinct de l'étoile", () => {
+    const html = markup(null);
+    const buttons = disclosures(html);
+    expect(buttons.map(({ name }) => name)).toEqual(
+      expect.arrayContaining(["Vers Georges Braque ou Technopôle", "Vers Boulingrin"]),
+    );
+    expect(buttons.every(({ expanded }) => expanded === "false")).toBe(true);
+    expect(new Set(buttons.map(({ controls }) => controls)).size).toBe(buttons.length);
+    expect(html).toContain(">étoile tcar-90/0</button>");
+    expect(html).not.toContain("<canvas");
+  });
+
+  it("ouvre la carte du seul sens désigné, sous sa rangée, dans la région que le bouton contrôle", () => {
+    const html = markup({ lineId: "tcar-90", direction: 1 });
+    const open = disclosures(html).filter(({ expanded }) => expanded === "true");
+    expect(open.map(({ name }) => name)).toEqual(["Vers Boulingrin"]);
+    expect(html.match(/<canvas/g)).toHaveLength(1);
+    expect(html).toMatch(
+      new RegExp(
+        `<div id="${open[0]?.controls}"[^>]*><canvas data-map="tcar-90/1"></canvas></div></li>`,
+      ),
+    );
+  });
+
+  it("n'ouvre aucune carte quand le sens ouvert n'est plus dans la liste", () => {
+    const html = markup({ lineId: "tcar-90", direction: null });
+    expect(disclosures(html).every(({ expanded }) => expanded === "false")).toBe(true);
+    expect(html).not.toContain("<canvas");
+  });
+});
+
+describe("toggleDirection", () => {
+  const metroToBoulingrin: DirectionKey = { lineId: "tcar-90", direction: 1 };
+
+  it("ouvre un sens, puis le referme au second appui", () => {
+    const opened = toggleDirection(null, metroToBoulingrin);
+    expect(opened).toEqual(metroToBoulingrin);
+    expect(toggleDirection(opened, { lineId: "tcar-90", direction: 1 })).toBeNull();
+  });
+
+  it("referme le sens ouvert en en ouvrant un autre", () => {
+    expect(toggleDirection(metroToBoulingrin, { lineId: "tcar-90", direction: 0 })).toEqual({
+      lineId: "tcar-90",
+      direction: 0,
+    });
+    expect(toggleDirection(metroToBoulingrin, { lineId: "tcar-91", direction: 1 })).toEqual({
+      lineId: "tcar-91",
+      direction: 1,
+    });
   });
 });
 

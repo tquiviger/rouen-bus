@@ -62,6 +62,46 @@
   font-weight: var(--font-weight-bold);
 }
 
+/* Zone d'appui agrandie sans déplacer la rangée : 44 px de haut au moins. */
+.disclosure {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-block: calc(-1 * var(--space-3));
+  padding: var(--space-3) 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  text-align: start;
+  cursor: pointer;
+}
+
+.disclosure:hover > span:first-child {
+  text-decoration: underline;
+}
+
+/* Chevron vers le bas, vers le haut une fois la carte ouverte. */
+.chevron {
+  flex: none;
+  width: 0.5em;
+  height: 0.5em;
+  border-right: var(--rule-width-strong) solid currentColor;
+  border-bottom: var(--rule-width-strong) solid currentColor;
+  transform: translateY(-0.2em) rotate(45deg);
+  transition: transform var(--duration-base);
+}
+
+.disclosure[aria-expanded="true"] .chevron {
+  transform: translateY(0.1em) rotate(-135deg);
+}
+
+.map {
+  flex-basis: 100%;
+  margin-top: var(--space-2);
+}
+
 .times {
   display: flex;
   gap: var(--space-4);

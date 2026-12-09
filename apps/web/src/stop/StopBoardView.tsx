@@ -27,7 +27,24 @@ export type StopBoardViewProps = {
   onViewChange: (view: StopView) => void;
   /** Contrôle ajouté à chaque sens de la vue « Par ligne » (étoile des favoris). */
   rowAction?: (line: Line, row: DirectionRow) => ReactNode;
+  /** Carte d'un sens, ouverte sous sa rangée par son libellé. Sans elle, le libellé reste un texte. */
+  directionMap?: DirectionMap;
 };
+
+/** Sens d'une ligne, désigné sans dépendre des passages : il survit à leurs rafraîchissements. */
+export type DirectionKey = { lineId: string; direction: 0 | 1 | null };
+
+export type DirectionMap = {
+  /** Seul sens dont la carte est ouverte sur la page. */
+  open: DirectionKey | null;
+  onToggle: (key: DirectionKey) => void;
+  render: (line: Line, row: DirectionRow) => ReactNode;
+};
+
+/** Sens ouvert après un appui sur `key` : le même se referme, un autre remplace l'ouvert. */
+export function toggleDirection(open: DirectionKey | null, key: DirectionKey): DirectionKey | null {
+  return open?.lineId === key.lineId && open.direction === key.direction ? null : key;
+}
 
 const THEORETICAL_ONLY = "Horaires théoriques.";
 const MIXED = "Les horaires sans icône sont théoriques.";
@@ -45,6 +62,7 @@ export function StopBoardView({
   realtime,
   onViewChange,
   rowAction,
+  directionMap,
 }: StopBoardViewProps) {
   if (board.status === "empty") {
     return (
@@ -71,7 +89,13 @@ export function StopBoardView({
             panel: (
               <div className={styles.lines}>
                 {board.lines.map((block) => (
-                  <LineSection key={block.line.id} block={block} now={now} rowAction={rowAction} />
+                  <LineSection
+                    key={block.line.id}
+                    block={block}
+                    now={now}
+                    rowAction={rowAction}
+                    directionMap={directionMap}
+                  />
                 ))}
               </div>
             ),
@@ -108,10 +132,12 @@ function LineSection({
   block,
   now,
   rowAction,
+  directionMap,
 }: {
   block: LineBlock;
   now: Date;
   rowAction: StopBoardViewProps["rowAction"];
+  directionMap: DirectionMap | undefined;
 }) {
   const titleId = useId();
   return (
@@ -129,26 +155,70 @@ function LineSection({
       )}
       <ul className={styles.rows}>
         {block.rows.map((row) => (
-          <li key={String(row.direction)} className={styles.row}>
-            <DirectionRowView row={row} now={now} />
-            {rowAction?.(block.line, row)}
-          </li>
+          <DirectionItem
+            key={String(row.direction)}
+            line={block.line}
+            row={row}
+            now={now}
+            rowAction={rowAction}
+            directionMap={directionMap}
+          />
         ))}
       </ul>
     </section>
   );
 }
 
-function DirectionRowView({ row, now }: { row: DirectionRow; now: Date }) {
-  return (
+/** Rangée d'un sens, et sa carte quand elle est ouverte : elle suit la rangée et part avec elle. */
+function DirectionItem({
+  line,
+  row,
+  now,
+  rowAction,
+  directionMap,
+}: {
+  line: Line;
+  row: DirectionRow;
+  now: Date;
+  rowAction: StopBoardViewProps["rowAction"];
+  directionMap: DirectionMap | undefined;
+}) {
+  const mapId = useId();
+  const key: DirectionKey = { lineId: line.id, direction: row.direction };
+  const open = directionMap !== undefined && toggleDirection(directionMap.open, key) === null;
+  const label = (
     <>
-      <p className={styles.direction}>
-        <span aria-hidden="true">→ </span>
-        <span className="visually-hidden">Vers </span>
-        {row.label}
-      </p>
-      <DirectionTimes row={row} now={now} />
+      <span aria-hidden="true">→ </span>
+      <span className="visually-hidden">Vers </span>
+      {row.label}
     </>
+  );
+  return (
+    <li className={styles.row}>
+      {directionMap ? (
+        // aria-controls vise une région absente tant que la carte est fermée : admis avec
+        // aria-expanded à false.
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={mapId}
+          className={`${styles.direction} ${styles.disclosure}`}
+          onClick={() => directionMap.onToggle(key)}
+        >
+          <span>{label}</span>
+          <span className={styles.chevron} aria-hidden="true" />
+        </button>
+      ) : (
+        <p className={styles.direction}>{label}</p>
+      )}
+      <DirectionTimes row={row} now={now} />
+      {rowAction?.(line, row)}
+      {open && (
+        <div id={mapId} className={styles.map}>
+          {directionMap.render(line, row)}
+        </div>
+      )}
+    </li>
   );
 }
 
