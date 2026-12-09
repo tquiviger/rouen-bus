@@ -75,7 +75,7 @@ function focusSummary(state: VehicleState): VehicleSummary {
     case "removed":
       return REMOVED.summary;
     case "uncovered":
-      return { status: "Cet exploitant ne publie pas la position de ses véhicules.", age: "" };
+      return UNCOVERED_FOCUS_SUMMARY;
     default:
       return NO_SUMMARY;
   }
@@ -155,6 +155,11 @@ const UNCOVERED: VehicleDisplay = {
   state: "uncovered",
   vehicles: NONE,
   summary: { status: "La position des véhicules n'est pas publiée pour cette ligne.", age: "" },
+};
+/** Mise au point : dit pourquoi les passages de la rangée n'auront pas de véhicule. */
+const UNCOVERED_FOCUS_SUMMARY: VehicleSummary = {
+  status: "Cet exploitant ne publie pas la position de ses véhicules.",
+  age: "",
 };
 
 /**

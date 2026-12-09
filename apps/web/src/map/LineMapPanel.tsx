@@ -122,7 +122,7 @@ export function LineMapPanel({
   );
 }
 
-const NO_SUMMARY: VehicleSummary = { status: "", age: "" };
+export const NO_SUMMARY: VehicleSummary = { status: "", age: "" };
 
 /** Nom de la région de la carte pour les lecteurs d'écran. */
 export function mapLabel(details: LineDetails, directionIndex: number): string {

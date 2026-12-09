@@ -41,9 +41,20 @@ export type DirectionMap = {
   render: (line: Line, row: DirectionRow) => ReactNode;
 };
 
+const sameDirection = (a: DirectionKey | null, b: DirectionKey): boolean =>
+  a?.lineId === b.lineId && a.direction === b.direction;
+
 /** Sens ouvert après un appui sur `key` : le même se referme, un autre remplace l'ouvert. */
 export function toggleDirection(open: DirectionKey | null, key: DirectionKey): DirectionKey | null {
-  return open?.lineId === key.lineId && open.direction === key.direction ? null : key;
+  return sameDirection(open, key) ? null : key;
+}
+
+/** Le sens a une rangée dans la vue « Par ligne ». */
+export function isShown(board: StopBoard, key: DirectionKey): boolean {
+  return board.lines.some(
+    (block) =>
+      block.line.id === key.lineId && block.rows.some((row) => row.direction === key.direction),
+  );
 }
 
 const THEORETICAL_ONLY = "Horaires théoriques.";
@@ -185,7 +196,7 @@ function DirectionItem({
 }) {
   const mapId = useId();
   const key: DirectionKey = { lineId: line.id, direction: row.direction };
-  const open = directionMap !== undefined && toggleDirection(directionMap.open, key) === null;
+  const open = directionMap !== undefined && sameDirection(directionMap.open, key);
   const label = (
     <>
       <span aria-hidden="true">→ </span>

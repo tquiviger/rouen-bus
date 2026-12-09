@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { RealtimeDisplayStatus } from "./realtimeDisplay.ts";
 import { createPredictions } from "./realtimeJoin.ts";
-import { type DirectionKey, StopBoardView, toggleDirection } from "./StopBoardView.tsx";
+import { type DirectionKey, isShown, StopBoardView, toggleDirection } from "./StopBoardView.tsx";
 import fixture from "./stopBoard.fixture.json" with { type: "json" };
 import { createStopBoard, type StopBoard } from "./stopBoard.ts";
 import realtimeFixture from "./stopRealtime.fixture.json" with { type: "json" };
@@ -162,6 +162,19 @@ describe("StopBoardView avec la carte d'un sens", () => {
     const html = markup({ lineId: "tcar-90", direction: null });
     expect(disclosures(html).every(({ expanded }) => expanded === "false")).toBe(true);
     expect(html).not.toContain("<canvas");
+  });
+});
+
+describe("isShown", () => {
+  const board = createStopBoard(input(theatre))(new Date("2026-12-11T07:00:00Z"));
+
+  it("reconnaît un sens présent dans la liste", () => {
+    expect(isShown(board, { lineId: "tcar-90", direction: 1 })).toBe(true);
+  });
+
+  it("oublie un sens qui a quitté la liste, pour qu'il ne rouvre pas sa carte à son retour", () => {
+    expect(isShown(board, { lineId: "tcar-90", direction: null })).toBe(false);
+    expect(isShown(board, { lineId: "tcar-inconnue", direction: 0 })).toBe(false);
   });
 });
 

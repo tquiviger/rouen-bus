@@ -2,7 +2,13 @@ import type { LineDetails } from "@rouen-bus/core";
 import { useEffect, useState } from "react";
 import { type LoadFailure, loadFailure } from "../components/loadFailure.ts";
 import { type LineData, loadLineData } from "../line/lineData.ts";
-import { type LineMapModule, LineMapPanel, lineMapLoader, MapPanelView } from "./LineMapPanel.tsx";
+import {
+  type LineMapModule,
+  LineMapPanel,
+  lineMapLoader,
+  MapPanelView,
+  NO_SUMMARY,
+} from "./LineMapPanel.tsx";
 import type { MapFocus } from "./mapFocus.ts";
 import { hasWebgl2, type ModuleLoader } from "./moduleLoader.ts";
 
@@ -83,7 +89,7 @@ export function StopMapPanel({
     <MapPanelView
       state={supported ? line : { status: "noWebgl" }}
       label={label}
-      vehicleSummary={{ status: "", age: "" }}
+      vehicleSummary={NO_SUMMARY}
       onRetry={() => setAttempt((count) => count + 1)}
       fixedHeight
     />

@@ -11,7 +11,12 @@ import type { MapFocus } from "../map/mapFocus.ts";
 import { StopMapPanel } from "../map/StopMapPanel.tsx";
 import { connectivity } from "../offline/connectivity.ts";
 import { type SearchIndexState, searchIndexLoader } from "../search/searchIndexLoader.ts";
-import { type DirectionKey, StopBoardView, toggleDirection } from "../stop/StopBoardView.tsx";
+import {
+  type DirectionKey,
+  isShown,
+  StopBoardView,
+  toggleDirection,
+} from "../stop/StopBoardView.tsx";
 import { type StopAreaState, useStopAreaFeeds } from "../stop/stopAreaFeeds.ts";
 import { browserStorage, readStopView, writeStopView } from "../stop/stopViewPreference.ts";
 import { NotFoundPage } from "./NotFoundPage.tsx";
@@ -103,6 +108,11 @@ export default function StopPage({ stopAreaId }: { stopAreaId: string }) {
   const stopArea = index?.stopAreas.find((area) => area.id === stopAreaId);
   // Une seule carte ouverte : un seul contexte WebGL et un seul suivi des véhicules.
   const [openDirection, setOpenDirection] = useState<DirectionKey | null>(null);
+  const board = state.status === "ready" ? state.board : null;
+  // Sinon la carte d'un sens sorti de la liste se rouvrirait seule à son retour.
+  useEffect(() => {
+    if (openDirection && board && !isShown(board, openDirection)) setOpenDirection(null);
+  }, [openDirection, board]);
   const focus = useMemo<MapFocus | null>(
     () =>
       stopArea
@@ -158,6 +168,7 @@ export default function StopPage({ stopAreaId }: { stopAreaId: string }) {
         realtime={state.realtime}
         onViewChange={(next) => {
           setView(next);
+          setOpenDirection(null);
           writeStopView(browserStorage(), next);
         }}
         rowAction={(line, row) => {

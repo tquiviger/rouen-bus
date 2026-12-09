@@ -1,5 +1,6 @@
 import type { ColorScheme, MapOverlay } from "./mapStyle.ts";
 import { CASING_COLOR } from "./mapStyle.ts";
+import { STOP_FILL } from "./stopsOverlay.tsx";
 
 /**
  * Mise au point de la carte sur la zone d'arrêt d'où l'usager l'ouvre (page arrêt). Calculée par
@@ -11,9 +12,6 @@ export type MapFocus = {
 };
 
 export const FOCUS_STOP_OVERLAY_ID = "focus-stop";
-
-/** Anneau blanc, comme le remplissage des autres zones d'arrêt (stopsOverlay). */
-const RING = "#FFFFFF";
 
 /**
  * Zone d'arrêt de la page : plus grande que les autres zones du tracé, pleine de la couleur de la
@@ -53,7 +51,8 @@ export function focusStopOverlay(
         paint: {
           "circle-color": color,
           "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 6, 16, 9.5],
-          "circle-stroke-color": RING,
+          // Anneau du blanc des autres zones d'arrêt.
+          "circle-stroke-color": STOP_FILL,
           "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, 3, 16, 4],
         },
       },
