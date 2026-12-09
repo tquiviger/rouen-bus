@@ -24,3 +24,10 @@ export {
   serviceTimeToInstant,
 } from "./service-time.ts";
 export type { Commune, StopArea } from "./stop-area.ts";
+export type {
+  Departure,
+  DepartureGroup,
+  ServiceDates,
+  StopDepartures,
+} from "./stop-departures.ts";
+export { SERVICE_DATES_FILE, stopDeparturesFile } from "./stop-departures.ts";
