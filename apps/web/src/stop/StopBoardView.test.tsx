@@ -172,7 +172,9 @@ describe("StopBoardView avec la carte d'un sens", () => {
           render: (_line, _row, departures) => (
             <canvas
               data-departures={departures
-                .map(({ serviceDate, wait, kind }) => `${serviceDate} ${wait} ${kind}`)
+                .map(
+                  ({ scheduledAt, wait, kind }) => `${scheduledAt.toISOString()} ${wait} ${kind}`,
+                )
                 .join(";")}
             />
           ),
@@ -180,7 +182,7 @@ describe("StopBoardView avec la carte d'un sens", () => {
       />,
     );
     expect(html).toContain(
-      'data-departures="20261211 &lt; 1 min theoretical;20261211 3 min theoretical;20261211 7 min theoretical"',
+      'data-departures="2026-12-11T07:00:00.000Z &lt; 1 min theoretical;2026-12-11T07:03:00.000Z 3 min theoretical;2026-12-11T07:07:00.000Z 7 min theoretical"',
     );
   });
 

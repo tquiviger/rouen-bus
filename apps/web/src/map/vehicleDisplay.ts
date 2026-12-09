@@ -1,11 +1,9 @@
 import {
-  addDays,
   feedStatus,
   type LineVehicle,
   type LineVehicles,
-  networkDate,
+  SAME_SERVICE_DAY_MS,
   STALE_AFTER_SECONDS,
-  serviceTimeToInstant,
 } from "@rouen-bus/core";
 import type { RealtimeSnapshot } from "../stop/realtimeDisplay.ts";
 import type { FocusDeparture, MapFocus } from "./mapFocus.ts";
@@ -160,8 +158,9 @@ function lineDisplay(reading: Reading, direction: 0 | 1 | null): VehicleDisplay 
 /**
  * Véhicules des passages listés, joints par trajet quel que soit le temps réel du passage. Les
  * autres véhicules de la ligne sont masqués. Le flux ne date pas les trajets, et un trajet
- * revient chaque jour de son service : dans le doute, pas de véhicule. Seul le premier passage
- * listé d'un trajet peut recevoir le sien, s'il est d'une journée de service en cours.
+ * revient chaque jour de son service : le véhicule va au premier passage listé de son trajet qui
+ * n'est pas supprimé et tombe à moins de 12 h. Un véhicule en route passe bien avant ; deux
+ * courses d'un même trajet sont à 24 h l'une de l'autre.
  */
 function focusDisplay(
   reading: Reading,
@@ -180,12 +179,15 @@ function focusDisplay(
   for (const vehicle of reading.vehicles) {
     if (!byTrip.has(vehicle.trip_id)) byTrip.set(vehicle.trip_id, vehicle);
   }
-  const inProgress = servicesInProgress(nowMs);
-  const followed = departures.map((departure, index): FollowedDeparture => {
-    const first = departures.findIndex((other) => other.tripId === departure.tripId) === index;
-    const eligible =
-      first && departure.kind !== "cancelled" && inProgress.includes(departure.serviceDate);
-    return { departure, vehicle: eligible ? (byTrip.get(departure.tripId) ?? null) : null };
+  const eligible = (departure: FocusDeparture) =>
+    departure.kind !== "cancelled" &&
+    Math.abs(departure.scheduledAt.getTime() - nowMs) < SAME_SERVICE_DAY_MS;
+  const followed = departures.map((departure): FollowedDeparture => {
+    const first = departures.find((other) => other.tripId === departure.tripId && eligible(other));
+    return {
+      departure,
+      vehicle: first === departure ? (byTrip.get(departure.tripId) ?? null) : null,
+    };
   });
 
   const dimmed = reading.state === "dimmed";
@@ -201,19 +203,6 @@ function focusDisplay(
     summary: { status: dimmed ? staleMessage(reading.age) : "", age: ageText(reading.age) },
     followed,
   };
-}
-
-/**
- * Journée de service commencée en dernier à `nowMs`, et la précédente, dont des trajets roulent
- * encore après minuit. Une journée ne commence pas toujours à minuit : 23:00 la veille du passage
- * à l'heure d'été, 01:00 au passage à l'heure d'hiver.
- */
-function servicesInProgress(nowMs: number): readonly string[] {
-  const started = (date: string) => serviceTimeToInstant(date, 0).getTime() <= nowMs;
-  const date = networkDate(new Date(nowMs));
-  const next = addDays(date, 1);
-  const current = started(next) ? next : started(date) ? date : addDays(date, -1);
-  return [current, addDays(current, -1)];
 }
 
 function vehicleFeature(

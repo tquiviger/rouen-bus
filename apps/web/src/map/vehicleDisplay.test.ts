@@ -168,16 +168,15 @@ describe("vehicleDisplay", () => {
 
 describe("vehicleDisplay avec une mise au point", () => {
   const stopArea = { id: "tcar-st-tarts", name: "Théâtre des Arts", lon: 1.09333, lat: 49.4431 };
-  // Réponse reçue le 11 décembre 2026 à 08:00 à Rouen : seule l'horloge du client compte pour
-  // la journée de service, les positions vieillissent depuis la réception.
+  // Réponse reçue le 11 décembre 2026 à 08:00 à Rouen : seule l'horloge du client situe les
+  // passages, les positions vieillissent depuis la réception.
   const MORNING = Date.parse("2026-12-11T07:00:00Z");
-  const TODAY = "20261211";
   const listedAt = (
     tripId: string,
     wait: string,
     kind: FocusDeparture["kind"],
-    serviceDate = TODAY,
-  ): FocusDeparture => ({ tripId, serviceDate, wait, kind });
+    scheduledAt = "2026-12-11T07:10:00Z",
+  ): FocusDeparture => ({ tripId, scheduledAt: new Date(scheduledAt), wait, kind });
   // Rames du sens 0 dans la fixture : TCAR:2759 (832), TCAR:2745 (846), TCAR:2803 (834).
   const departures: MapFocus["departures"] = [
     listedAt("TCAR:2759", "3 min", "realtime"),
@@ -240,43 +239,49 @@ describe("vehicleDisplay avec une mise au point", () => {
     ]);
   });
 
+  it("donne le véhicule au second passage d'une boucle dont le premier est supprimé", () => {
+    const loop = focused(metro, [
+      listedAt("TCAR:2759", "3 min", "cancelled"),
+      listedAt("TCAR:2759", "25 min", "theoretical", "2026-12-11T07:25:00Z"),
+    ]);
+    expect(drawn(loop)).toEqual([["TCAR:Vehicle::832:LOC", "25 min"]]);
+    expect(loop.followed.map(({ vehicle }) => vehicle?.vehicle_id ?? null)).toEqual([
+      null,
+      "TCAR:Vehicle::832:LOC",
+    ]);
+  });
+
   it("ne prête pas le véhicule d'aujourd'hui au même trajet de demain", () => {
     // Sens peu fréquent : le trajet est passé il y a 5 min, son véhicule roule encore.
     const tomorrow = focused(metro, [
       listedAt("TCAR:2745", "14 min", "theoretical"),
-      listedAt("TCAR:2759", "demain 07:10", "theoretical", "20261212"),
+      listedAt("TCAR:2759", "demain 07:55", "theoretical", "2026-12-12T06:55:00Z"),
     ]);
     expect(drawn(tomorrow)).toEqual([["TCAR:Vehicle::846:LOC", "14 min"]]);
     expect(tomorrow.followed[1]?.vehicle).toBeNull();
   });
 
-  it("donne le véhicule au trajet d'hier encore en cours après minuit, pas à celui d'aujourd'hui", () => {
-    // 00:10 à Rouen le 12 décembre.
+  it("ne prête pas, après minuit, le véhicule du trajet d'hier à celui de cette nuit", () => {
+    // Ligne de nuit, 00:10 à Rouen le 12 décembre : la course de 24:00 d'hier roule encore, la
+    // liste propose déjà celle de 24:00 cette nuit, dans près de 24 h.
     const night = focused(
       metro,
-      [
-        listedAt("TCAR:2759", "5 min", "realtime", "20261211"),
-        listedAt("TCAR:2759", "23:55", "theoretical", "20261212"),
-      ],
+      [listedAt("TCAR:2759", "23:50", "theoretical", "2026-12-12T23:00:00Z")],
       0,
       Date.parse("2026-12-11T23:10:00Z"),
     );
-    expect(drawn(night)).toEqual([["TCAR:Vehicle::832:LOC", "5 min"]]);
-    expect(night.followed.map(({ vehicle }) => vehicle?.vehicle_id ?? null)).toEqual([
-      "TCAR:Vehicle::832:LOC",
-      null,
-    ]);
+    expect(drawn(night)).toEqual([]);
+    expect(night.followed[0]?.vehicle).toBeNull();
   });
 
-  it("suit la journée de service, pas la date civile, un soir de passage à l'heure d'été", () => {
-    // 23:30 à Rouen le 28 mars 2026 : la journée du 29 a commencé à 23:00.
+  it("garde la règle des 12 h un soir de passage à l'heure d'été", () => {
+    // 23:30 à Rouen le 28 mars 2026 : le même trajet revient 23 h plus tard en temps réel.
     const lateEvening = Date.parse("2026-03-28T22:30:00Z");
-    const on = (serviceDate: string) =>
-      focused(metro, [listedAt("TCAR:2759", "20 min", "realtime", serviceDate)], 0, lateEvening)
+    const at = (scheduledAt: string) =>
+      focused(metro, [listedAt("TCAR:2759", "-", "realtime", scheduledAt)], 0, lateEvening)
         .followed[0]?.vehicle?.vehicle_id ?? null;
-    expect(on("20260329")).toBe("TCAR:Vehicle::832:LOC");
-    expect(on("20260328")).toBe("TCAR:Vehicle::832:LOC");
-    expect(on("20260327")).toBeNull();
+    expect(at("2026-03-28T22:50:00Z")).toBe("TCAR:Vehicle::832:LOC");
+    expect(at("2026-03-29T21:50:00Z")).toBeNull();
   });
 
   it("ne dessine ni ne suit un véhicule dont la position a plus de 2 minutes", () => {

@@ -37,7 +37,7 @@ describe("focusFrame", () => {
     ({ ...(metro.vehicles[0] as LineVehicle), lon, lat }) as LineVehicle;
   const departure = (tripId: string) => ({
     tripId,
-    serviceDate: "20261211",
+    scheduledAt: new Date("2026-12-11T07:10:00Z"),
     wait: "3 min",
     kind: "realtime" as const,
   });

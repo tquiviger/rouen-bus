@@ -53,7 +53,7 @@ function departureWait(departure: UpcomingDeparture, now: Date): string {
 function mapDepartures(row: DirectionRow, now: Date): FocusDeparture[] {
   return row.departures.map((departure) => ({
     tripId: departure.tripId,
-    serviceDate: departure.serviceDate,
+    scheduledAt: departure.scheduledAt,
     wait: departureWait(departure, now),
     kind: departure.cancelled
       ? "cancelled"

@@ -1,7 +1,4 @@
-import type { StopDepartures, StopRealtime } from "@rouen-bus/core";
-
-/** Un trajet repasse au même quai 24 h plus tard : la moitié suffit à distinguer les jours. */
-const SAME_SERVICE_DAY_MS = 12 * 3_600_000;
+import { SAME_SERVICE_DAY_MS, type StopDepartures, type StopRealtime } from "@rouen-bus/core";
 
 /** Passage théorique, identifié comme dans le flux temps réel. */
 export type PredictedDeparture = {

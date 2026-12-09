@@ -54,6 +54,7 @@ export { addDays } from "./service-date.ts";
 export {
   NETWORK_TIME_ZONE,
   networkDate,
+  SAME_SERVICE_DAY_MS,
   serviceTimeToInstant,
 } from "./service-time.ts";
 export type { Commune, StopArea } from "./stop-area.ts";

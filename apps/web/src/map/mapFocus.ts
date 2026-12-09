@@ -15,8 +15,8 @@ export type MapFocus = {
 
 export type FocusDeparture = {
   tripId: string;
-  /** Journée de service (AAAAMMJJ) : le même trajet revient chaque jour de son service. */
-  serviceDate: string;
+  /** Heure prévue : le même trajet revient chaque jour de son service. */
+  scheduledAt: Date;
   /** Attente telle que la liste l'affiche (« 3 min », « 14:32 ») : la carte ne recalcule rien. */
   wait: string;
   kind: "realtime" | "theoretical" | "cancelled";
