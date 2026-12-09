@@ -60,3 +60,9 @@
 .advance {
   color: var(--color-text-secondary);
 }
+
+.cancelled {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}

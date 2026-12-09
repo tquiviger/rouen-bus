@@ -9,6 +9,7 @@ import {
   serviceTimeToInstant,
 } from "@rouen-bus/core";
 import { headsignLabel } from "./headsignLabel.ts";
+import type { Predict } from "./realtimeJoin.ts";
 
 /** Passages affichés par sens dans la vue « Par ligne ». */
 export const DEPARTURES_PER_ROW = 3;
@@ -20,16 +21,22 @@ export const HORIZON_DAYS = 7;
 const MAIN_BRANCH_SHARE = 0.1;
 /** Attente à partir de laquelle un premier passage de la journée signale une fin de service. */
 const SERVICE_ENDED_WAIT_MS = 60 * 60_000;
+/** Avec le temps réel, un passage dont l'horaire est dépassé depuis moins longtemps peut être à venir. */
+const LATE_LOOKBACK_SECONDS = 60 * 60;
 
-/** Passage théorique à venir. */
+/** Passage à venir, théorique ou temps réel. */
 export type UpcomingDeparture = {
-  /** Avec tripId, stopId et stopSequence : clé de jointure avec le temps réel (#24). */
+  /** Avec tripId, stopId et stopSequence : clé de jointure avec le temps réel. */
   serviceDate: string;
   tripId: string;
   /** Quai. */
   stopId: string;
   stopSequence: number;
   scheduledAt: Date;
+  /** Heure prévue par le temps réel, null pour un passage théorique. */
+  realtimeAt: Date | null;
+  /** Trajet supprimé ou quai non desservi : affiché à son horaire, marqué « supprimé ». */
+  cancelled: boolean;
   /** Girouette nettoyée par headsignLabel. */
   terminus: string;
 };
@@ -60,7 +67,7 @@ export type TimedDeparture = UpcomingDeparture & { line: Line; direction: 0 | 1 
 export type StopBoard = {
   /** Dans l'ordre du réseau. */
   lines: readonly LineBlock[];
-  /** Tous sens confondus, triés par heure. */
+  /** Tous sens confondus, triés par heure de passage. */
   byTime: readonly TimedDeparture[];
   /** « empty » : aucun passage dans les HORIZON_DAYS jours. */
   status: "running" | "serviceEnded" | "empty";
@@ -81,6 +88,14 @@ type Row = {
 };
 
 const DIRECTION_ORDER = [0, 1, null] as const;
+
+/** Heure de passage affichée : la prévision temps réel quand elle existe. */
+export function departureTime(departure: UpcomingDeparture): Date {
+  return departure.realtimeAt ?? departure.scheduledAt;
+}
+
+const byDepartureTime = (a: UpcomingDeparture, b: UpcomingDeparture) =>
+  departureTime(a).getTime() - departureTime(b).getTime();
 
 /** Terminus qui reçoivent au moins MAIN_BRANCH_SHARE des départs, du plus servi au moins servi. */
 function directionLabel(groups: readonly { group: DepartureGroup; terminus: string }[]): string {
@@ -129,13 +144,15 @@ type ServiceDayWindow = {
 
 /**
  * Prépare une fois les données d'un arrêt, puis calcule le tableau des passages à un instant.
- * La fonction rendue se rappelle à chaque minute sans tout recalculer.
+ * La fonction rendue se rappelle à chaque minute sans tout recalculer. Avec `predict`, l'heure
+ * prévue remplace l'horaire, un passage supprimé reste à son horaire, et chaque liste est triée
+ * par heure de passage.
  */
 export function createStopBoard({
   departures,
   serviceDates,
   lines,
-}: StopBoardInput): (now: Date) => StopBoard {
+}: StopBoardInput): (now: Date, predict?: Predict) => StopBoard {
   const calendar = buildServiceCalendar(
     [],
     Object.entries(serviceDates).flatMap(([serviceId, dates]) =>
@@ -157,7 +174,8 @@ export function createStopBoard({
     blocks.push({ line, rows, singleDirection: singleDirection(lineGroups) });
   }
 
-  return (now) => {
+  return (now, predict) => {
+    const lookback = predict ? LATE_LOOKBACK_SECONDS : 0;
     const today = networkDate(now);
     // La veille en tête : ses trajets après minuit (horaires ≥ 24:00) peuvent être à venir.
     const days: ServiceDayWindow[] = Array.from({ length: HORIZON_DAYS + 2 }, (_, offset) => {
@@ -181,31 +199,34 @@ export function createStopBoard({
         if (filledOn === null && found.length >= limit) filledOn = dayIndex - 1;
         for (const { group, terminus } of row.groups) {
           let taken = 0;
-          for (let i = firstIndexAtOrAfter(group, day.elapsed); i < group.departures.length; i++) {
+          const start = firstIndexAtOrAfter(group, day.elapsed - lookback);
+          for (let i = start; i < group.departures.length; i++) {
             const departure = group.departures[i];
             if (!departure || !day.active[departure[1]]) continue;
             const [time, , tripId, stopSequence] = departure;
-            found.push({
-              time,
-              day,
-              departure: {
-                serviceDate: day.date,
-                tripId,
-                stopId: group.stopId,
-                stopSequence,
-                scheduledAt: serviceTimeToInstant(day.date, time),
-                terminus,
-              },
-            });
+            const scheduledAt = serviceTimeToInstant(day.date, time);
+            const key = {
+              serviceDate: day.date,
+              tripId,
+              stopId: group.stopId,
+              stopSequence,
+              scheduledAt,
+            };
+            const prediction = predict?.(key) ?? null;
+            const cancelled = prediction !== null && "cancelled" in prediction;
+            const realtimeAt =
+              prediction !== null && "realtimeAt" in prediction ? prediction.realtimeAt : null;
+            if ((realtimeAt ?? scheduledAt).getTime() < now.getTime()) continue;
+            found.push({ time, day, departure: { ...key, realtimeAt, cancelled, terminus } });
             if (++taken === limit) break;
           }
         }
       }
-      found.sort((a, b) => a.departure.scheduledAt.getTime() - b.departure.scheduledAt.getTime());
+      found.sort((a, b) => byDepartureTime(a.departure, b.departure));
       const next = found[0];
       const ended =
         next !== undefined &&
-        next.departure.scheduledAt.getTime() - now.getTime() >= SERVICE_ENDED_WAIT_MS &&
+        departureTime(next.departure).getTime() - now.getTime() >= SERVICE_ENDED_WAIT_MS &&
         !row.groups.some(({ group }) =>
           group.departures.some(([time, service]) => time < next.time && next.day.active[service]),
         );
@@ -233,7 +254,7 @@ export function createStopBoard({
         lineBlocks.push({ line: block.line, rows, singleDirection: block.singleDirection });
       }
     }
-    byTime.sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime());
+    byTime.sort(byDepartureTime);
 
     const allRows = lineBlocks.flatMap((block) => block.rows);
     return {

@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Link } from "../router/Router.tsx";
 import { searchIndexLoader } from "../search/searchIndexLoader.ts";
+import {
+  createRealtimePoller,
+  documentVisibility,
+  fetchStopRealtime,
+  startTicker,
+} from "../stop/livePolling.ts";
+import { displayedRealtime, type RealtimeSnapshot } from "../stop/realtimeDisplay.ts";
+import { createPredictions } from "../stop/realtimeJoin.ts";
 import { StopBoardView } from "../stop/StopBoardView.tsx";
 import { createStopBoard } from "../stop/stopBoard.ts";
 import { loadStopData, type StopData, StopNotFoundError } from "../stop/stopData.ts";
@@ -9,8 +17,13 @@ import styles from "./Page.module.css";
 import { Page } from "./Page.tsx";
 import { PageLoading } from "./PageLoading.tsx";
 
-/** Les attentes se comptent en minutes entières : un rafraîchissement par demi-minute suffit. */
-const CLOCK_TICK_MS = 30_000;
+/**
+ * Les attentes se comptent en minutes entières : un rafraîchissement par demi-minute suffit. Le
+ * temps réel est relu au même rythme, que la fonction et le CDN gardent 20 s en cache.
+ */
+const TICK_MS = 30_000;
+
+const NO_REALTIME: RealtimeSnapshot = { response: null, receivedAtMs: null, settled: false };
 
 type DataState =
   | { status: "loading" }
@@ -18,28 +31,29 @@ type DataState =
   | { status: "notFound" }
   | { status: "error" };
 
-/** Heure courante, à l'arrêt pendant que l'onglet est caché et remise à jour dès son retour. */
-function useNow(): Date {
+/**
+ * Heure courante et dernier temps réel reçu, relus ensemble à chaque battement. Tout s'arrête
+ * pendant que l'onglet est caché et reprend dès son retour.
+ */
+function useLiveStop(stopAreaId: string): { now: Date; snapshot: RealtimeSnapshot } {
   const [now, setNow] = useState(() => new Date());
+  const [snapshot, setSnapshot] = useState(NO_REALTIME);
   useEffect(() => {
-    let timer: ReturnType<typeof setInterval> | undefined;
-    const start = () => {
-      clearInterval(timer);
+    setSnapshot(NO_REALTIME);
+    const poller = createRealtimePoller(
+      (signal) => fetchStopRealtime(stopAreaId, signal),
+      setSnapshot,
+    );
+    const stopTicker = startTicker(TICK_MS, documentVisibility, () => {
       setNow(new Date());
-      timer = setInterval(() => setNow(new Date()), CLOCK_TICK_MS);
-    };
-    const onVisibilityChange = () => {
-      if (document.hidden) clearInterval(timer);
-      else start();
-    };
-    if (!document.hidden) start();
-    document.addEventListener("visibilitychange", onVisibilityChange);
+      poller.refresh();
+    });
     return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
+      stopTicker();
+      poller.stop();
     };
-  }, []);
-  return now;
+  }, [stopAreaId]);
+  return { now, snapshot };
 }
 
 export default function StopPage({ stopAreaId }: { stopAreaId: string }) {
@@ -51,7 +65,7 @@ export default function StopPage({ stopAreaId }: { stopAreaId: string }) {
   const [dataState, setDataState] = useState<DataState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [view, setView] = useState(() => readStopView(browserStorage()));
-  const now = useNow();
+  const { now, snapshot } = useLiveStop(stopAreaId);
 
   useEffect(() => searchIndexLoader.load(), []);
 
@@ -79,7 +93,16 @@ export default function StopPage({ stopAreaId }: { stopAreaId: string }) {
         : null,
     [index, dataState],
   );
-  const board = useMemo(() => boardAt?.(now) ?? null, [boardAt, now]);
+  const realtime = useMemo(() => displayedRealtime(snapshot, now.getTime()), [snapshot, now]);
+  const departures = dataState.status === "ready" ? dataState.data.departures : null;
+  const predict = useMemo(
+    () =>
+      realtime.response === null || departures === null
+        ? undefined
+        : createPredictions(realtime.response, departures),
+    [realtime.response, departures],
+  );
+  const board = useMemo(() => boardAt?.(now, predict) ?? null, [boardAt, now, predict]);
 
   if (indexState.status === "error" || dataState.status === "error") {
     return (
@@ -128,6 +151,7 @@ export default function StopPage({ stopAreaId }: { stopAreaId: string }) {
         board={board}
         now={now}
         view={view}
+        realtime={realtime.status}
         onViewChange={(next) => {
           setView(next);
           writeStopView(browserStorage(), next);

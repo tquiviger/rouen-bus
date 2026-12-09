@@ -6,7 +6,7 @@ const GENERATED_AT = 1_796_744_300;
 const RECEIVED_AT_MS = 5_000_000;
 
 function response(feeds: StopRealtime["feeds"]): StopRealtime {
-  return { generated_at: GENERATED_AT, status: "live", feeds, passages: [] };
+  return { generated_at: GENERATED_AT, status: "live", feeds, passages: [], cancelled_trips: [] };
 }
 
 const tcar: StopRealtime["feeds"][number] = {

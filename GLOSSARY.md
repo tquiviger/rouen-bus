@@ -79,8 +79,12 @@ Fichier GTFS-RT publié en continu par chaque exploitant, qui donne les passages
 _À éviter_ : API temps réel
 
 **Temps réel périmé** :
-Temps réel d'une zone d'arrêt qui n'est plus fiable en entier : le flux d'un de ses exploitants a plus de 2 minutes, d'après son horodatage, ou est en panne alors que d'autres répondent. Les passages reçus restent affichés, avec une mention.
+Temps réel d'une zone d'arrêt qui n'est plus fiable en entier : le flux d'un de ses exploitants a plus de 2 minutes, d'après son horodatage, ou est en panne alors que d'autres répondent. Seuls les passages des flux à jour sont affichés : les départs des autres exploitants reprennent leur horaire théorique, avec une mention. L'âge d'un flux compte aussi le temps passé en cache.
 _À éviter_ : obsolète, expiré
+
+**Passage supprimé** :
+Départ qui n'aura pas lieu : trajet supprimé en entier, ou quai que le trajet ne dessert pas. Il reste affiché à son horaire, barré, avec la mention « supprimé ».
+_À éviter_ : annulé
 
 **Retard** :
 Écart entre un passage temps réel et le passage théorique correspondant. Une avance est un retard négatif.

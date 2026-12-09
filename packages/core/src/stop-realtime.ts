@@ -32,6 +32,14 @@ export interface RealtimePassage {
   skipped: boolean;
 }
 
+/** Trajet supprimé en entier : aucun de ses passages n'a lieu. */
+export interface CancelledTrip {
+  operator: string;
+  trip_id: string;
+  /** Journée de service (AAAAMMJJ), null si le flux ne la publie pas. */
+  start_date: string | null;
+}
+
 /** Réponse de `GET /api/stops/{stopAreaId}/realtime`. */
 export interface StopRealtime {
   /** Heure de génération de la réponse, en secondes POSIX. */
@@ -42,6 +50,8 @@ export interface StopRealtime {
   feeds: RealtimeFeedStatus[];
   /** Triés par heure prévue. Les passages de plus d'une minute dans le passé sont retirés. */
   passages: RealtimePassage[];
+  /** Trajets supprimés des exploitants lus, qu'ils desservent ou non la zone d'arrêt. */
+  cancelled_trips: CancelledTrip[];
 }
 
 /**

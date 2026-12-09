@@ -19,7 +19,7 @@ Aucune variable d'environnement n'est nécessaire pour l'instant.
 
 | Commande | Rôle |
 | --- | --- |
-| `pnpm dev` | Lance le front en local |
+| `pnpm dev` | Lance le front en local, avec `GET /api/stops/{stopAreaId}/realtime` branché sur les vrais flux temps réel (après `pnpm data:build`) |
 | `pnpm build` | Construit le front dans `apps/web/dist`, avec les données déjà générées |
 | `pnpm build:prod` | Build de production : `data:fetch`, puis `data:build`, puis `build`. S'arrête à la première erreur |
 | `pnpm data:fetch` | Télécharge et décompresse le GTFS du jour dans `packages/pipeline/.cache/gtfs` |

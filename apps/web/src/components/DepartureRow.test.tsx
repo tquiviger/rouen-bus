@@ -10,6 +10,15 @@ const at = (minutes: number) => new Date(now.getTime() + minutes * 60_000);
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("DepartureRow", () => {
+  it("dit qu'un passage est supprimé, à son horaire", () => {
+    const html = renderToString(
+      <DepartureRow terminus="Tamarelle" scheduledAt={at(7)} cancelled now={now} />,
+    );
+
+    expect(text(html)).toContain("Tamarelle 7 min supprimé");
+    expect(html).not.toContain("Horaire théorique");
+  });
+
   it("présente un passage théorique comme tel", () => {
     const html = renderToString(
       <DepartureRow terminus="Tamarelle" scheduledAt={at(7)} now={now} />,

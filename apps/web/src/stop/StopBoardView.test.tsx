@@ -1,9 +1,12 @@
-import type { Line, ServiceDates, StopDepartures } from "@rouen-bus/core";
+import type { Line, ServiceDates, StopDepartures, StopRealtime } from "@rouen-bus/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { RealtimeDisplayStatus } from "./realtimeDisplay.ts";
+import { createPredictions } from "./realtimeJoin.ts";
 import { StopBoardView } from "./StopBoardView.tsx";
 import fixture from "./stopBoard.fixture.json" with { type: "json" };
-import { createStopBoard } from "./stopBoard.ts";
+import { createStopBoard, type StopBoard } from "./stopBoard.ts";
+import realtimeFixture from "./stopRealtime.fixture.json" with { type: "json" };
 
 const input = (departures: StopDepartures) => ({
   departures,
@@ -14,9 +17,23 @@ const theatre = fixture.stops.theatre as unknown as StopDepartures;
 
 function render(departures: StopDepartures, iso: string, view: "line" | "hour") {
   const now = new Date(iso);
-  const board = createStopBoard(input(departures))(now);
+  return renderBoard(createStopBoard(input(departures))(now), now, view, "pending");
+}
+
+function renderBoard(
+  board: StopBoard,
+  now: Date,
+  view: "line" | "hour",
+  realtime: RealtimeDisplayStatus,
+) {
   const html = renderToStaticMarkup(
-    <StopBoardView board={board} now={now} view={view} onViewChange={() => {}} />,
+    <StopBoardView
+      board={board}
+      now={now}
+      view={view}
+      realtime={realtime}
+      onViewChange={() => {}}
+    />,
   );
   // Texte lu par l'usager, balises retirées.
   return html
@@ -59,5 +76,55 @@ describe("StopBoardView", () => {
     expect(render(empty, "2026-12-11T07:00:00Z", "line")).toContain(
       "Aucun passage prévu à cet arrêt dans les 7 prochains jours.",
     );
+  });
+});
+
+describe("StopBoardView avec le temps réel", () => {
+  // Théâtre des Arts le 8 décembre 2026 à 18:12:03, réponse réelle de la fonction temps réel.
+  const realtime = realtimeFixture.realtime as StopRealtime;
+  const now = new Date(realtime.generated_at * 1000);
+  const departures = realtimeFixture.departures as unknown as StopDepartures;
+  const boardAt = createStopBoard({
+    departures,
+    serviceDates: realtimeFixture.serviceDates as ServiceDates,
+    lines: realtimeFixture.lines as Line[],
+  });
+  const board = boardAt(now, createPredictions(realtime, departures));
+
+  it("distingue les passages temps réel et leur retard dans la vue « Par ligne »", () => {
+    const text = renderBoard(board, now, "line", "live");
+    expect(text).toContain(
+      "Vers Georges Braque ou Technopôle 1 min Temps réel +2 min de retard Georges Braque",
+    );
+    expect(text).toContain("Vers CHU Charles Nicolle 4 min Temps réel 8 min 12 min");
+  });
+
+  it("barre un passage supprimé et le dit, dans les deux vues", () => {
+    const predict = createPredictions(realtime, departures);
+    const cancelled = boardAt(now, (departure) =>
+      departure.tripId === "TCAR:2272" ? { cancelled: true } : predict(departure),
+    );
+
+    expect(renderBoard(cancelled, now, "line", "live")).toContain(
+      "Georges Braque 2 min supprimé Technopôle",
+    );
+    expect(renderBoard(cancelled, now, "hour", "live")).toContain(
+      "Ligne Métro Technopôle 2 min supprimé",
+    );
+  });
+
+  it("passe l'heure prévue à la vue « Par heure »", () => {
+    const text = renderBoard(board, now, "hour", "live");
+    expect(text).toContain("Ligne Métro Boulingrin < 1 min Temps réel +1 min de retard");
+  });
+
+  it.each([
+    ["pending", "Horaires théoriques."],
+    ["live", "Temps réel. Les horaires sans icône sont théoriques."],
+    ["partial", "Temps réel partiel. Les horaires sans icône sont théoriques."],
+    ["unavailable", "Temps réel indisponible pour le moment. Horaires théoriques."],
+  ] as const)("annonce l'état « %s » du temps réel dans les deux vues", (status, notice) => {
+    expect(renderBoard(board, now, "line", status)).toContain(notice);
+    expect(renderBoard(board, now, "hour", status)).toContain(notice);
   });
 });

@@ -1,4 +1,8 @@
-import { decodeTripUpdates, type StopTimeUpdate } from "./decode-trip-updates.ts";
+import {
+  type CancelledTrip,
+  decodeTripUpdates,
+  type StopTimeUpdate,
+} from "./decode-trip-updates.ts";
 
 export const OPERATORS = ["TCAR", "TAE", "TNI"] as const;
 export type Operator = (typeof OPERATORS)[number];
@@ -11,6 +15,7 @@ export type FeedResult =
       /** Horodatage d'en-tête du flux, en secondes POSIX. */
       readonly timestamp: number | null;
       readonly stopTimeUpdates: readonly StopTimeUpdate[];
+      readonly cancelledTrips: readonly CancelledTrip[];
     }
   | { readonly operator: Operator; readonly ok: false; readonly error: string };
 
