@@ -1,0 +1,19 @@
+.title {
+  margin: 0;
+  padding-bottom: var(--space-2);
+  border-bottom: var(--rule-width-strong) solid var(--color-rule-strong);
+  font-size: var(--text-label);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  border-bottom: var(--rule-width) solid var(--color-rule);
+}
