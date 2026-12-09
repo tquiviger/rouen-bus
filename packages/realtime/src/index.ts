@@ -5,6 +5,13 @@ export {
   type StopTimeUpdate,
 } from "./decode-trip-updates.ts";
 export {
+  createFeedReader,
+  type FeedReader,
+  type FeedReaderOptions,
+  type FeedReadResult,
+  type FeedSource,
+} from "./feed-reader.ts";
+export {
   createRealtimeReader,
   type FeedResult,
   feedUrl,
