@@ -45,12 +45,12 @@ export type DirectionMap = {
 };
 
 /** Attente d'un passage telle que la rangée l'affiche. Un passage supprimé garde son horaire. */
-export function departureWait(departure: UpcomingDeparture, now: Date): string {
+function departureWait(departure: UpcomingDeparture, now: Date): string {
   return formatWait(departure.cancelled ? departure.scheduledAt : departureTime(departure), now);
 }
 
 /** Passages d'une rangée pour la carte de son sens : la carte n'en recalcule pas l'attente. */
-export function mapDepartures(row: DirectionRow, now: Date): FocusDeparture[] {
+function mapDepartures(row: DirectionRow, now: Date): FocusDeparture[] {
   return row.departures.map((departure) => ({
     tripId: departure.tripId,
     wait: departureWait(departure, now),

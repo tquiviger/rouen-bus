@@ -201,8 +201,8 @@ describe("vehicleDisplay avec une mise au point", () => {
       null,
       "TCAR:Vehicle::846:LOC",
     ]);
-    // Réponse antérieure à #128, restée en cache : le véhicule n'a pas de zone d'arrêt courante.
-    expect(followed[0]?.vehicle?.current_stop).toBeUndefined();
+    // Réponse antérieure à #128, restée en cache : sans le champ, comme sans zone d'arrêt courante.
+    expect(followed[0]?.vehicle?.current_stop).toBeNull();
   });
 
   it("ne suit pas le véhicule d'un passage supprimé", () => {

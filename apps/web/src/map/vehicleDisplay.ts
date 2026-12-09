@@ -52,8 +52,8 @@ export type VehicleSummary = { status: string; age: string };
 
 /**
  * Passage de la mise au point et son véhicule suivi : null pour un passage supprimé, un trajet
- * sans position, ou de plus de 2 min, et quand les positions sont indisponibles.
- * `vehicle.current_stop` manque dans une réponse mise en cache avant #128.
+ * sans position, ou de plus de 2 min, et pour tous quand l'état n'est ni `shown` ni `dimmed` :
+ * lire `state` pour dire pourquoi, pas la longueur de la liste.
  */
 export type FollowedDeparture = { departure: FocusDeparture; vehicle: LineVehicle | null };
 
@@ -112,10 +112,13 @@ function readVehicles(
   if (status === "unavailable") return { state: "removed" };
   return {
     state: status === "stale" ? "dimmed" : "shown",
-    vehicles: response.vehicles.filter(
-      (vehicle) =>
-        response.generated_at - vehicle.timestamp + elapsedSeconds <= STALE_AFTER_SECONDS,
-    ),
+    vehicles: response.vehicles
+      .filter(
+        (vehicle) =>
+          response.generated_at - vehicle.timestamp + elapsedSeconds <= STALE_AFTER_SECONDS,
+      )
+      // Absente d'une réponse mise en cache avant #128 : lue comme inconnue.
+      .map((vehicle) => ({ ...vehicle, current_stop: vehicle.current_stop ?? null })),
     age: response.feed?.age == null ? null : response.feed.age + elapsedSeconds,
     clockOffsetMs: receivedAtMs - response.generated_at * 1000,
   };
@@ -157,11 +160,17 @@ function lineDisplay(reading: Reading, direction: 0 | 1 | null): VehicleDisplay 
  * fois, avec la première attente.
  */
 function focusDisplay(reading: Reading, departures: readonly FocusDeparture[]): VehicleDisplay {
+  if (!("vehicles" in reading)) {
+    return {
+      state: reading.state,
+      vehicles: NONE,
+      summary: FOCUS_SUMMARIES[reading.state],
+      followed: departures.map((departure) => ({ departure, vehicle: null })),
+    };
+  }
   const byTrip = new Map<string, LineVehicle>();
-  if (reading.state === "shown" || reading.state === "dimmed") {
-    for (const vehicle of reading.vehicles) {
-      if (!byTrip.has(vehicle.trip_id)) byTrip.set(vehicle.trip_id, vehicle);
-    }
+  for (const vehicle of reading.vehicles) {
+    if (!byTrip.has(vehicle.trip_id)) byTrip.set(vehicle.trip_id, vehicle);
   }
   const followed = departures.map(
     (departure): FollowedDeparture => ({
@@ -169,15 +178,6 @@ function focusDisplay(reading: Reading, departures: readonly FocusDeparture[]): 
       vehicle: departure.kind === "cancelled" ? null : (byTrip.get(departure.tripId) ?? null),
     }),
   );
-  if (reading.state !== "shown" && reading.state !== "dimmed") {
-    const summary =
-      reading.state === "removed"
-        ? REMOVED.summary
-        : reading.state === "uncovered"
-          ? UNCOVERED_FOCUS_SUMMARY
-          : NO_SUMMARY;
-    return { state: reading.state, vehicles: NONE, summary, followed };
-  }
 
   const dimmed = reading.state === "dimmed";
   const drawn = new Set<string>();
@@ -247,10 +247,11 @@ const UNCOVERED: VehicleDisplay = {
   summary: { status: "La position des véhicules n'est pas publiée pour cette ligne.", age: "" },
   followed: [],
 };
-/** Mise au point : dit pourquoi les passages de la rangée n'auront pas de véhicule. */
-const UNCOVERED_FOCUS_SUMMARY: VehicleSummary = {
-  status: "Cet exploitant ne publie pas la position de ses véhicules.",
-  age: "",
+/** Mise au point sans positions : dit pourquoi les passages de la rangée n'ont pas de véhicule. */
+const FOCUS_SUMMARIES: Record<"pending" | "removed" | "uncovered", VehicleSummary> = {
+  pending: NO_SUMMARY,
+  removed: REMOVED.summary,
+  uncovered: { status: "Cet exploitant ne publie pas la position de ses véhicules.", age: "" },
 };
 
 /**

@@ -188,17 +188,13 @@ export default function LineMap({
   }, [framesTrace, data.bounds]);
 
   // Une seule fois, au premier véhicule suivi : ensuite l'usager déplace la carte à son gré.
-  const [west, south, east, north] =
-    (focusStopArea && focusFrame(focusStopArea, vehicles.followed)) ?? [];
+  const followedFrame = focusStopArea ? focusFrame(focusStopArea, vehicles.followed) : null;
   const framedFollowed = useRef(false);
   useEffect(() => {
-    if (framedFollowed.current || !map.current) return;
-    if (west === undefined || south === undefined || east === undefined || north === undefined) {
-      return;
-    }
+    if (framedFollowed.current || !map.current || !followedFrame) return;
     framedFollowed.current = true;
-    map.current.fitBounds([west, south, east, north], FOCUS_FIT_OPTIONS);
-  }, [west, south, east, north]);
+    map.current.fitBounds(asBounds(followedFrame), FOCUS_FIT_OPTIONS);
+  }, [followedFrame]);
 
   const popup = useOverlayPopup(map, allOverlays);
 

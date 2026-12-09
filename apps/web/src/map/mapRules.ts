@@ -41,8 +41,7 @@ export function initialCamera(bounds: Bounds | null, focus?: MapFocus): InitialC
 
 /**
  * Cadrage d'une carte mise au point sur sa zone d'arrêt et le véhicule du premier passage qui en
- * a un, null s'il n'y en a aucun. La carte ne l'applique qu'une fois : ensuite, l'usager la
- * déplace sans qu'elle recadre.
+ * a un, null s'il n'y en a aucun.
  */
 export function focusFrame(
   stopArea: MapFocus["stopArea"],
