@@ -1,0 +1,150 @@
+.timetable {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.dateField {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.dateLabel {
+  color: var(--color-text-secondary);
+  font-size: var(--text-label);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.dateInput {
+  min-height: 2.75rem;
+  padding-inline: var(--space-3);
+  border: var(--rule-width-strong) solid var(--color-rule-strong);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.letter {
+  font-weight: var(--font-weight-black);
+}
+
+/*
+ * Défile dans les deux sens pour que les en-têtes collants le restent : un conteneur à défilement
+ * horizontal seul capte aussi le collage vertical, qui ne se déclencherait jamais.
+ */
+.scroller {
+  max-height: 70dvh;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  border-block: var(--rule-width-strong) solid var(--color-rule-strong);
+}
+
+.grid {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.grid th,
+.grid td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--rule-width) solid var(--color-rule);
+  background: var(--color-bg);
+}
+
+.grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  border-bottom: var(--rule-width-strong) solid var(--color-rule-strong);
+  vertical-align: bottom;
+}
+
+.corner,
+.stop {
+  position: sticky;
+  left: 0;
+  border-right: var(--rule-width) solid var(--color-rule);
+  text-align: left;
+}
+
+.grid thead .corner {
+  z-index: 3;
+  color: var(--color-text-secondary);
+  font-size: var(--text-label);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.stop {
+  z-index: 1;
+  min-width: 8rem;
+  max-width: 8rem;
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-tight);
+}
+
+.stopLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.stopLink:hover {
+  text-decoration: underline;
+}
+
+.trip {
+  min-width: 3.25rem;
+  font-weight: var(--font-weight-bold);
+  text-align: left;
+}
+
+.trip > span[aria-hidden] {
+  display: flex;
+  flex-direction: column;
+  min-height: 2.5em;
+  justify-content: flex-end;
+}
+
+.hour {
+  white-space: nowrap;
+}
+
+.cell {
+  color: var(--color-scheduled);
+  white-space: nowrap;
+}
+
+.cell[data-next] {
+  color: var(--color-text);
+  font-weight: var(--font-weight-black);
+}
+
+@media (min-width: 48rem) {
+  .stop {
+    min-width: 14rem;
+    max-width: 14rem;
+  }
+}
