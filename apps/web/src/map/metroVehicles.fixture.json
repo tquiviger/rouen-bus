@@ -1,0 +1,193 @@
+{
+  "generated_at": 1796755870,
+  "covered": true,
+  "status": "live",
+  "feed": {
+    "operator": "TCAR",
+    "ok": true,
+    "timestamp": 1796755870,
+    "age": 0
+  },
+  "vehicles": [
+    {
+      "vehicle_id": "TCAR:Vehicle::834:LOC",
+      "trip_id": "TCAR:2803",
+      "direction_id": 0,
+      "lat": 49.41616,
+      "lon": 1.05824,
+      "bearing": 90,
+      "timestamp": 1796755866
+    },
+    {
+      "vehicle_id": "TCAR:Vehicle::838:LOC",
+      "trip_id": "TCAR:4310",
+      "direction_id": 0,
+      "lat": 49.41743,
+      "lon": 1.06063,
+      "bearing": 230,
+      "timestamp": 1796755866
+    },
+    {
+      "vehicle_id": "TCAR:Vehicle::844:LOC",
+      "trip_id": "TCAR:4297",
+      "direction_id": 0,
+      "lat": 49.11239,
+      "lon": 0.7724,
+      "bearing": 106,
+      "timestamp": 1796755866
+    },
+    {
+      "vehicle_id": "TCAR:Vehicle::841:LOC",
+      "trip_id": "TCAR:2737",
+      "direction_id": 0,
+      "lat": 49.41616,
+      "lon": 1.05824,
+      "bearing": 106,
+      "timestamp": 1796755866
+    },
+    {
+      "vehicle_id": "TCAR:Vehicle::857:LOC",
+      "trip_id": "TCAR:4308",
+      "direction_id": 0,
+      "lat": 49.40135,
+      "lon": 1.04205,
+      "bearing": 186,
+      "timestamp": 1796755866
+    },
+    {
+      "vehicle_id": "TCAR:Vehicle::832:LOC",
+      "trip_id": "TCAR:2759",
+      "direction_id": 0,
+      "lat": 49.44712,
+      "lon": 1.1048,
+      "bearing": 112,
+      "timestamp": 1796755866
+    },
+    {
+      "vehicle_id": "TCAR:Vehicle::853:LOC",
+      "trip_id": "TCAR:3849",
+      "direction_id": 1,
+      "lat": 49.40138,
+      "lon": 1.07587,
+      "bearing": 99,
+      "timestamp": 1796755866
+    },
+    {
+      "vehicle_id": "TCAR:Vehicle::848:LOC",
+      "trip_id": "TCAR:4253",
+      "direction_id": 0,
+      "lat": 49.43627,
+      "lon": 1.08722,
+      "bearing": 204,
+      "timestamp": 1796755866
+    },
+    {
+      "vehicle_id": "TCAR:Vehicle::840:LOC",
+      "trip_id": "TCAR:4329",
+      "direction_id": 1,
+      "lat": 49.41558,
+      "lon": 1.05459,
+      "bearing": 11,
+      "timestamp": 1796755866
+    },
+    {
+      "vehicle_id": "TCAR:Vehicle::846:LOC",
+      "trip_id": "TCAR:2745",
+      "direction_id": 0,
+      "lat": 49.42669,
+      "lon": 1.06299,
+      "bearing": 249,
+      "timestamp": 1796755866
+    },
+    {
+      "vehicle_id": "TCAR:Vehicle::835:LOC",
+      "trip_id": "TCAR:2770",
+      "direction_id": 0,
+      "lat": 49.40963,
+      "lon": 1.04839,
+      "bearing": 287,
+      "timestamp": 1796755866
+    },
+    {
+      "vehicle_id": "TCAR:Vehicle::843:LOC",
+      "trip_id": "TCAR:2252",
+      "direction_id": 0,
+      "lat": 49.39266,
+      "lon": 1.0703,
+      "bearing": 193,
+      "timestamp": 1796755866
+    },
+    {
+      "vehicle_id": "TCAR:Vehicle::837:LOC",
+      "trip_id": "TCAR:3787",
+      "direction_id": 1,
+      "lat": 49.41983,
+      "lon": 1.09008,
+      "bearing": 334,
+      "timestamp": 1796755866
+    },
+    {
+      "vehicle_id": "TCAR:Vehicle::845:LOC",
+      "trip_id": "TCAR:3802",
+      "direction_id": 1,
+      "lat": 49.44181,
+      "lon": 1.09046,
+      "bearing": 24,
+      "timestamp": 1796755866
+    },
+    {
+      "vehicle_id": "TCAR:Vehicle::836:LOC",
+      "trip_id": "TCAR:2324",
+      "direction_id": 0,
+      "lat": 49.40916,
+      "lon": 1.08317,
+      "bearing": 215,
+      "timestamp": 1796755866
+    },
+    {
+      "vehicle_id": "TCAR:Vehicle::849:LOC",
+      "trip_id": "TCAR:3330",
+      "direction_id": 1,
+      "lat": 49.4306,
+      "lon": 1.07901,
+      "bearing": 69,
+      "timestamp": 1796755866
+    },
+    {
+      "vehicle_id": "TCAR:Vehicle::833:LOC",
+      "trip_id": "TCAR:2248",
+      "direction_id": 0,
+      "lat": 49.4288,
+      "lon": 1.08024,
+      "bearing": 139,
+      "timestamp": 1796755866
+    },
+    {
+      "vehicle_id": "TCAR:Vehicle::842:LOC",
+      "trip_id": "TCAR:3334",
+      "direction_id": 1,
+      "lat": 49.40072,
+      "lon": 1.0422,
+      "bearing": 159,
+      "timestamp": 1796755866
+    },
+    {
+      "vehicle_id": "TCAR:Vehicle::851:LOC",
+      "trip_id": "TCAR:3323",
+      "direction_id": 1,
+      "lat": 49.44727,
+      "lon": 1.10402,
+      "bearing": 118,
+      "timestamp": 1796755866
+    },
+    {
+      "vehicle_id": "TCAR:Vehicle::850:LOC",
+      "trip_id": "TCAR:4303",
+      "direction_id": 0,
+      "lat": 49.44626,
+      "lon": 1.09312,
+      "bearing": 200,
+      "timestamp": 1796755866
+    }
+  ]
+}

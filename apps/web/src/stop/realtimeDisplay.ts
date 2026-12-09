@@ -1,8 +1,8 @@
 import { feedStatus, type StopRealtime } from "@rouen-bus/core";
 
-/** Dernière réponse reçue pour la zone d'arrêt. */
-export type RealtimeSnapshot = {
-  response: StopRealtime | null;
+/** Dernière réponse reçue : temps réel de la zone d'arrêt, ou véhicules d'une ligne (#81). */
+export type RealtimeSnapshot<T = StopRealtime> = {
+  response: T | null;
   /**
    * Instant de génération de `response` sur l'horloge du client : réception moins l'en-tête
    * `Age` du cache. Jamais comparé à l'horloge du serveur.

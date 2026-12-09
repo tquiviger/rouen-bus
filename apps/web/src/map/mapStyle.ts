@@ -11,7 +11,7 @@ export function basemapStyleUrl(scheme: ColorScheme): string {
 
 /**
  * Source GeoJSON et ses calques, ajoutés au-dessus du fond de carte dans l'ordre de la liste.
- * Le tracé et les zones d'arrêt en sont ; les véhicules (#81) en ajouteront un autre.
+ * Le tracé, les zones d'arrêt et les véhicules en sont.
  */
 export type MapOverlay = {
   id: string;
@@ -21,6 +21,16 @@ export type MapOverlay = {
   layers: readonly AddLayerObject[];
   /** Bulle ouverte par un appui sur un élément de `layers`, repéré par sa propriété `id`. */
   popup?: OverlayPopup;
+  /** Icônes des calques `symbol`, ajoutées avant eux et après chaque changement de style. */
+  images?: readonly OverlayImage[];
+};
+
+export type OverlayImage = {
+  id: string;
+  /** Appelé dans le navigateur seulement : peut dessiner sur un canvas. */
+  draw: () => ImageData;
+  /** Pixels de l'image par pixel CSS. */
+  pixelRatio: number;
 };
 
 export type OverlayPopup = {

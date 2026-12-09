@@ -4,6 +4,8 @@ export type ViteManifest = Readonly<
     string,
     {
       file: string;
+      /** Nom d'un chunk, celui de son premier module (« livePolling »), sans empreinte. */
+      name?: string;
       isEntry?: boolean;
       isDynamicEntry?: boolean;
       imports?: readonly string[];
@@ -39,18 +41,26 @@ export function initialJsFiles(
 
 /**
  * Modules chargés après une action de l'usager (onglet Carte) qu'une page charge pourtant à son
- * ouverture, par un import statique ajouté par erreur. Compte le module et les chunks qu'il est
- * seul à importer avec l'entrée exclue, comme la bibliothèque isolée dans son propre chunk.
+ * ouverture, par un import statique ajouté par erreur. Compte le module et les chunks qu'il
+ * importe, comme la bibliothèque isolée dans son propre chunk, sauf ceux de l'entrée et ceux
+ * nommés dans `sharedChunks` : du code des pages que le module réutilise. Un nom explicite, car
+ * le manifeste ne distingue pas un chunk partagé à dessein d'une bibliothèque importée par erreur.
  */
 export function onDemandModulesIn(
   manifest: ViteManifest,
   initialFiles: readonly string[],
   onDemandModules: readonly string[],
+  sharedChunks: readonly string[] = [],
 ): string[] {
-  const entryFiles = new Set(initialJsFiles(manifest, "index.html", []));
+  const excluded = new Set([
+    ...initialJsFiles(manifest, "index.html", []),
+    ...Object.values(manifest)
+      .filter((chunk) => chunk.name !== undefined && sharedChunks.includes(chunk.name))
+      .map((chunk) => chunk.file),
+  ]);
   return onDemandModules.filter((key) =>
     initialJsFiles(manifest, key, [])
-      .filter((file) => !entryFiles.has(file))
+      .filter((file) => !excluded.has(file))
       .some((file) => initialFiles.includes(file)),
   );
 }

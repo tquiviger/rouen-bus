@@ -24,6 +24,11 @@ const PAGES: Readonly<Record<string, readonly string[]>> = {
 // de l'onglet Carte (#77). Le script échoue si une page les charge à son ouverture.
 const ON_DEMAND: readonly string[] = ["src/map/LineMap.tsx"];
 
+// Chunks des pages que ces modules réutilisent, par nom (sans empreinte) : le suivi du temps réel
+// de la page arrêt et des favoris sert aussi aux véhicules de la carte (#81). Jamais une
+// bibliothèque propre à la carte.
+const SHARED_WITH_PAGES: readonly string[] = ["livePolling"];
+
 const dist = join(import.meta.dirname, "..", "dist");
 const manifest = JSON.parse(
   readFileSync(join(dist, ".vite", "manifest.json"), "utf8"),
@@ -44,7 +49,7 @@ for (const [page, lazyModules] of Object.entries(PAGES)) {
     (sum, file) => sum + gzipSync(readFileSync(join(dist, file))).length,
     0,
   );
-  const leaked = onDemandModulesIn(manifest, files, ON_DEMAND);
+  const leaked = onDemandModulesIn(manifest, files, ON_DEMAND, SHARED_WITH_PAGES);
   const ok = bytes <= BUDGET_BYTES && leaked.length === 0;
   overBudget ||= !ok;
   console.log(
