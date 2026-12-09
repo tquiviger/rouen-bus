@@ -1,4 +1,5 @@
 import type { AddLayerObject } from "maplibre-gl";
+import type { ReactNode } from "react";
 import type { TraceCollection } from "./lineMapData.ts";
 
 export type ColorScheme = "light" | "dark";
@@ -10,7 +11,7 @@ export function basemapStyleUrl(scheme: ColorScheme): string {
 
 /**
  * Source GeoJSON et ses calques, ajoutés au-dessus du fond de carte dans l'ordre de la liste.
- * Le tracé en est un ; les véhicules (#81) et les zones d'arrêt (#78) en ajouteront d'autres.
+ * Le tracé et les zones d'arrêt en sont ; les véhicules (#81) en ajouteront un autre.
  */
 export type MapOverlay = {
   id: string;
@@ -18,12 +19,21 @@ export type MapOverlay = {
   data: unknown;
   /** Chaque calque lit la source `id`. */
   layers: readonly AddLayerObject[];
+  /** Bulle ouverte par un appui sur un élément de `layers`, repéré par sa propriété `id`. */
+  popup?: OverlayPopup;
+};
+
+export type OverlayPopup = {
+  /** Calques sensibles à l'appui, sous-ensemble de `layers`. */
+  layers: readonly string[];
+  /** Contenu de la bulle, null pour ne rien ouvrir. */
+  content: (featureId: string) => ReactNode;
 };
 
 export const TRACE_OVERLAY_ID = "trace";
 
 /** Texte principal de tokens.css : le contraste maximal avec le fond de carte du thème. */
-const CASING_COLOR: Record<ColorScheme, string> = { light: "#111111", dark: "#F4F3EF" };
+export const CASING_COLOR: Record<ColorScheme, string> = { light: "#111111", dark: "#F4F3EF" };
 
 type LineWidth = NonNullable<
   NonNullable<Extract<AddLayerObject, { type: "line" }>["paint"]>["line-width"]
