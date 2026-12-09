@@ -125,7 +125,7 @@ describe("onglet Horaires", () => {
 });
 
 describe("coquille de la page arrêt", () => {
-  it("reçoit l'identifiant de la zone d'arrêt", () => {
-    expect(renderToString(<StopPage stopAreaId="tcar-st-tarts" />)).toContain("tcar-st-tarts");
+  it("s'affiche en chargement avant ses données", () => {
+    expect(renderToString(<StopPage stopAreaId="tcar-st-tarts" />)).toContain("Chargement");
   });
 });
