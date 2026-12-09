@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "pnpm --filter @rouen-bus/web dev",
     "build": "pnpm --filter @rouen-bus/web build",
+    "build:prod": "pnpm data:fetch && pnpm data:build && pnpm build",
     "data:fetch": "pnpm --filter @rouen-bus/pipeline gtfs:fetch",
     "data:communes": "pnpm --filter @rouen-bus/pipeline communes:fetch",
     "data:build": "pnpm --filter @rouen-bus/pipeline data:build",
