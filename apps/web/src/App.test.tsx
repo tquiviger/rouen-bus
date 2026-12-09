@@ -24,6 +24,15 @@ describe("App", () => {
     },
   );
 
+  it.each(["/", "/recherche", "/ligne/tcar-91", "/inconnu"])(
+    "cite la source des données et précise que l'app n'est pas officielle sur %s",
+    (path) => {
+      const footer = renderAt(path).match(/<footer.*<\/footer>/s)?.[0];
+      expect(footer).toContain("Licence Ouverte v2.0");
+      expect(footer).toContain("application indépendante");
+    },
+  );
+
   it("affiche le nom de l'app, qui ramène à l'accueil", () => {
     expect(renderAt("/ligne/tcar-91")).toMatch(/<a[^>]*href="\/"[^>]*>Rouen Bus<\/a>/);
   });

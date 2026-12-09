@@ -5,6 +5,7 @@ import {
   type CalendarDate,
   type FeedInfo,
   type Trip,
+  type ValidityPeriod,
 } from "@rouen-bus/core";
 import type { Network } from "./build-data.ts";
 import { readTable } from "./read-table.ts";
@@ -15,12 +16,6 @@ import { readTable } from "./read-table.ts";
  * n'a aucun service le 1er mai.
  */
 const HORIZON_DAYS = 7;
-
-/** Dates AAAAMMJJ, bornes incluses. */
-export interface Period {
-  start: string;
-  end: string;
-}
 
 /** Volumes et dates d'un flux GTFS, mesurés avant toute génération. */
 export interface FeedSummary {
@@ -106,10 +101,15 @@ export async function summarizeFeed({ gtfsDir, routes, stopAreas }: Network): Pr
 /** AAAAMMJJ vers JJ/MM/AAAA. */
 const formatDate = (date: string) => `${date.slice(6, 8)}/${date.slice(4, 6)}/${date.slice(0, 4)}`;
 
-const formatPeriod = ({ start, end }: Period) => `du ${formatDate(start)} au ${formatDate(end)}`;
+const formatPeriod = ({ start, end }: ValidityPeriod) =>
+  `du ${formatDate(start)} au ${formatDate(end)}`;
 
 /** Les dates de feed_info.txt font foi ; chacune manquante est remplacée par la date de service extrême. */
-function validityPeriod({ feedStart, feedEnd, serviceDates }: FeedSummary): Period | null {
+export function validityPeriod({
+  feedStart,
+  feedEnd,
+  serviceDates,
+}: FeedSummary): ValidityPeriod | null {
   const start = feedStart ?? serviceDates[0];
   const end = feedEnd ?? serviceDates[serviceDates.length - 1];
   return start && end ? { start, end } : null;

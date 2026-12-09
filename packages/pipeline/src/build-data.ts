@@ -1,4 +1,6 @@
 import {
+  DATA_META_FILE,
+  type DataMeta,
   networkDate,
   type Route,
   SEARCH_INDEX_FILE,
@@ -14,6 +16,7 @@ import {
   type FeedSummary,
   feedReport,
   summarizeFeed,
+  validityPeriod,
 } from "./feed-checks.ts";
 import { lineFiles } from "./line-files.ts";
 import { loadStopAreas } from "./load-stop-areas.ts";
@@ -35,6 +38,9 @@ type Generator = (network: Network) => DataFile[] | Promise<DataFile[]>;
 
 /** Critère d'acceptation de #8 : l'index est chargé en entier au démarrage. */
 const SEARCH_INDEX_MAX_COMPRESSED_BYTES = 100_000;
+
+/** Chargé par chaque visite pour le pied de page : doit rester minuscule. */
+const DATA_META_MAX_COMPRESSED_BYTES = 1_000;
 
 const GENERATORS: readonly Generator[] = [
   (network) => [
@@ -97,5 +103,11 @@ export async function buildData({
   }
   const files: DataFile[] = [];
   for (const generate of GENERATORS) files.push(...(await generate(network)));
+  const meta: DataMeta = { generatedAt: now.toISOString(), validity: validityPeriod(summary) };
+  files.push({
+    path: DATA_META_FILE,
+    content: meta,
+    maxCompressedBytes: DATA_META_MAX_COMPRESSED_BYTES,
+  });
   return { summary, warnings, written: await writeDataFiles(outDir, files) };
 }

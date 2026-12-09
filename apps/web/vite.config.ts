@@ -1,8 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import type { Plugin, ViteDevServer } from "vite";
 import { defineConfig } from "vitest/config";
+import { absoluteOgImage, readDataMeta } from "./build-time/buildTime.ts";
 
 type RealtimeHandler = (request: Request) => Promise<Response>;
 
@@ -63,8 +65,30 @@ function realtimeDevApi(): Plugin {
   };
 }
 
+function absoluteOgImagePlugin(): Plugin {
+  let warn: (message: string) => void = console.warn;
+  return {
+    name: "rouen-bus:absolute-og-image",
+    apply: "build",
+    configResolved(config) {
+      warn = (message) => config.logger.warn(message);
+    },
+    transformIndexHtml(html) {
+      const result = absoluteOgImage(html, process.env);
+      if (result.warning !== null) warn(`[rouen-bus] ${result.warning}`);
+      return result.html;
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), realtimeDevApi()],
+  plugins: [react(), realtimeDevApi(), absoluteOgImagePlugin()],
+  define: {
+    // Écrit par `pnpm data:build`, qui précède le build du front dans `pnpm build:prod`.
+    __DATA_META__: JSON.stringify(
+      readDataMeta(fileURLToPath(new URL("public/data/meta.json", import.meta.url))),
+    ),
+  },
   // Lu par scripts/check-initial-js.ts. Publié avec le site, sans conséquence : noms de fichiers.
   build: { manifest: true },
   test: {

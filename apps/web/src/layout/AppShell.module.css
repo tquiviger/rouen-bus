@@ -16,6 +16,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
+  /* Hauteur reprise par le min-height de .main. */
   min-height: 3.5rem;
 }
 
@@ -55,6 +56,9 @@
 }
 
 .main {
+  /* Pousse le pied de page sous la ligne de flottaison : il ne saute pas quand un écran
+     chargé à la demande remplace son indicateur de chargement. */
+  min-height: calc(100svh - 3.5rem - var(--rule-width-strong));
   padding-block: var(--space-5) var(--space-7);
 }
 
@@ -73,6 +77,7 @@
   }
 
   .main {
+    min-height: calc(100svh - 4rem - var(--rule-width-strong));
     padding-block-start: var(--space-6);
   }
 }

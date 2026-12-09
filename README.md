@@ -1,4 +1,4 @@
-# rouen bus
+# Rouen Bus
 
 Web app des horaires et des prochains passages du réseau de transports en commun de la Métropole Rouen Normandie. Projet personnel, non officiel.
 
@@ -49,9 +49,19 @@ Le vocabulaire du domaine est défini dans [GLOSSARY.md](GLOSSARY.md).
 
 ## Données
 
-Les horaires et le temps réel proviennent du jeu de données [Réseau urbain Astuce](https://transport.data.gouv.fr/datasets/donnees-statiques-et-temps-reel-du-reseau-astuce-metropole-rouen-normandie), publié par la Métropole Rouen Normandie sous Licence Ouverte v2.
+Les horaires et le temps réel proviennent du jeu de données [Données statiques et temps réel du réseau Astuce](https://www.data.gouv.fr/datasets/donnees-statiques-et-temps-reel-du-reseau-astuce-metropole-rouen-normandie), publié par la Métropole Rouen Normandie sous [Licence Ouverte v2.0](https://www.data.gouv.fr/pages/legal/licences/etalab-2-0).
+
+Le pied de page de l'app cite ces sources et leur licence, précise que l'app n'est pas officielle et date les données. `pnpm data:build` écrit `meta.json` : instant du build des données et période de validité du flux. Le build du front l'inline dans le JavaScript.
+
+La date affichée (« Données récupérées le … ») est celle où le pipeline a téléchargé et construit les données, pas la date de publication du producteur : le GTFS n'en donne pas (`feed_version` est un numéro). Sans `meta.json` (`pnpm build` seul, en CI ou en local), le pied de page affiche « Date de mise à jour indisponible ».
 
 Les contours des communes viennent de [geo.api.gouv.fr](https://geo.api.gouv.fr) (IGN, Licence Ouverte). Ils sont simplifiés et versionnés : le build n'appelle pas le réseau pour situer les arrêts. À régénérer avec `pnpm data:communes` si une zone d'arrêt tombe hors des contours (sa commune vaut alors `null`).
+
+## Icônes et partage
+
+Le favicon (`apps/web/public/favicon.svg`) est écrit à la main. Les PNG de `apps/web/public` (apple-touch-icon, icônes du manifeste, image Open Graph) sont générés depuis `apps/web/icons` et versionnés. Après une modification des sources, lancer `apps/web/icons/generate.sh` (rsvg-convert, installé par `brew install librsvg`, et Google Chrome, ou un autre Chromium désigné par la variable `CHROME`), puis committer les PNG.
+
+Sur Vercel, le build rend l'URL de l'image Open Graph absolue avec `VERCEL_PROJECT_PRODUCTION_URL`. Cette variable n'existe que si l'option « Automatically expose System Environment Variables » est cochée dans les réglages du projet Vercel (Settings, Environment Variables), ce qui est le cas par défaut. Sans elle, le build passe mais affiche un avertissement et l'image reste en chemin relatif. Le manifeste ne déclare pas de service worker : l'app s'installe mais ne fonctionne pas hors ligne.
 
 ## Budget de performance
 

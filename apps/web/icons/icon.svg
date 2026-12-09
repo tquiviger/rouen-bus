@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Rouen Bus</title>
+  <!-- Fond plein, sans arrondi : iOS et les icônes maskable découpent eux-mêmes. -->
+  <rect width="512" height="512" fill="#111111"/>
+  <g fill="#F4F3EF">
+    <rect x="148" y="112" width="216" height="256" rx="36"/>
+    <rect x="166" y="352" width="44" height="52" rx="12"/>
+    <rect x="302" y="352" width="44" height="52" rx="12"/>
+  </g>
+  <g fill="#111111">
+    <rect x="196" y="132" width="120" height="14" rx="7"/>
+    <rect x="172" y="164" width="168" height="100" rx="12"/>
+    <circle cx="190" cy="318" r="15"/>
+    <circle cx="322" cy="318" r="15"/>
+  </g>
+</svg>

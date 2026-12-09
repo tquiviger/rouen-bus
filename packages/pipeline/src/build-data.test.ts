@@ -1,8 +1,15 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { LineDetails, SearchIndex, ServiceDates, StopDepartures } from "@rouen-bus/core";
+import type {
+  DataMeta,
+  LineDetails,
+  SearchIndex,
+  ServiceDates,
+  StopDepartures,
+} from "@rouen-bus/core";
 import {
+  DATA_META_FILE,
   lineDetailsFile,
   SEARCH_INDEX_FILE,
   SERVICE_DATES_FILE,
@@ -200,6 +207,25 @@ describe("buildData", () => {
       "tcar-st-bouli": ["TCAR:BOULI1"],
       "tcar-st-tarts": ["TCAR:TARTS1"],
     });
+  });
+
+  it("date les données du build et de la période de validité du flux", async () => {
+    await build();
+
+    const meta = JSON.parse(await readFile(join(dir, "data", DATA_META_FILE), "utf8")) as DataMeta;
+    expect(meta).toEqual({
+      generatedAt: "2026-12-08T10:00:00.000Z",
+      validity: { start: "20261202", end: "20270829" },
+    });
+  });
+
+  it("déduit la période de validité des dates de service sans feed_info.txt", async () => {
+    await rm(join(dir, "gtfs", "feed_info.txt"));
+
+    await build();
+
+    const meta = JSON.parse(await readFile(join(dir, "data", DATA_META_FILE), "utf8")) as DataMeta;
+    expect(meta.validity).toEqual({ start: "20261208", end: "20261209" });
   });
 
   it("résume le flux et avertit d'une fin de service proche", async () => {
