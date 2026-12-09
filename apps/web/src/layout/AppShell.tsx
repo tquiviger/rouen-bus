@@ -1,0 +1,49 @@
+import { type ReactNode, useEffect, useRef } from "react";
+import { Link, useRoute } from "../router/Router.tsx";
+import styles from "./AppShell.module.css";
+import { documentTitle } from "./documentTitle.ts";
+
+/** En-tête commun (nom de l'app, accès à la recherche) et zone de contenu de chaque écran. */
+export function AppShell({ children }: { children: ReactNode }) {
+  const route = useRoute();
+  const main = useRef<HTMLElement>(null);
+  // Le navigateur garde le même objet Route tant que l'URL ne change pas : comparer les objets
+  // suffit, et le double effet de StrictMode au montage ne déplace pas le focus.
+  const shownRoute = useRef(route);
+
+  useEffect(() => {
+    document.title = documentTitle(route);
+    if (shownRoute.current === route) return;
+    shownRoute.current = route;
+    // Le lecteur d'écran repart du début du nouvel écran et non du lien cliqué.
+    main.current?.focus({ preventScroll: true });
+  }, [route]);
+
+  return (
+    <>
+      <header className={styles.header}>
+        <div className={styles.bar}>
+          <Link to={{ name: "home" }} className={styles.brand}>
+            Rouen Bus
+          </Link>
+          <Link to={{ name: "search" }} className={styles.search}>
+            <SearchIcon />
+            Rechercher
+          </Link>
+        </div>
+      </header>
+      <main ref={main} tabIndex={-1} className={styles.main}>
+        {children}
+      </main>
+    </>
+  );
+}
+
+function SearchIcon() {
+  return (
+    <svg className={styles.icon} viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
