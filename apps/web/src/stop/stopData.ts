@@ -5,6 +5,7 @@ import {
   type StopDepartures,
   stopDeparturesFile,
 } from "@rouen-bus/core";
+import { fetchDataFile } from "../offline/connectivity.ts";
 
 /** Fichier de départs absent : l'identifiant d'URL ne correspond à aucune zone d'arrêt. */
 export class StopNotFoundError extends Error {}
@@ -27,7 +28,7 @@ export type StopData = { departures: StopDepartures; serviceDates: ServiceDates 
  */
 export async function loadStopData(
   stopAreaId: string,
-  fetchData: FetchData = (url) => fetch(url),
+  fetchData: FetchData = fetchDataFile,
 ): Promise<StopData> {
   const departuresFile = stopDeparturesFile(stopAreaId);
   const [departures, serviceDates] = await Promise.all([

@@ -84,6 +84,29 @@ describe("états de chargement partagés par les écrans", () => {
     expect(html).toContain("Connexion indisponible.");
   });
 
+  it("invite à suivre un arrêt sans favori pour le consulter hors ligne, sans connexion", () => {
+    const network = withRouter(
+      <StopScreenState screen={{ status: "error", failure: "network" }} offline onRetry={noop} />,
+    );
+    expect(network).toMatch(
+      /role="alert".*Connexion indisponible\..*Ajoutez cet arrêt à vos favoris pour le consulter hors ligne\./,
+    );
+  });
+
+  it("n'invite pas à suivre un arrêt déjà en favori, en ligne, ni sur une panne du service", () => {
+    const network = { status: "error", failure: "network" } as const;
+    const followed = withRouter(
+      <StopScreenState screen={network} offline followed onRetry={noop} />,
+    );
+    const online = withRouter(<StopScreenState screen={network} onRetry={noop} />);
+    const server = withRouter(
+      <StopScreenState screen={{ status: "error", failure: "server" }} offline onRetry={noop} />,
+    );
+    expect(followed).not.toContain("Ajoutez cet arrêt");
+    expect(online).not.toContain("Ajoutez cet arrêt");
+    expect(server).not.toContain("Ajoutez cet arrêt");
+  });
+
   it("propose de relancer la recherche quand l'index n'a pas pu être chargé", async () => {
     const loader = createSearchIndexLoader(() => Promise.reject(new TypeError("Failed to fetch")));
     loader.load();

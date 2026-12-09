@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { SkipLink } from "../components/SkipLink.tsx";
+import { OfflineBanner } from "../offline/OfflineBanner.tsx";
 import { Link, useRoute } from "../router/Router.tsx";
 import styles from "./AppShell.module.css";
 import { type ReportedTitle, shownTitle } from "./documentTitle.ts";
@@ -47,6 +48,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
         </div>
       </header>
+      <OfflineBanner />
       <main ref={main} id="contenu" tabIndex={-1} className={styles.main}>
         <ReportTitleContext value={reportTitle}>{children}</ReportTitleContext>
       </main>

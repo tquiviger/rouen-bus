@@ -7,6 +7,7 @@ import { type Favourite, favouritesStore, useFavourites } from "../favourites/fa
 import { StorageNotice } from "../favourites/StorageNotice.tsx";
 import { documentTitle } from "../layout/documentTitle.ts";
 import { useDocumentTitle } from "../layout/useDocumentTitle.ts";
+import { connectivity } from "../offline/connectivity.ts";
 import { type SearchIndexState, searchIndexLoader } from "../search/searchIndexLoader.ts";
 import { StopBoardView } from "../stop/StopBoardView.tsx";
 import { type StopAreaState, useStopAreaFeeds } from "../stop/stopAreaFeeds.ts";
@@ -39,13 +40,23 @@ export function stopScreen(
     : { status: "loading" };
 }
 
-/** Écran arrêt tant que ses données ne sont pas toutes là. */
+/** Seuls les favoris entrent dans la copie hors ligne (spec #33). */
+const OFFLINE_HINT = "Ajoutez cet arrêt à vos favoris pour le consulter hors ligne.";
+
+/**
+ * Écran arrêt tant que ses données ne sont pas toutes là. `followed` : un favori, d'arrêt ou
+ * par sens, cite la zone d'arrêt. `offline` : l'app est hors ligne (connectivity).
+ */
 export function StopScreenState({
   screen,
   onRetry,
+  followed = false,
+  offline = false,
 }: {
   screen: Exclude<StopScreen, { status: "ready" }>;
   onRetry: () => void;
+  followed?: boolean;
+  offline?: boolean;
 }) {
   switch (screen.status) {
     case "loading":
@@ -55,7 +66,11 @@ export function StopScreenState({
     case "error":
       return (
         <Page title="Arrêt">
-          <ErrorState failure={screen.failure} onRetry={onRetry} />
+          <ErrorState
+            failure={screen.failure}
+            onRetry={onRetry}
+            hint={screen.failure === "network" && offline && !followed ? OFFLINE_HINT : undefined}
+          />
         </Page>
       );
   }
@@ -75,6 +90,11 @@ export default function StopPage({ stopAreaId }: { stopAreaId: string }) {
   const state = stopAreas.get(stopAreaId) ?? { status: "loading" };
   // Abonnement : les étoiles se redessinent à chaque ajout ou retrait.
   const favourites = useFavourites();
+  const offline = useSyncExternalStore(
+    connectivity.subscribe,
+    connectivity.isOffline,
+    connectivity.isOffline,
+  );
 
   useEffect(() => searchIndexLoader.load(), []);
 
@@ -89,6 +109,8 @@ export default function StopPage({ stopAreaId }: { stopAreaId: string }) {
     return (
       <StopScreenState
         screen={screen.status === "ready" ? { status: "loading" } : screen}
+        followed={favourites.favourites.some((favourite) => favourite.stopAreaId === stopAreaId)}
+        offline={offline}
         onRetry={() => {
           searchIndexLoader.load();
           retry();

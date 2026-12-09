@@ -10,6 +10,8 @@ export type RealtimeSnapshot<T = StopRealtime> = {
   receivedAtMs: number | null;
   /** Au moins une requête a abouti, réussie ou non. */
   settled: boolean;
+  /** Sondage suspendu hors ligne (livePolling.ts) : pas une panne. */
+  offline?: boolean;
 };
 
 /**
@@ -17,17 +19,19 @@ export type RealtimeSnapshot<T = StopRealtime> = {
  * - `live` : tous les flux ont moins de 2 minutes.
  * - `partial` : certains flux seulement ; les départs des autres restent théoriques.
  * - `unavailable` : aucun flux à jour, seuls les horaires théoriques restent.
+ * - `offline` : app hors ligne, le bandeau le dit déjà ; horaires théoriques sans mention de panne.
  */
-export type RealtimeDisplayStatus = "pending" | "live" | "partial" | "unavailable";
+export type RealtimeDisplayStatus = "pending" | "live" | "partial" | "unavailable" | "offline";
 
 /**
  * État à afficher et réponse à rapprocher des horaires, réduite aux passages et suppressions
  * des flux à jour : un flux en panne ou de plus de 2 minutes n'est jamais affiché.
  */
 export function displayedRealtime(
-  { response, receivedAtMs, settled }: RealtimeSnapshot,
+  { response, receivedAtMs, settled, offline }: RealtimeSnapshot,
   nowMs: number,
 ): { status: RealtimeDisplayStatus; response: StopRealtime | null } {
+  if (offline === true) return { status: "offline", response: null };
   if (response === null || receivedAtMs === null) {
     return { status: settled ? "unavailable" : "pending", response: null };
   }

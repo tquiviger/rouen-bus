@@ -1,5 +1,6 @@
 import { DATA_BASE_URL, SEARCH_INDEX_FILE, type SearchIndex } from "@rouen-bus/core";
 import { type LoadFailure, loadFailure } from "../components/loadFailure.ts";
+import { fetchDataFile } from "../offline/connectivity.ts";
 import { createNetworkSearch, type SearchResult } from "./networkSearch.ts";
 
 export type SearchIndexState =
@@ -42,7 +43,7 @@ export function createSearchIndexLoader(fetchIndex: () => Promise<SearchIndex>):
 }
 
 export async function fetchSearchIndex(): Promise<SearchIndex> {
-  const response = await fetch(`${DATA_BASE_URL}/${SEARCH_INDEX_FILE}`);
+  const response = await fetchDataFile(`${DATA_BASE_URL}/${SEARCH_INDEX_FILE}`);
   if (!response.ok) throw new Error(`Index de recherche : HTTP ${response.status}`);
   return (await response.json()) as SearchIndex;
 }

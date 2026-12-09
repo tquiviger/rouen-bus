@@ -194,6 +194,163 @@ describe("createRealtimePoller", () => {
     expect(signal?.aborted).toBe(true);
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  describe("hors ligne", () => {
+    /** État hors ligne piloté par le test. */
+    function fakeConnectivity(offline: boolean) {
+      const listeners = new Set<() => void>();
+      return {
+        connectivity: {
+          isOffline: () => offline,
+          subscribe(listener: () => void) {
+            listeners.add(listener);
+            return () => listeners.delete(listener);
+          },
+        },
+        set(next: boolean) {
+          offline = next;
+          for (const listener of listeners) listener();
+        },
+        listeners,
+      };
+    }
+
+    const OFFLINE: RealtimeSnapshot = {
+      response: null,
+      receivedAtMs: null,
+      settled: true,
+      offline: true,
+    };
+    const visible = () => fakeVisibility(false).visibility;
+
+    it("ne sonde pas le temps réel tant que l'app est hors ligne", async () => {
+      const load = vi.fn(async () => served(1));
+      const poller = createRealtimePoller(
+        load,
+        vi.fn(),
+        Date.now,
+        fakeConnectivity(true).connectivity,
+      );
+
+      poller.refresh();
+      await vi.runAllTimersAsync();
+
+      expect(load).not.toHaveBeenCalled();
+    });
+
+    it("oublie le temps réel en passant hors ligne, sans signaler de panne", async () => {
+      const fake = fakeConnectivity(false);
+      const snapshots: RealtimeSnapshot[] = [];
+      const poller = createRealtimePoller(
+        async () => served(1),
+        (snapshot) => snapshots.push(snapshot),
+        () => 5_000,
+        fake.connectivity,
+        visible(),
+      );
+      poller.refresh();
+      await vi.runAllTimersAsync();
+
+      fake.set(true);
+      poller.refresh();
+      await vi.runAllTimersAsync();
+
+      expect(snapshots).toEqual([
+        { response: response(1), receivedAtMs: 5_000, settled: true },
+        OFFLINE,
+      ]);
+    });
+
+    it("signale l'état hors ligne quand il survient pendant la première requête", async () => {
+      const fake = fakeConnectivity(false);
+      const request = deferred();
+      let signal: AbortSignal | undefined;
+      const onChange = vi.fn();
+      const poller = createRealtimePoller(
+        (received) => {
+          signal = received;
+          return request.promise;
+        },
+        onChange,
+        Date.now,
+        fake.connectivity,
+        visible(),
+      );
+      poller.refresh();
+
+      fake.set(true);
+      request.resolve(served(1));
+      await vi.runAllTimersAsync();
+
+      expect(signal?.aborted).toBe(true);
+      expect(onChange.mock.calls).toEqual([[OFFLINE]]);
+    });
+
+    it("reprend le sondage dès le retour du réseau", async () => {
+      const fake = fakeConnectivity(true);
+      const load = vi.fn(async () => served(1));
+      createRealtimePoller(load, vi.fn(), Date.now, fake.connectivity, visible());
+
+      fake.set(false);
+      await vi.runAllTimersAsync();
+
+      expect(load).toHaveBeenCalledTimes(1);
+    });
+
+    it("signale une panne, et non plus l'état hors ligne, si la reprise échoue", async () => {
+      const fake = fakeConnectivity(true);
+      const onChange = vi.fn();
+      const poller = createRealtimePoller(
+        () => Promise.reject(new Error("HTTP 503")),
+        onChange,
+        Date.now,
+        fake.connectivity,
+        visible(),
+      );
+      poller.refresh();
+
+      fake.set(false);
+      await vi.runAllTimersAsync();
+
+      expect(onChange).toHaveBeenLastCalledWith({
+        response: null,
+        receivedAtMs: null,
+        settled: true,
+      });
+    });
+
+    it("attend que l'onglet soit visible pour reprendre au retour du réseau", async () => {
+      const fake = fakeConnectivity(true);
+      const load = vi.fn(async () => served(1));
+      createRealtimePoller(
+        load,
+        vi.fn(),
+        Date.now,
+        fake.connectivity,
+        fakeVisibility(true).visibility,
+      );
+
+      fake.set(false);
+      await vi.runAllTimersAsync();
+
+      expect(load).not.toHaveBeenCalled();
+    });
+
+    it("se désabonne de l'état hors ligne à l'arrêt", () => {
+      const fake = fakeConnectivity(false);
+      const poller = createRealtimePoller(
+        async () => served(1),
+        vi.fn(),
+        Date.now,
+        fake.connectivity,
+        visible(),
+      );
+
+      poller.stop();
+
+      expect(fake.listeners.size).toBe(0);
+    });
+  });
 });
 
 describe("fetchStopRealtime", () => {

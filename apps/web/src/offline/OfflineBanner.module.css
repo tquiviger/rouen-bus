@@ -1,0 +1,20 @@
+/* Couleurs inversées, comme un panneau : le contraste est celui du texte sur le fond. */
+.banner {
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+.text {
+  max-width: var(--layout-max-width);
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-normal);
+}
+
+@media (min-width: 48rem) {
+  .text {
+    padding-inline: var(--space-6);
+  }
+}

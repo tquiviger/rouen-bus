@@ -1,4 +1,5 @@
 import { type StopRealtime, stopRealtimeUrl } from "@rouen-bus/core";
+import { type Connectivity, connectivity } from "../offline/connectivity.ts";
 import type { RealtimeSnapshot } from "./realtimeDisplay.ts";
 
 /** Visibilité de l'onglet, remplaçable dans les tests. */
@@ -55,35 +56,68 @@ export type RealtimePoller = {
 /**
  * Charge le temps réel à chaque `refresh` et publie la dernière réponse reçue. Un échec garde
  * la réponse précédente : c'est son âge qui écartera ses flux, un à un.
+ *
+ * Hors ligne, rien n'est demandé et le temps réel est oublié : les départs reviennent à
+ * l'horaire théorique sans mention de panne, le bandeau hors ligne suffit. Le sondage reprend
+ * dès le retour du réseau, ou au retour de l'onglet s'il est caché.
  */
 export function createRealtimePoller<T = StopRealtime>(
   load: (signal: AbortSignal) => Promise<ServedRealtime<T>>,
   onChange: (snapshot: RealtimeSnapshot<T>) => void,
   nowMs: () => number = Date.now,
+  offlineState: Pick<Connectivity, "isOffline" | "subscribe"> = connectivity,
+  visibility: Visibility = documentVisibility,
 ): RealtimePoller {
+  const offline: RealtimeSnapshot<T> = {
+    response: null,
+    receivedAtMs: null,
+    settled: true,
+    offline: true,
+  };
   let snapshot: RealtimeSnapshot<T> = { response: null, receivedAtMs: null, settled: false };
   let controller: AbortController | null = null;
 
+  const suspend = () => {
+    controller?.abort();
+    controller = null;
+    if (snapshot === offline) return;
+    snapshot = offline;
+    onChange(snapshot);
+  };
+
+  const refresh = () => {
+    if (offlineState.isOffline()) {
+      suspend();
+      return;
+    }
+    controller?.abort();
+    const current = new AbortController();
+    controller = current;
+    load(current.signal).then(
+      ({ response, ageSeconds }) => {
+        if (current.signal.aborted) return;
+        // L'âge en cache s'ajoute à celui des flux, mesuré par le serveur à la génération.
+        snapshot = { response, receivedAtMs: nowMs() - ageSeconds * 1000, settled: true };
+        onChange(snapshot);
+      },
+      () => {
+        if (current.signal.aborted) return;
+        const { response, receivedAtMs } = snapshot;
+        snapshot = { response, receivedAtMs, settled: true };
+        onChange(snapshot);
+      },
+    );
+  };
+
+  const unsubscribe = offlineState.subscribe(() => {
+    if (offlineState.isOffline()) suspend();
+    else if (!visibility.isHidden()) refresh();
+  });
+
   return {
-    refresh() {
-      controller?.abort();
-      const current = new AbortController();
-      controller = current;
-      load(current.signal).then(
-        ({ response, ageSeconds }) => {
-          if (current.signal.aborted) return;
-          // L'âge en cache s'ajoute à celui des flux, mesuré par le serveur à la génération.
-          snapshot = { response, receivedAtMs: nowMs() - ageSeconds * 1000, settled: true };
-          onChange(snapshot);
-        },
-        () => {
-          if (current.signal.aborted) return;
-          snapshot = { ...snapshot, settled: true };
-          onChange(snapshot);
-        },
-      );
-    },
+    refresh,
     stop() {
+      unsubscribe();
       controller?.abort();
       controller = null;
     },

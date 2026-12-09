@@ -205,7 +205,7 @@ function RealtimeLegend({ status }: { status: RealtimeDisplayStatus }) {
       )}
       {status === "partial" && `Temps réel partiel. ${MIXED}`}
       {status === "unavailable" && `Temps réel indisponible pour le moment. ${THEORETICAL_ONLY}`}
-      {status === "pending" && THEORETICAL_ONLY}
+      {(status === "pending" || status === "offline") && THEORETICAL_ONLY}
     </p>
   );
 }

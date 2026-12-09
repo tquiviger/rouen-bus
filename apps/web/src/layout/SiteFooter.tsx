@@ -1,4 +1,5 @@
-import { type DataMeta, NETWORK_TIME_ZONE } from "@rouen-bus/core";
+import type { DataMeta } from "@rouen-bus/core";
+import { formatDataDate, formatServiceDate } from "./dataDates.ts";
 import styles from "./SiteFooter.module.css";
 
 /** Jeu de données publié par la Métropole, d'où le pipeline télécharge le GTFS. */
@@ -7,25 +8,11 @@ const DATASET_URL =
 const LICENCE_URL = "https://www.data.gouv.fr/pages/legal/licences/etalab-2-0";
 const COMMUNES_URL = "https://geo.api.gouv.fr";
 
-const buildDate = new Intl.DateTimeFormat("fr-FR", {
-  dateStyle: "long",
-  timeZone: NETWORK_TIME_ZONE,
-});
-
-// Une date AAAAMMJJ n'a pas de fuseau : minuit UTC, formaté en UTC, garde le bon jour.
-const serviceDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" });
-
-function formatServiceDate(date: string): string {
-  return serviceDate.format(
-    Date.UTC(Number(date.slice(0, 4)), Number(date.slice(4, 6)) - 1, Number(date.slice(6, 8))),
-  );
-}
-
 // generatedAt est l'instant où le pipeline a récupéré et construit les données, pas la date de
 // publication du producteur : le GTFS n'en donne pas (feed_version est un numéro).
 function updateSentence(meta: DataMeta | null): string {
   if (meta === null) return "Date de mise à jour indisponible.";
-  const retrieved = `Données récupérées le ${buildDate.format(new Date(meta.generatedAt))}`;
+  const retrieved = `Données récupérées le ${formatDataDate(meta.generatedAt)}`;
   return meta.validity === null
     ? `${retrieved}.`
     : `${retrieved}, horaires valables jusqu'au ${formatServiceDate(meta.validity.end)}.`;
