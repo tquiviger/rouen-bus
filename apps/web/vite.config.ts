@@ -65,6 +65,8 @@ function realtimeDevApi(): Plugin {
 
 export default defineConfig({
   plugins: [react(), realtimeDevApi()],
+  // Lu par scripts/check-initial-js.ts. Publié avec le site, sans conséquence : noms de fichiers.
+  build: { manifest: true },
   test: {
     // Vitest ne traite aucun CSS par défaut : sans cette option, `tokens.css?raw` arrive vide
     // dans tokens.test.ts (vérifié avec Vitest 5.1).

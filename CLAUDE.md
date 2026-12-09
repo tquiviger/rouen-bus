@@ -33,7 +33,9 @@ pnpm test        # Vitest sur tous les packages
 
 `pnpm format` corrige le formatage. Biome ignore les fichiers Markdown.
 
-En production, Vercel lance `pnpm build:prod` (téléchargement du GTFS, `data:build`, build du front) ; la CI ne lance que `pnpm build`. Le workflow `.github/workflows/daily-refresh.yml` redéploie chaque jour vers 5 h (Paris) par le deploy hook et échoue si le build Vercel échoue.
+Budget de performance (#27) : `pnpm perf` après un build avec données (JS initial < 150 Ko gzip par page, Lighthouse mobile ≥ 95). Une nouvelle page chargée par `lazy` s'ajoute à `PAGES` dans `apps/web/scripts/check-initial-js.ts`.
+
+En production, Vercel lance `pnpm build:prod` (téléchargement du GTFS, `data:build`, build du front) ; la CI lance `pnpm build`, et le seul job « Budget de performance » télécharge le GTFS. Le workflow `.github/workflows/daily-refresh.yml` redéploie chaque jour vers 5 h (Paris) par le deploy hook et échoue si le build Vercel échoue.
 
 ## Conventions de code
 
