@@ -85,6 +85,15 @@ _À éviter_ : obsolète, expiré
 **Retard** :
 Écart entre un passage temps réel et le passage théorique correspondant. Une avance est un retard négatif.
 
+**Prochain passage** :
+Départ à venir à partir de l'instant présent, y compris un trajet de la journée de service de la veille encore en cours après minuit.
+
+**Fin de service** :
+État d'un sens à une zone d'arrêt dont le prochain passage est le premier de sa journée de service et tombe dans une heure ou plus. L'écran donne alors l'heure de reprise.
+
+**Point de départ** :
+Zone d'arrêt où commencent les trajets d'une ligne dans un sens. Les arrivées de l'autre sens n'y étant pas des départs, la ligne n'y affiche qu'un sens.
+
 ## Véhicules
 
 **Véhicule** :
