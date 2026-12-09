@@ -1,16 +1,34 @@
-import { type RefObject, useEffect, useId, useMemo, useRef, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import cardStyles from "../components/Card.module.css";
 import listStyles from "../components/List.module.css";
 import { CardSkeleton } from "../components/Skeleton.tsx";
 import { EmptyState, ErrorState, retryFrom } from "../components/States.tsx";
-import { browserGeolocation, createLocator, type UserPosition } from "../nearby/locator.ts";
+import { geolocationSupport } from "../nearby/geolocationSupport.ts";
+import {
+  browserGeolocation,
+  createLocator,
+  type PositionError,
+  type UserPosition,
+} from "../nearby/locator.ts";
 import { type NearbyCard, nearbyCards, nearbyStopAreaIds } from "../nearby/nearbyCards.ts";
 import { formatDistance } from "../nearby/nearbyStopAreas.ts";
 import {
+  approximationNotice,
   type NearbyRefresh,
   type NearbyView,
+  nearbyAlert,
   nearbyStatus,
   nearbyView,
+  OUTSIDE_MESSAGE,
 } from "../nearby/nearbyView.ts";
 import { Link } from "../router/Router.tsx";
 import { searchIndexLoader } from "../search/searchIndexLoader.ts";
@@ -25,15 +43,22 @@ const locator = createLocator(browserGeolocation());
 
 /** Écran des arrêts à proximité. Chargé à la demande, depuis le lien de l'accueil. */
 export default function NearbyPage() {
+  // Le lien de l'accueil manque sans géolocalisation, mais l'adresse peut être ouverte directement.
+  const [support] = useState(geolocationSupport);
   const locatorState = useSyncExternalStore(locator.subscribe, locator.getState, locator.getState);
   const indexState = useSyncExternalStore(
     searchIndexLoader.subscribe,
     searchIndexLoader.getState,
     searchIndexLoader.getState,
   );
-  useEffect(() => locator.start(), []);
+  useEffect(() => {
+    if (support === "available") locator.start();
+  }, [support]);
   useEffect(() => searchIndexLoader.load(), []);
-  const view = useMemo(() => nearbyView(locatorState, indexState), [locatorState, indexState]);
+  const view = useMemo(
+    () => nearbyView(locatorState, indexState, support),
+    [locatorState, indexState, support],
+  );
   // Une nouvelle position remplace la liste : les zones qui en sortent cessent d'être sondées.
   const { now, stopAreas, retry } = useStopAreaFeeds(
     nearbyStopAreaIds(view),
@@ -83,6 +108,7 @@ export function NearbyScreen({
     view.kind === "results" && view.nearby.kind !== "outside"
       ? nearbyCards(view.nearby.stopAreas, stopAreas)
       : [];
+  const alert = nearbyAlert(view);
 
   return (
     <Page title="Arrêts à proximité">
@@ -90,6 +116,12 @@ export function NearbyScreen({
       <p role="status" className="visually-hidden">
         {nearbyStatus(view, cards)}
       </p>
+      {/* Comme ErrorState : n'existe que le temps de l'échec, et s'annonce à son apparition. */}
+      {alert !== "" && (
+        <p role="alert" className="visually-hidden">
+          {alert}
+        </p>
+      )}
       <NearbyContent view={view} cards={cards} now={now} titleRef={titleRef} {...actions} />
     </Page>
   );
@@ -128,35 +160,44 @@ function NearbyContent({
       return <p className={pageStyles.loading}>Recherche des arrêts…</p>;
     case "indexError":
       return <ErrorState failure={view.failure} onRetry={onRetryIndex} />;
-    case "denied":
+    case "unsupported":
+      return <EmptyState action={<SearchLink />}>{UNSUPPORTED[view.reason]}</EmptyState>;
+    case "failed":
       return (
         <EmptyState
           action={
             <>
-              <SearchLink />
-              <LocateButton onLocate={onLocate}>Réessayer</LocateButton>
+              {view.error === "denied" && <DeniedHelp />}
+              <div className={styles.actions}>
+                <LocateButton onLocate={onLocate}>Réessayer</LocateButton>
+                <SearchLink />
+              </div>
             </>
           }
         >
-          {DENIED}
+          {FAILED[view.error]}
         </EmptyState>
-      );
-    case "failed":
-      return (
-        <div className={styles.block}>
-          <p className={styles.text}>{NOT_FOUND}</p>
-          <LocateButton onLocate={onLocate}>Réessayer</LocateButton>
-        </div>
       );
     case "results": {
       const { nearby } = view;
       const refresh = <RefreshControl refresh={view.refresh} onLocate={onLocate} />;
+      const approximate = view.approximateTo !== null && (
+        <p className={styles.approximate}>{approximationNotice(view.approximateTo)}</p>
+      );
       if (nearby.kind === "outside") {
         return (
-          <>
-            <EmptyState action={<SearchLink />}>Vous semblez hors du réseau Astuce.</EmptyState>
+          <div className={styles.block}>
+            <section>
+              <h2 ref={titleRef} tabIndex={-1} className={listStyles.title}>
+                Hors du réseau
+              </h2>
+              <div className={styles.outside}>
+                <EmptyState action={<SearchLink />}>{OUTSIDE_MESSAGE}</EmptyState>
+              </div>
+              {approximate}
+            </section>
             {refresh}
-          </>
+          </div>
         );
       }
       return (
@@ -169,6 +210,7 @@ function NearbyContent({
             cards={cards}
             now={now}
             titleRef={titleRef}
+            approximate={approximate}
             onRetry={onRetryDepartures}
           />
           {refresh}
@@ -178,9 +220,47 @@ function NearbyContent({
   }
 }
 
-const DENIED =
-  "La géolocalisation est refusée. Autorisez-la dans les réglages du site de votre navigateur, ou cherchez un arrêt par son nom.";
-const NOT_FOUND = "Votre position est introuvable.";
+const UNSUPPORTED = {
+  insecure:
+    "La géolocalisation n'est possible que sur une connexion sécurisée, avec une adresse en https. Cherchez un arrêt par son nom.",
+  missing: "Votre navigateur ne permet pas la géolocalisation. Cherchez un arrêt par son nom.",
+};
+
+const FAILED: Record<PositionError, string> = {
+  denied: "La géolocalisation est refusée pour ce site. Autorisez-la, puis réessayez.",
+  unavailable:
+    "Votre appareil ne trouve pas votre position. Vérifiez que sa localisation est activée, puis réessayez.",
+  timeout: "La recherche de votre position a pris trop de temps. Réessayez dans un instant.",
+};
+
+/** Une liste est déjà affichée : un rappel suffit, sans le détail par appareil. */
+const REFRESH_FAILED: Record<PositionError, string> = {
+  ...FAILED,
+  denied:
+    "La géolocalisation est refusée pour ce site. Autorisez la position dans les réglages du site de votre navigateur, puis réessayez.",
+};
+
+/** Le navigateur bloque toute nouvelle demande : seul l'usager peut lever le refus. */
+function DeniedHelp() {
+  return (
+    <ul className={styles.help}>
+      <li>
+        Sur iPhone : dans Safari, touchez « aA » à gauche de l'adresse, puis Réglages du site web,
+        et autorisez la position. Si rien ne change, vérifiez que le Service de localisation est
+        activé dans Réglages, Confidentialité et sécurité.
+      </li>
+      <li>
+        Sur Android : vérifiez que la localisation du téléphone est activée (Paramètres,
+        Localisation). Touchez ensuite l'icône à gauche de l'adresse, puis Autorisations, et activez
+        la position.
+      </li>
+      <li>
+        Sur ordinateur : cliquez sur le cadenas ou l'icône à gauche de l'adresse, puis Position.
+        Autorisez-la, puis rechargez la page.
+      </li>
+    </ul>
+  );
+}
 
 /** Sous la liste de la dernière position, qui reste affichée pendant et après l'actualisation. */
 function RefreshControl({
@@ -190,20 +270,17 @@ function RefreshControl({
   refresh: NearbyRefresh | null;
   onLocate: () => void;
 }) {
-  switch (refresh) {
-    case "locating":
-      return <p className={pageStyles.loading}>Recherche de votre position…</p>;
-    case "denied":
-    case "failed":
-      return (
-        <div className={styles.block}>
-          <p className={styles.text}>{refresh === "denied" ? DENIED : NOT_FOUND}</p>
-          <LocateButton onLocate={onLocate}>Réessayer</LocateButton>
-        </div>
-      );
-    default:
-      return <LocateButton onLocate={onLocate}>Actualiser ma position</LocateButton>;
+  if (refresh === "locating") {
+    return <p className={pageStyles.loading}>Recherche de votre position…</p>;
   }
+  if (refresh === null || refresh === "done") {
+    return <LocateButton onLocate={onLocate}>Actualiser ma position</LocateButton>;
+  }
+  return (
+    <EmptyState action={<LocateButton onLocate={onLocate}>Réessayer</LocateButton>}>
+      {REFRESH_FAILED[refresh.error]}
+    </EmptyState>
+  );
 }
 
 function NearbyList({
@@ -211,12 +288,15 @@ function NearbyList({
   cards,
   now,
   titleRef,
+  approximate,
   onRetry,
 }: {
   title: string;
   cards: readonly NearbyCard[];
   now: Date;
   titleRef: RefObject<HTMLHeadingElement | null>;
+  /** Mention d'une position imprécise, lue avant les arrêts qu'elle met en doute. */
+  approximate: ReactNode;
   onRetry: () => void;
 }) {
   const titleId = useId();
@@ -228,6 +308,7 @@ function NearbyList({
       <h2 id={titleId} ref={titleRef} tabIndex={-1} className={listStyles.title}>
         {title}
       </h2>
+      {approximate}
       <p className={styles.note}>Distance à vol d'oiseau, pas le trajet à pied.</p>
       <ul aria-labelledby={titleId} className={listStyles.list}>
         {cards.map((card) => (

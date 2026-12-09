@@ -91,7 +91,7 @@ describe("createLocator", () => {
     const locator = createLocator(env);
     locator.start();
     await flush();
-    expect(locator.getState()).toEqual({ status: "denied", position: null });
+    expect(locator.getState()).toEqual({ status: "denied", position: null, requested: false });
     expect(reads).toHaveLength(0);
   });
 
@@ -115,9 +115,32 @@ describe("createLocator", () => {
       const locator = createLocator(env);
       locator.locate();
       reads[0]?.fail(error);
-      expect(locator.getState()).toEqual({ status: error, position: null });
+      expect(locator.getState()).toEqual({ status: error, position: null, requested: true });
     },
   );
+
+  it("distingue l'échec d'une lecture lancée à l'ouverture de celui d'un geste de l'usager", async () => {
+    const { env, reads } = fakeGeolocation("granted");
+    const locator = createLocator(env);
+    locator.start();
+    await flush();
+    reads[0]?.fail("unavailable");
+    expect(locator.getState()).toEqual({ status: "unavailable", position: null, requested: false });
+    locator.locate();
+    reads[1]?.fail("unavailable");
+    expect(locator.getState()).toEqual({ status: "unavailable", position: null, requested: true });
+  });
+
+  it("traite en geste de l'usager l'appui pendant une lecture lancée à l'ouverture", async () => {
+    const { env, reads } = fakeGeolocation("granted");
+    const locator = createLocator(env);
+    locator.start();
+    await flush();
+    locator.locate();
+    expect(reads).toHaveLength(1);
+    reads[0]?.fail("timeout");
+    expect(locator.getState()).toEqual({ status: "timeout", position: null, requested: true });
+  });
 
   it("garde la position pour la session : un nouvel écran ne relit rien", async () => {
     const { env, reads } = fakeGeolocation("granted");
@@ -152,7 +175,7 @@ describe("createLocator", () => {
     reads[0]?.succeed(here);
     locator.locate();
     reads[1]?.fail("unavailable");
-    expect(locator.getState()).toEqual({ status: "unavailable", position: here });
+    expect(locator.getState()).toEqual({ status: "unavailable", position: here, requested: true });
   });
 
   it("ignore une autorisation accordée qui arrive après une demande de l'usager", async () => {
@@ -172,7 +195,7 @@ describe("createLocator", () => {
     // Réactivée dans les réglages pendant que l'écran était fermé : pas d'événement reçu.
     setPermissionSilently("granted");
     locator.start();
-    expect(locator.getState()).toEqual({ status: "denied", position: null });
+    expect(locator.getState()).toEqual({ status: "denied", position: null, requested: true });
     await flush();
     expect(reads).toHaveLength(2);
   });
@@ -200,7 +223,7 @@ describe("createLocator", () => {
     vi.advanceTimersByTime(14_999);
     expect(locator.getState().status).toBe("locating");
     vi.advanceTimersByTime(1);
-    expect(locator.getState()).toEqual({ status: "timeout", position: null });
+    expect(locator.getState()).toEqual({ status: "timeout", position: null, requested: true });
     // Réponse tardive de la lecture abandonnée : ignorée, une nouvelle lecture est possible.
     reads[0]?.succeed(here);
     expect(locator.getState().status).toBe("timeout");

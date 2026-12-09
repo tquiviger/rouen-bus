@@ -57,6 +57,7 @@ const links = (html: string) => [...html.matchAll(/<a[^>]*href="([^"]+)"/g)].map
 const buttons = (html: string) =>
   [...html.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map((m) => m[1]);
 const liveText = (html: string) => html.match(/role="status"[^>]*>([^<]*)</)?.[1];
+const alertText = (html: string) => html.match(/role="alert"[^>]*>([^<]*)</)?.[1];
 const at = (lat: number, lon: number): UserPosition => ({ lat, lon, accuracy: 10 });
 const withIndex = (state: LocatorState) =>
   nearbyView(state, {
@@ -135,18 +136,73 @@ describe("écran des arrêts à proximité", () => {
 
   it("dit à l'usager éloigné qu'il semble hors du réseau, avec un lien vers la recherche", () => {
     const html = screen(results(at(48.8566, 2.3522)));
-    expect(html).toContain("Vous semblez hors du réseau Astuce.");
+    expect(html).toContain("Vous semblez hors du réseau Astuce : aucun arrêt à moins de 5 km.");
+    // Cible du focus après la localisation, comme le titre de la liste.
+    expect(html).toMatch(/tabindex="-1"[^>]*>Hors du réseau</);
     expect(links(html)).toEqual(["/recherche"]);
+    expect(buttons(html)).toEqual(["Actualiser ma position"]);
   });
 
-  it("renvoie vers la recherche après un refus, et propose de réessayer une fois réautorisée", () => {
-    const html = screen({ kind: "denied" });
-    expect(links(html)).toEqual(["/recherche"]);
+  it("explique comment lever un refus sur chaque appareil, puis réessayer", () => {
+    const html = screen({ kind: "failed", error: "denied", alert: true });
+    expect(html).toContain("La géolocalisation est refusée pour ce site.");
+    expect(html.match(/<li>Sur (iPhone|Android|ordinateur) :/g)).toHaveLength(3);
     expect(buttons(html)).toEqual(["Réessayer"]);
+    expect(links(html)).toEqual(["/recherche"]);
   });
 
-  it("propose de réessayer une position introuvable", () => {
-    expect(buttons(screen({ kind: "failed" }))).toEqual(["Réessayer"]);
+  it.each([
+    ["unavailable", "Vérifiez que sa localisation est activée"],
+    ["timeout", "a pris trop de temps"],
+  ] as const)("distingue la position « %s », avec Réessayer et la recherche", (error, message) => {
+    const html = screen({ kind: "failed", error, alert: true });
+    expect(html).toContain(message);
+    expect(html).not.toContain("<li>");
+    expect(buttons(html)).toEqual(["Réessayer"]);
+    expect(links(html)).toEqual(["/recherche"]);
+  });
+
+  it("annonce par une alerte l'échec qui suit un geste de l'usager, poliment sinon", () => {
+    const afterTap = screen({ kind: "failed", error: "timeout", alert: true });
+    expect(alertText(afterTap)).toBe("Délai de localisation dépassé.");
+    expect(liveText(afterTap)).toBe("");
+
+    const onOpen = screen({ kind: "failed", error: "denied", alert: false });
+    expect(onOpen).not.toMatch(/role="alert"/);
+    expect(liveText(onOpen)).toBe("Géolocalisation refusée.");
+  });
+
+  it.each([
+    ["insecure", "connexion sécurisée"],
+    ["missing", "Votre navigateur ne permet pas la géolocalisation."],
+  ] as const)(
+    "explique l'écran ouvert sans géolocalisation (%s), sans bouton",
+    (reason, message) => {
+      const html = screen({ kind: "unsupported", reason });
+      expect(html).toContain(message);
+      expect(buttons(html)).toEqual([]);
+      expect(links(html)).toEqual(["/recherche"]);
+      expect(html).not.toMatch(/role="alert"/);
+    },
+  );
+
+  it("signale une position approximative avant les arrêts", () => {
+    const html = screen(results({ ...rouen, accuracy: 450 }));
+    const title = html.indexOf("Arrêts à moins de 1 km</h2>");
+    const notice = html.indexOf("Position approximative, à 500 m près.", title);
+    expect(title).toBeGreaterThan(0);
+    expect(notice).toBeGreaterThan(title);
+    expect(notice).toBeLessThan(html.indexOf("/arret/"));
+    expect(screen(results(rouen))).not.toContain("approximative");
+  });
+
+  it("met la liste en doute quand l'incertitude dépasse le rayon de 1 km", () => {
+    const html = screen(results({ ...rouen, accuracy: 2_000 }));
+    expect(html).toContain(
+      "Position très approximative, à 2 km près. Les arrêts listés peuvent être loin de vous.",
+    );
+    const outside = screen(results({ ...at(48.8566, 2.3522), accuracy: 20_000 }));
+    expect(outside).toContain("Position très approximative, à 20 km près.");
   });
 
   it("garde la liste pendant l'actualisation de la position", () => {
@@ -157,14 +213,16 @@ describe("écran des arrêts à proximité", () => {
   });
 
   it("garde la dernière liste quand l'actualisation échoue, avec l'erreur à côté", () => {
-    const failed = screen(withIndex({ status: "timeout", position: rouen }));
+    const failed = screen(withIndex({ status: "timeout", position: rouen, requested: true }));
     expect(links(failed)[0]).toBe("/arret/tcar-st-tarts");
-    expect(failed).toContain("Votre position est introuvable.");
+    expect(failed).toContain("La recherche de votre position a pris trop de temps.");
     expect(buttons(failed)).toEqual(["Réessayer"]);
+    expect(alertText(failed)).toBe("Délai de localisation dépassé.");
 
-    const denied = screen(withIndex({ status: "denied", position: rouen }));
+    const denied = screen(withIndex({ status: "denied", position: rouen, requested: true }));
     expect(links(denied)[0]).toBe("/arret/tcar-st-tarts");
-    expect(denied).toContain("La géolocalisation est refusée.");
+    expect(denied).toContain("dans les réglages du site de votre navigateur, puis réessayez.");
+    expect(denied).not.toContain("<li>Sur iPhone");
     expect(buttons(denied)).toEqual(["Réessayer"]);
   });
 

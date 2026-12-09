@@ -8,7 +8,8 @@ export type PositionError = "denied" | "unavailable" | "timeout";
 /**
  * « checking » : lecture de l'autorisation, sans demande. « idle » : rien ne part sans l'action
  * de l'usager. `position` d'une lecture en cours ou ratée : la dernière obtenue, gardée à l'écran.
- * `refreshed` : la position en remplace une autre.
+ * `refreshed` : la position en remplace une autre. `requested` : l'échec suit un geste de l'usager,
+ * pas une lecture lancée à l'ouverture ni un changement fait dans les réglages.
  */
 export type LocatorState =
   | { status: "unchecked" }
@@ -16,7 +17,7 @@ export type LocatorState =
   | { status: "idle" }
   | { status: "locating"; position: UserPosition | null }
   | { status: "located"; position: UserPosition; refreshed: boolean }
-  | { status: PositionError; position: UserPosition | null };
+  | { status: PositionError; position: UserPosition | null; requested: boolean };
 
 export type GeolocationEnv = {
   /** État de l'autorisation, sans déclencher de demande. null sans API Permissions. */
@@ -65,9 +66,15 @@ export function createLocator(env: GeolocationEnv): Locator {
   let requestId = 0;
   let checkId = 0;
   let watchingPermission = false;
+  // Lu à l'échec : un appui pendant une lecture lancée à l'ouverture en fait un geste de l'usager.
+  let requested = false;
 
-  const locate = () => {
-    if (state.status === "locating") return;
+  const locate = (byUser: boolean) => {
+    if (state.status === "locating") {
+      requested ||= byUser;
+      return;
+    }
+    requested = byUser;
     const id = ++requestId;
     const previous = lastPosition();
     setState({ status: "locating", position: previous });
@@ -77,19 +84,23 @@ export function createLocator(env: GeolocationEnv): Locator {
       clearTimeout(watchdog);
       setState(next);
     };
-    watchdog = setTimeout(() => settle({ status: "timeout", position: previous }), WATCHDOG_MS);
+    watchdog = setTimeout(
+      () => settle({ status: "timeout", position: previous, requested }),
+      WATCHDOG_MS,
+    );
     env.getCurrentPosition(
       (position) => settle({ status: "located", position, refreshed: previous !== null }),
-      (error) => settle({ status: error, position: previous }),
+      (error) => settle({ status: error, position: previous, requested }),
       READ_OPTIONS,
     );
   };
 
   const applyPermission = (permission: PermissionState) => {
     if (state.status === "locating" || state.status === "located") return;
-    if (permission === "granted") locate();
-    else if (permission === "denied") setState({ status: "denied", position: lastPosition() });
-    else if (state.status === "checking" || (state.status === "denied" && !lastPosition())) {
+    if (permission === "granted") locate(false);
+    else if (permission === "denied") {
+      setState({ status: "denied", position: lastPosition(), requested: false });
+    } else if (state.status === "checking" || (state.status === "denied" && !lastPosition())) {
       setState({ status: "idle" });
     }
   };
@@ -121,7 +132,7 @@ export function createLocator(env: GeolocationEnv): Locator {
         },
       );
     },
-    locate,
+    locate: () => locate(true),
   };
 }
 
